@@ -1,0 +1,80 @@
+'use strict';
+// One star per word/phrase after its three exercises; progress stays on this device.
+(function(){
+ const isModule=location.pathname.includes('/pse/');
+ const pagePath=location.pathname.endsWith('/')?location.pathname+'index.html':location.pathname;
+ const storageKey='pse-mots-etoiles-v1:'+pagePath;
+ const byKey=new Map();
+ const key=w=>isModule?w.word:w.level+'|'+w.word;
+ for(const w of WORDS)if(w.image&&!byKey.has(key(w)))byKey.set(key(w),w);
+ const sanitize=value=>{const out=Object.create(null);if(value&&typeof value==='object'&&!Array.isArray(value))for(const [k,v] of Object.entries(value))if(byKey.has(k)&&Array.isArray(v))out[k]=[...new Set(v.filter(n=>[0,1,2,3].includes(n)))];return out;};
+ const read=()=>{try{return sanitize(JSON.parse(localStorage.getItem(storageKey)||'{}'));}catch(e){return Object.create(null);}};
+ let state=read();const listeners=[];
+ const resolve=w=>typeof w==='string'?[...byKey.values()].find(x=>x.word===w&&(isModule||x.level===Number($('level').value))):w;
+ const stages=w=>{w=resolve(w);return w?(state[key(w)]||[]).filter(n=>n>0):[];};
+ const started=w=>{w=resolve(w);return !!w&&(state[key(w)]||[]).length>0;};
+ const completed=w=>stages(w).length===3;
+ const scope=()=>[...byKey.values()].filter(w=>isModule||(w.level===Number($('level').value)&&(!$('theme').value||w.theme===$('theme').value)));
+ function save(){try{localStorage.setItem(storageKey,JSON.stringify(state));}catch(e){}}
+ function record(w,n){if(!w||![0,1,2,3].includes(n))return;const latest=read();for(const [k,v] of Object.entries(state))latest[k]=[...new Set([...(latest[k]||[]),...v])];state=latest;state[key(w)]=[...new Set([...(state[key(w)]||[]),n])];save();refresh();}
+ function status(w){const n=stages(w).length;return n===3?'Terminé ★ · 3/3':started(w)?'En cours · '+n+'/3':'À commencer · 0/3';}
+ function summary(words=scope()){let exercises=0,stars=0;for(const w of words){exercises+=stages(w).length;if(completed(w))stars++;}return {items:words.length,stars,exercises,total:words.length*3,remaining:words.length*3-exercises};}
+ const makeButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
+ const panel=document.createElement('section');panel.id='learningProgress';panel.className='learning-progress';panel.setAttribute('aria-labelledby','learningProgressTitle');
+ const title=document.createElement('h2');title.id='learningProgressTitle';title.textContent='Mes progrès';
+ const totals=document.createElement('p');totals.className='progress-totals';
+ const rule=document.createElement('p');rule.className='progress-rule';rule.textContent='3 exercices réussis = 1 étoile. Tu peux utiliser les aides.';
+ const resume=makeButton('Reprendre',()=>{const w=scope().find(w=>started(w)&&!completed(w))||scope().find(w=>!completed(w));if(w)startItem(w);});resume.className='progress-resume';
+ const details=document.createElement('details');details.className='progress-details';const disclosure=document.createElement('summary');disclosure.textContent='Voir ce qui reste et reprendre';details.append(disclosure);
+ const label=document.createElement('label');label.textContent='Afficher';const filter=document.createElement('select');filter.setAttribute('aria-label','Afficher les mots selon leur progression');
+ for(const [value,text] of [['todo','À faire'],['new','À commencer'],['started','En cours'],['done','Terminés'],['all','Tous']]){const o=document.createElement('option');o.value=value;o.textContent=text;filter.append(o);}label.append(filter);
+ const list=document.createElement('div');list.className='progress-list';
+ const reset=makeButton('Effacer les étoiles',()=>{if(!confirm('Effacer les étoiles et les exercices réussis de cette sélection sur cet appareil ?'))return;for(const w of scope())delete state[key(w)];save();refresh();});
+ const device=document.createElement('p');device.className='progress-rule';device.textContent='Les progrès restent sur cet appareil, si le navigateur autorise leur enregistrement.';
+ details.append(label,list,device,reset);panel.append(title,totals,rule,resume,details);
+ if(isModule)document.querySelector('header').after(panel);else $('info').before(panel);
+ function drawList(){
+  list.replaceChildren();let visible=scope().filter(w=>{const n=stages(w).length;return filter.value==='all'||filter.value==='todo'&&n<3||filter.value==='new'&&!started(w)||filter.value==='started'&&started(w)&&n<3||filter.value==='done'&&n===3;});
+  if(!visible.length){const p=document.createElement('p');p.textContent='Aucun mot dans cette catégorie. Tu peux changer le choix « Afficher ».';list.append(p);return;}
+  for(const w of visible){const b=makeButton('',()=>startItem(w));const strong=document.createElement('strong');strong.dataset.progressWord=w.word;strong.textContent=w.word;const s=document.createElement('span');s.className='progress-status';s.textContent=status(w);const action=document.createElement('span');action.className='progress-action';action.textContent=completed(w)?'Revoir':started(w)?'Reprendre':'Commencer';b.append(strong,s,action);b.setAttribute('aria-label',w.word+' — '+status(w)+' — '+action.textContent);list.append(b);}
+ }
+ function refresh(){
+  const s=summary();totals.textContent='★ '+s.stars+' / '+s.items+' étoiles · '+s.exercises+' / '+s.total+' exercices réussis · '+s.remaining+' à faire';
+  title.textContent=isModule?'Mes progrès dans ce module':'Mes progrès · Niveau '+$('level').value+($('theme').value?' · '+$('theme').value:'');
+  resume.disabled=s.remaining===0;resume.textContent=s.remaining?'Reprendre un exercice à faire':'Tous les exercices sont réussis';
+  if(details.open)drawList();for(const fn of listeners)fn();
+ }
+ function startItem(w){
+  if('speechSynthesis'in window)speechSynthesis.cancel();
+  $('level').value=String(w.level);refreshThemes();
+  if(isModule){$('theme').value=w.theme;$('currentGroup').textContent=w.theme;$('groupScreen').hidden=true;$('exerciseScreen').hidden=false;}
+  library=false;pool=[w];index=0;stage=0;details.open=false;render();
+  const h=$('content').querySelector('h2');if(h){h.tabIndex=-1;h.focus();}
+ }
+ filter.onchange=drawList;details.addEventListener('toggle',()=>{if(details.open)drawList();});
+ const baseValidation=showValidation;
+ showValidation=function(article,nextButton,word){
+  const w=pool[index],alreadyComplete=!!w&&completed(w);baseValidation(article,nextButton,word);
+  if(w&&w.word===word&&stage>=1&&stage<=3){record(w,stage);if(completed(w)){article.querySelector('.validation-badge').textContent=alreadyComplete?'★ Parcours déjà réussi — exercice revu':'★ Bravo ! Le parcours est terminé.';feedback(alreadyComplete?'Bravo ! Cet exercice est revu. Ton étoile est conservée.':'Bravo ! Une étoile pour « '+w.word+' ».');}}
+ };
+ const baseRender=render;
+ render=function(){
+  baseRender();let wasStarted=false;
+  if(!library&&pool[index]&&(!isModule||!$('exerciseScreen').hidden)){wasStarted=started(pool[index]);if(!wasStarted)record(pool[index],0);}
+  refresh();
+  if(!library&&pool[index]){
+   const w=pool[index],article=$('content').querySelector('article');
+   if(stage===0&&article){
+    const p=document.createElement('p');p.className='progress-item-status';p.textContent=status(w);article.querySelector('h2').after(p);
+    const next=[...article.querySelectorAll('button')].find(b=>b.textContent==='Je m’entraîne →');
+    if(next){const count=stages(w).length;next.textContent=count===3?'Revoir les exercices →':wasStarted?'Reprendre les exercices →':'Je m’entraîne →';next.onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel();stage=[1,2,3].find(n=>!stages(w).includes(n))||1;render();};}
+   }
+  }
+  if(library){for(const heading of $('content').querySelectorAll('h2.word')){const w=scope().find(w=>w.word===heading.textContent);if(w){const p=document.createElement('p');p.className='progress-item-status';p.textContent=status(w);heading.after(p);}}}
+  if(!library&&index>=pool.length&&pool.length){$('content').append(makeButton('Choisir un autre exercice à reprendre',()=>{details.open=true;drawList();disclosure.focus();panel.scrollIntoView({block:'start'});}));}
+ };
+ window.PSEWordProgress={completed,started,stages,status,summary,refresh,startItem,subscribe:fn=>listeners.push(fn),key:storageKey};
+ window.addEventListener('storage',e=>{if(e.key===storageKey){state=read();refresh();}});
+ refresh();if(!isModule)render();
+})();
+function completed(word){return window.PSEWordProgress.completed(word);}

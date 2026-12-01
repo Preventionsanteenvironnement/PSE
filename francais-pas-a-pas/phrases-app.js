@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);let pool=[],index=0,stage=0,library=false,done=false;
 const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
-const normalize=s=>s.normalize('NFC').toLocaleLowerCase('fr').trim().replace(/’/g,"'").replace(/\s+/g,' ').replace(/[.!?]+$/,'');
+const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').replace(/œ/g,'oe').trim().replace(/’/g,"'").replace(/\s+/g,' ').replace(/[.!?]+$/,'');
 function speak(text){if(!('speechSynthesis'in window)){feedback('Le son est indisponible. Appuie sur « Aide » pour voir le mot.');return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='fr-FR';u.rate=.8;speechSynthesis.speak(u)}
 function feedback(t){$('feedback').textContent=t}
 function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b}
