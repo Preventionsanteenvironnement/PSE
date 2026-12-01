@@ -14,7 +14,7 @@
  const stages=w=>{w=resolve(w);return w?(state[key(w)]||[]).filter(n=>n>0):[];};
  const started=w=>{w=resolve(w);return !!w&&(state[key(w)]||[]).length>0;};
  const completed=w=>stages(w).length===3;
- const scope=()=>[...byKey.values()].filter(w=>isModule||(w.level===Number($('level').value)&&(!$('theme').value||w.theme===$('theme').value)));
+ const scope=()=>{const selected=new Map();for(const w of WORDS)if(w.image&&(isModule||(w.level===Number($('level').value)&&(!$('theme').value||w.theme===$('theme').value)))&&!selected.has(key(w)))selected.set(key(w),w);return [...selected.values()];};
  function save(){try{localStorage.setItem(storageKey,JSON.stringify(state));}catch(e){}}
  function record(w,n){if(!w||![0,1,2,3].includes(n))return;const latest=read();for(const [k,v] of Object.entries(state))latest[k]=[...new Set([...(latest[k]||[]),...v])];state=latest;state[key(w)]=[...new Set([...(state[key(w)]||[]),n])];save();refresh();}
  function status(w){const n=stages(w).length;return n===3?'Terminé ★ · 3/3':started(w)?'En cours · '+n+'/3':'À commencer · 0/3';}
