@@ -3,7 +3,7 @@
 (function(){
  const isModule=location.pathname.includes('/pse/');
  const pagePath=location.pathname.endsWith('/')?location.pathname+'index.html':location.pathname;
- const storageKey='pse-mots-etoiles-v1:'+pagePath;
+ const storageKey='pse-mots-etoiles-v1:'+pagePath+(globalThis.PSE_CHALLENGE?':defi':'');
  const byKey=new Map();
  const key=w=>isModule?w.word:w.level+'|'+w.word;
  for(const w of WORDS)if(w.image&&!byKey.has(key(w)))byKey.set(key(w),w);
@@ -32,7 +32,7 @@
  const reset=makeButton('Effacer les étoiles',()=>{if(!confirm('Effacer les étoiles et les exercices réussis de cette sélection sur cet appareil ?'))return;for(const w of scope())delete state[key(w)];save();refresh();});
  const device=document.createElement('p');device.className='progress-rule';device.textContent='Les progrès restent sur cet appareil, si le navigateur autorise leur enregistrement.';
  details.append(label,list,device,reset);panel.append(title,totals,rule,resume,details);
- if(isModule)document.querySelector('header').after(panel);else $('info').before(panel);
+ if(isModule)(document.querySelector('.mode-note')||document.querySelector('header')).after(panel);else $('info').before(panel);
  function drawList(){
   list.replaceChildren();let visible=scope().filter(w=>{const n=stages(w).length;return filter.value==='all'||filter.value==='todo'&&n<3||filter.value==='new'&&!started(w)||filter.value==='started'&&started(w)&&n<3||filter.value==='done'&&n===3;});
   if(!visible.length){const p=document.createElement('p');p.textContent='Aucun mot dans cette catégorie. Tu peux changer le choix « Afficher ».';list.append(p);return;}
@@ -40,7 +40,7 @@
  }
  function refresh(){
   const s=summary();totals.textContent='★ '+s.stars+' / '+s.starTotal+' étoiles · '+s.exercises+' / '+s.total+' exercices réussis · '+s.remaining+' à faire';
-  title.textContent=isModule?'Mes progrès dans ce module':'Mes progrès · Niveau '+$('level').value+($('theme').value?' · '+$('theme').value:'');
+  title.textContent=isModule?(globalThis.PSE_CHALLENGE?'Mes progrès · Défi':'Mes progrès · Guidé'):'Mes progrès · Niveau '+$('level').value+($('theme').value?' · '+$('theme').value:'');
   resume.disabled=s.remaining===0;resume.textContent=s.remaining?'Reprendre un exercice à faire':'Tous les exercices sont réussis';
   if(details.open)drawList();for(const fn of listeners)fn();
  }

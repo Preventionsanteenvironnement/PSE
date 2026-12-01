@@ -9,7 +9,7 @@
 const baseRender=render;
 render=function(){
  baseRender();
- if(!library&&pool[index]){
+ if(!window.PSE_CHALLENGE&&!library&&pool[index]){
   const w=pool[index],article=$('content').querySelector('article');
   if(stage===0&&article){
    const definition=document.createElement('p');definition.className='explanation';definition.textContent=w.definition;

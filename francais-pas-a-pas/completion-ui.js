@@ -45,12 +45,14 @@ function pseAnswerUnits(value){
   for(const part of c.normalize('NFD').match(/\P{M}\p{M}*/gu)||[])units.push({base:part.replace(/\p{M}/gu,''),marks:part.replace(/\P{M}/gu,''),source:i});
  }
  while(units.length&&units[units.length-1].base===' ')units.pop();
- if(normalize('x.')===normalize('x'))while(units.length&&/[.!?]/.test(units[units.length-1].base))units.pop();
+ if(globalThis.PSE_CHALLENGE||normalize('x.')===normalize('x'))while(units.length&&/[.!?]/.test(units[units.length-1].base))units.pop();
+ while(units.length&&units[units.length-1].base===' ')units.pop();
  return {raw,units};
 }
 function pseUnitMatches(a,b){return a.base===b.base&&(!a.marks||a.marks===b.marks);}
 function pseAnswerMatches(value,expected){
- if(normalize(String(value))!==normalize(String(expected)))return false;
+ const fold=x=>globalThis.PSE_CHALLENGE?normalize(String(x)).replace(/[.!?]+$/,'').trim():normalize(String(x));
+ if(fold(value)!==fold(expected))return false;
  const a=pseAnswerUnits(value).units,b=pseAnswerUnits(expected).units;
  return a.length===b.length&&a.every((x,i)=>pseUnitMatches(x,b[i]));
 }
@@ -90,10 +92,10 @@ function pseShowAnswerHelp(article,value,expected,step){
  const make=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;return b;};
  const fields=[...article.querySelectorAll('input,textarea')];
  const expectedUnits=Array.from(expected.normalize('NFC')),expectedWords=expected.replace(/[.!?]+$/,'').split(' ');
- for(const field of fields){const target=field.dataset.unit!==undefined?(field.classList.contains('missing-word')?expectedWords[Number(field.dataset.unit)]:expectedUnits[Number(field.dataset.unit)]):expected;if(!pseAnswerMatches(field.value,target||'')){field.classList.add('answer-to-review');field.setAttribute('aria-invalid','true');field.oninput=()=>{field.classList.remove('answer-to-review');field.removeAttribute('aria-invalid');};}}
- const retry=make('Réessayer',()=>{const field=fields.find(x=>x.getAttribute('aria-invalid')==='true')||fields[0];if(field){field.focus();if(field.dataset.unit!==undefined)field.select();else if(field.value===field.value.normalize('NFC')){const index=[...diagnostic.wrong][0]??[...diagnostic.missing.keys()][0]??0;const offset=diagnostic.raw.slice(0,index).join('').length;field.setSelectionRange(offset,offset+(diagnostic.wrong.has(index)?(diagnostic.raw[index]||'').length:0));}else field.select();}else article.querySelector('.choices button')?.focus();});
+ for(const field of fields){const target=field.dataset.expected!==undefined?field.dataset.expected:field.dataset.unit!==undefined?(field.classList.contains('missing-word')?expectedWords[Number(field.dataset.unit)]:expectedUnits[Number(field.dataset.unit)]):expected;if(!pseAnswerMatches(field.value,target||'')){field.classList.add('answer-to-review');field.setAttribute('aria-invalid','true');field.oninput=()=>{field.classList.remove('answer-to-review');field.removeAttribute('aria-invalid');};}}
+ const retry=make('Réessayer',()=>{const field=fields.find(x=>x.getAttribute('aria-invalid')==='true')||fields[0];if(field){field.focus();if(field.dataset.expected!==undefined||field.dataset.unit!==undefined)field.select();else if(field.value===field.value.normalize('NFC')){const index=[...diagnostic.wrong][0]??[...diagnostic.missing.keys()][0]??0;const offset=diagnostic.raw.slice(0,index).join('').length;field.setSelectionRange(offset,offset+(diagnostic.wrong.has(index)?(diagnostic.raw[index]||'').length:0));}else field.select();}else article.querySelector('.choices button')?.focus();});
  const reveal=make('Voir la correction',()=>{correction.hidden=false;reveal.hidden=true;correction.scrollIntoView({block:'nearest'});});
- correction.append(make('Écouter la correction',()=>speak(expected)));if(fields.length)correction.append(make('Utiliser le modèle',()=>{for(const field of fields){field.value=field.dataset.unit!==undefined?(field.classList.contains('missing-word')?expectedWords[Number(field.dataset.unit)]:expectedUnits[Number(field.dataset.unit)]):expected;field.classList.remove('answer-to-review');field.removeAttribute('aria-invalid');}feedback('Le modèle est recopié. Observe-le puis appuie sur Vérifier.');fields[0]?.focus();}));
+ correction.append(make('Écouter la correction',()=>speak(expected)));if(fields.length)correction.append(make('Utiliser le modèle',()=>{for(const field of fields){field.value=field.dataset.expected!==undefined?field.dataset.expected:field.dataset.unit!==undefined?(field.classList.contains('missing-word')?expectedWords[Number(field.dataset.unit)]:expectedUnits[Number(field.dataset.unit)]):expected;field.classList.remove('answer-to-review');field.removeAttribute('aria-invalid');}feedback('Le modèle est recopié. Observe-le puis appuie sur Vérifier.');fields[0]?.focus();}));
  panel.append(retry,reveal,correction);const anchor=article.querySelector('.exercise-progress');if(anchor)article.insertBefore(panel,anchor);else article.append(panel);
  feedback(step===1?'Tu peux réessayer ou demander la correction.':'Il reste une partie à revoir. Tu peux réessayer ou demander la correction.');heading.focus({preventScroll:true});panel.scrollIntoView({block:'nearest',behavior:'auto'});
 }
