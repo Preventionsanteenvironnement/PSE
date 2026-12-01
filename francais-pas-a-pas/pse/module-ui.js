@@ -58,3 +58,17 @@ const storageNote=document.createElement('p');storageNote.textContent='Les étoi
 const reset=button('Effacer les étoiles',()=>{if(!confirm('Effacer les étoiles de ce module sur cet appareil ?'))return;progress={};try{localStorage.removeItem(progressKey);}catch(e){}refreshProgress();});$('groupScreen').append(reset);
 $('backGroups').onclick=showGroups;
 showGroups();
+
+// Match the actual module font size: A+ always enlarges, reset has its own label.
+const normalTextSize=parseFloat(getComputedStyle(document.documentElement).fontSize)||20;
+$('bigger').onclick=()=>{
+ const reset=$('bigger').dataset.resetSize==='true';
+ const current=parseFloat(getComputedStyle(document.documentElement).fontSize)||normalTextSize;
+ const next=reset?normalTextSize:Math.min(current+2,32);
+ document.documentElement.style.fontSize=next+'px';
+ document.documentElement.classList.toggle('text-enlarged',next>=26);
+ const atMaximum=!reset&&next>=32;
+ $('bigger').dataset.resetSize=String(atMaximum);
+ $('bigger').textContent=atMaximum?'Taille normale':'A+';
+ $('bigger').setAttribute('aria-label',atMaximum?'Rétablir la taille du texte':'Agrandir le texte');
+};
