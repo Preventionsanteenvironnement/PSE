@@ -1,7 +1,7 @@
 'use strict';
 (function initializeModule(){
  if(!window.PSEWordProgress){
-  const loader=document.createElement('script');loader.src=new URL('../progres.js?v=20261201-suivi1',location.href).href;loader.onload=initializeModule;
+  const loader=document.createElement('script');loader.src=new URL('../progres.js?v=20261201-direct1',location.href).href;loader.onload=initializeModule;
   loader.onerror=()=>{const p=document.createElement('p');p.textContent='Le suivi n’a pas pu être chargé. Recharge la page pour réessayer.';$('groups').replaceChildren(p);};
   document.head.append(loader);return;
  }
@@ -22,10 +22,10 @@ render=function(){
  const heading=$('content').querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
 };
 function refreshProgress(){
- document.querySelectorAll('#groups [data-progress-word]').forEach(label=>{const word=label.dataset.progressWord;label.textContent=word+(completed(word)?' ★':'');});
+ document.querySelectorAll('#groups [data-progress-word]').forEach(label=>{const word=label.dataset.progressWord;label.textContent=word;});
  document.querySelectorAll('[data-word-status]').forEach(label=>label.textContent=PSEWordProgress.status(label.dataset.wordStatus));
  document.querySelectorAll('[data-word-action]').forEach(label=>{const w=label.dataset.wordAction;label.textContent=completed(w)?'Revoir':PSEWordProgress.started(w)?'Reprendre':'Commencer';});
- document.querySelectorAll('[data-progress-theme]').forEach(label=>{const words=WORDS.filter(w=>w.theme===label.dataset.progressTheme),s=PSEWordProgress.summary(words);label.textContent=words.length+' mots · ★ '+s.stars+'/'+s.items;});
+ document.querySelectorAll('[data-progress-theme]').forEach(label=>{const words=WORDS.filter(w=>w.theme===label.dataset.progressTheme),s=PSEWordProgress.summary(words);label.textContent=words.length+' mots · ★ '+s.stars+'/'+(s.starTotal||s.items);});
 }
 function showGroups(){if('speechSynthesis'in window)speechSynthesis.cancel();$('exerciseScreen').hidden=true;$('groupScreen').hidden=false;PSEWordProgress.refresh();$('groupTitle').focus();}
 function startGroup(theme){$('theme').value=theme;library=false;selection();pool=WORDS.filter(w=>w.theme===theme);index=0;stage=0;$('currentGroup').textContent=theme;$('groupScreen').hidden=true;$('exerciseScreen').hidden=false;render();}

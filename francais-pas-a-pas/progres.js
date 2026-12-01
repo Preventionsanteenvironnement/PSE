@@ -1,5 +1,5 @@
 'use strict';
-// One star per word/phrase after its three exercises; progress stays on this device.
+// One star for each newly successful exercise, visible beside the answer.
 (function(){
  const isModule=location.pathname.includes('/pse/');
  const pagePath=location.pathname.endsWith('/')?location.pathname+'index.html':location.pathname;
@@ -17,13 +17,13 @@
  const scope=()=>{const selected=new Map();for(const w of WORDS)if(w.image&&(isModule||(w.level===Number($('level').value)&&(!$('theme').value||w.theme===$('theme').value)))&&!selected.has(key(w)))selected.set(key(w),w);return [...selected.values()];};
  function save(){try{localStorage.setItem(storageKey,JSON.stringify(state));}catch(e){}}
  function record(w,n){if(!w||![0,1,2,3].includes(n))return;const latest=read();for(const [k,v] of Object.entries(state))latest[k]=[...new Set([...(latest[k]||[]),...v])];state=latest;state[key(w)]=[...new Set([...(state[key(w)]||[]),n])];save();refresh();}
- function status(w){const n=stages(w).length;return n===3?'Terminé ★ · 3/3':started(w)?'En cours · '+n+'/3':'À commencer · 0/3';}
- function summary(words=scope()){let exercises=0,stars=0;for(const w of words){exercises+=stages(w).length;if(completed(w))stars++;}return {items:words.length,stars,exercises,total:words.length*3,remaining:words.length*3-exercises};}
+ function status(w){const n=stages(w).length;return n===3?'Terminé ★★★ · 3/3':started(w)?'En cours '+[1,2,3].map(i=>stages(w).includes(i)?'★':'☆').join('')+' · '+n+'/3':'À commencer · 0/3';}
+ function summary(words=scope()){let exercises=0;for(const w of words)exercises+=stages(w).length;return {items:words.length,stars:exercises,starTotal:words.length*3,exercises,total:words.length*3,remaining:words.length*3-exercises};}
  const makeButton=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
  const panel=document.createElement('section');panel.id='learningProgress';panel.className='learning-progress';panel.setAttribute('aria-labelledby','learningProgressTitle');
  const title=document.createElement('h2');title.id='learningProgressTitle';title.textContent='Mes progrès';
  const totals=document.createElement('p');totals.className='progress-totals';
- const rule=document.createElement('p');rule.className='progress-rule';rule.textContent='3 exercices réussis = 1 étoile. Tu peux utiliser les aides.';
+ const rule=document.createElement('p');rule.className='progress-rule';rule.textContent='1 exercice réussi = 1 étoile. Tu peux utiliser les aides.';
  const resume=makeButton('Reprendre',()=>{const w=scope().find(w=>started(w)&&!completed(w))||scope().find(w=>!completed(w));if(w)startItem(w);});resume.className='progress-resume';
  const details=document.createElement('details');details.className='progress-details';const disclosure=document.createElement('summary');disclosure.textContent='Voir ce qui reste et reprendre';details.append(disclosure);
  const label=document.createElement('label');label.textContent='Afficher';const filter=document.createElement('select');filter.setAttribute('aria-label','Afficher les mots selon leur progression');
@@ -39,7 +39,7 @@
   for(const w of visible){const b=makeButton('',()=>startItem(w));const strong=document.createElement('strong');strong.dataset.progressWord=w.word;strong.textContent=w.word;const s=document.createElement('span');s.className='progress-status';s.textContent=status(w);const action=document.createElement('span');action.className='progress-action';action.textContent=completed(w)?'Revoir':started(w)?'Reprendre':'Commencer';b.append(strong,s,action);b.setAttribute('aria-label',w.word+' — '+status(w)+' — '+action.textContent);list.append(b);}
  }
  function refresh(){
-  const s=summary();totals.textContent='★ '+s.stars+' / '+s.items+' étoiles · '+s.exercises+' / '+s.total+' exercices réussis · '+s.remaining+' à faire';
+  const s=summary();totals.textContent='★ '+s.stars+' / '+s.starTotal+' étoiles · '+s.exercises+' / '+s.total+' exercices réussis · '+s.remaining+' à faire';
   title.textContent=isModule?'Mes progrès dans ce module':'Mes progrès · Niveau '+$('level').value+($('theme').value?' · '+$('theme').value:'');
   resume.disabled=s.remaining===0;resume.textContent=s.remaining?'Reprendre un exercice à faire':'Tous les exercices sont réussis';
   if(details.open)drawList();for(const fn of listeners)fn();
@@ -52,10 +52,26 @@
   const h=$('content').querySelector('h2');if(h){h.tabIndex=-1;h.focus();}
  }
  filter.onchange=drawList;details.addEventListener('toggle',()=>{if(details.open)drawList();});
+ function drawExerciseProgress(article,w){
+  let box=article.querySelector('.exercise-progress');
+  if(!box){box=document.createElement('div');box.className='exercise-progress';const anchor=[...article.querySelectorAll('button')].find(b=>['Passer cette étape →','Je m’entraîne →','Reprendre les exercices →','Revoir les exercices →'].includes(b.textContent));if(anchor)article.insertBefore(box,anchor);else article.append(box);}
+  const n=stages(w).length;box.replaceChildren();box.setAttribute('role','progressbar');box.setAttribute('aria-label','Exercices réussis pour ce mot ou cette phrase');box.setAttribute('aria-valuemin','0');box.setAttribute('aria-valuemax','3');box.setAttribute('aria-valuenow',String(n));box.setAttribute('aria-valuetext',n+' exercices réussis sur 3, '+n+' étoiles');
+  const icons=document.createElement('span');icons.className='exercise-stars';icons.setAttribute('aria-hidden','true');icons.textContent=[1,2,3].map(i=>stages(w).includes(i)?'★':'☆').join(' ');
+  const caption=document.createElement('span');caption.className='exercise-progress-caption';caption.textContent=n+(n===1?' exercice réussi':' exercices réussis')+' sur 3 · Tes étoiles : '+summary().stars;
+  box.append(icons,caption);
+ }
  const baseValidation=showValidation;
  showValidation=function(article,nextButton,word){
-  const w=pool[index],alreadyComplete=!!w&&completed(w);baseValidation(article,nextButton,word);
-  if(w&&w.word===word&&stage>=1&&stage<=3){record(w,stage);if(completed(w)){article.querySelector('.validation-badge').textContent=alreadyComplete?'★ Parcours déjà réussi — exercice revu':'★ Bravo ! Le parcours est terminé.';feedback(alreadyComplete?'Bravo ! Cet exercice est revu. Ton étoile est conservée.':'Bravo ! Une étoile pour « '+w.word+' ».');}}
+  const w=pool[index],alreadyWon=!!w&&stages(w).includes(stage);baseValidation(article,nextButton,word);
+  if(w&&w.word===word&&stage>=1&&stage<=3){
+   record(w,stage);drawExerciseProgress(article,w);
+   const badge=article.querySelector('.validation-badge');
+   badge.textContent=alreadyWon?'★ Bravo ! Exercice revu — étoile conservée':'★ +1 étoile ! Bravo !';
+   if(!alreadyWon&&completed(w))badge.textContent+=' Les trois exercices sont réussis.';
+   badge.classList.toggle('reward-earned',!alreadyWon);badge.tabIndex=-1;
+   feedback(alreadyWon?'Bravo ! Ton étoile est conservée.':'Bravo ! Une étoile gagnée. '+stages(w).length+(stages(w).length===1?' exercice réussi':' exercices réussis')+' sur 3.');
+   badge.focus({preventScroll:true});badge.scrollIntoView({block:'nearest',behavior:'auto'});
+  }
  };
  const baseRender=render;
  render=function(){
@@ -64,6 +80,7 @@
   refresh();
   if(!library&&pool[index]){
    const w=pool[index],article=$('content').querySelector('article');
+   if(article)drawExerciseProgress(article,w);
    if(stage===0&&article){
     const p=document.createElement('p');p.className='progress-item-status';p.textContent=status(w);article.querySelector('h2').after(p);
     const next=[...article.querySelectorAll('button')].find(b=>b.textContent==='Je m’entraîne →');
