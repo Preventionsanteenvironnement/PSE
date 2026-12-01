@@ -304,7 +304,7 @@ const WORDS = [
       "file": "images/c3/cap-c3-lunettes-de-protection.webp"
     },
     "alt": "Un équipement transparent de protection des yeux.",
-    "definition": "Un équipement porté devant les yeux pour les protéger de risques adaptés à son usage.",
+    "definition": "Un équipement qui protège les yeux contre certains risques, par exemple des projections. Il doit être adapté au travail.",
     "context": "Cet équipement se porte devant les yeux pour les protéger."
   },
   {
