@@ -1,6 +1,7 @@
 /* cours-autonome.js — moteur des cours en ligne pour le travail en autonomie (mapse.fr)
    La page fournit window.COURS (généré depuis la bibliothèque PSE) et un <main id="contenu">.
-   Tout reste sur l'appareil de l'élève : réglages et réponses dans localStorage, rien n'est envoyé. */
+   Tout reste sur l'appareil de l'élève : réglages et réponses dans localStorage, rien n'est envoyé,
+   sauf si l'élève choisit d'entrer son code (en option) : voir « code élève ». */
 (function () {
   'use strict';
   var C = window.COURS;
@@ -27,11 +28,253 @@
   var affichage = 'tout';
   var rep = { v: {}, e: {} };
   function chargerRep() {
-    rep = lireMem(CLE + '-' + niveau, null) || { v: {}, e: {} };
+    rep = lireMem(cleRep(niveau), null) || { v: {}, e: {} };
     rep.v = rep.v || {}; rep.e = rep.e || {};
   }
   var minuterie = null;
-  function sauverRep() { clearTimeout(minuterie); minuterie = setTimeout(function () { ecrireMem(CLE + '-' + niveau, rep); }, 250); }
+  function sauverRep() { clearTimeout(minuterie); minuterie = setTimeout(ecrireRep, 250); }
+
+  /* ───────────── code élève, en option (01/12/2026) ─────────────
+     Sans code : rien ne change, tout reste sur l'appareil. Avec le code à 4 caractères : le travail est aussi enregistré
+     en ligne (resultats/{code}/stats/cours-{slug}) et se retrouve sur n'importe quel appareil.
+     Chaque code a sa propre copie locale : sur un poste partagé, deux élèves ne se mélangent pas. */
+  var K = { code: '', rev: null, sale: false, enCours: false, t: null, lu: false };
+  var K_SESSION = 'pse-cours-code';
+  var K_URL = 'https://firestore.googleapis.com/v1/projects/devoirs-pse/databases/(default)/documents/resultats/';
+  var K_CLE = 'AIzaSyAWdCMvOiAJln3eT9LIAQD3RWJUD0lQcLI';
+  function cleRep(n) { return CLE + (K.code ? '@' + K.code : '') + '-' + n; }
+  function nonVide(r) {
+    return !!r && ((r.v && Object.keys(r.v).some(function (k) { var x = r.v[k]; return x !== '' && x !== false && x != null; })) || (r.e && Object.keys(r.e).length > 0));
+  }
+  function ecrireRep() {
+    clearTimeout(minuterie); minuterie = null;
+    ecrireMem(cleRep(niveau), rep);
+    if (!K.code) return;
+    ecrireMem(cleRep('attente'), 1);
+    if (K.lu) { K.sale = true; etatCode('attente'); programmerEnvoi(); }
+  }
+  function ecrireEnAttente() { if (minuterie) ecrireRep(); }
+  function toutesReponses() {
+    var o = {};
+    NIVEAUX.forEach(function (n) { var r = n[0] === niveau ? rep : lireMem(cleRep(n[0]), null); if (r) o[n[0]] = { v: r.v || {}, e: r.e || {} }; });
+    return o;
+  }
+  /* seul ce qui a changé ici depuis le dernier enregistrement (base) est appliqué au travail du site, effacements compris */
+  function fusionner(loin, ici, base) {
+    var o = JSON.parse(JSON.stringify(loin || {}));
+    NIVEAUX.forEach(function (x) {
+      var n = x[0];
+      ['v', 'e'].forEach(function (p) {
+        var l = ((ici || {})[n] || {})[p] || {}, b = ((base || {})[n] || {})[p] || {};
+        Object.keys(Object.assign({}, l, b)).forEach(function (k) {
+          if (l[k] === b[k]) return;
+          o[n] = o[n] || { v: {}, e: {} }; o[n][p] = o[n][p] || {};
+          if (k in l) o[n][p][k] = l[k]; else delete o[n][p][k];
+        });
+      });
+    });
+    return o;
+  }
+  function poserBase(o) { K.base = JSON.parse(JSON.stringify(o || {})); ecrireMem(cleRep('base'), o || {}); }
+  function poserReponses(o) {
+    NIVEAUX.forEach(function (n) { ecrireMem(cleRep(n[0]), o[n[0]] || { v: {}, e: {} }); });
+    chargerRep();
+  }
+  function adresseCode(code) { return K_URL + encodeURIComponent(code || K.code) + '/stats/' + encodeURIComponent(CLE.replace(/^pse-/, '')) + '?key=' + K_CLE; }
+  function avecDelai(url, opt) {
+    var ac = window.AbortController ? new AbortController() : null, t = ac ? setTimeout(function () { ac.abort(); }, 12000) : null;
+    opt = opt || {}; if (ac) opt.signal = ac.signal;
+    return fetch(url, opt).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
+  }
+  function lireEnLigne(code) {
+    return avecDelai(adresseCode(code), { cache: 'no-store' }).then(function (r) {
+      if (r.status === 404) return { rev: null, rep: null, niveau: '' };
+      if (!r.ok) throw new Error('lecture ' + r.status);
+      return r.json().then(function (d) {
+        var f = d.fields || {}, x = JSON.parse((f.reponses && f.reponses.stringValue) || '{}');
+        return { rev: d.updateTime, rep: x, niveau: (f.niveau && f.niveau.stringValue) || '' };
+      });
+    });
+  }
+  function ecrireEnLigne(quitte) {
+    var envoye = toutesReponses(), code = K.code;
+    var corps = JSON.stringify({ fields: { type: { stringValue: 'cours-en-ligne' }, slug: { stringValue: String(C.slug) }, niveau: { stringValue: niveau },
+      reponses: { stringValue: JSON.stringify(envoye) }, maj: { timestampValue: new Date().toISOString() } } });
+    var cond = K.rev ? '&currentDocument.updateTime=' + encodeURIComponent(K.rev) : '&currentDocument.exists=false';
+    var opt = { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corps };
+    if (quitte) { opt.keepalive = true; return fetch(adresseCode() + cond, opt); }
+    return avecDelai(adresseCode() + cond, opt).then(function (r) {
+      if (r.status === 409 || r.status === 400 || r.status === 412) { var e = new Error('conflit'); e.conflit = true; throw e; }
+      if (!r.ok) throw new Error('écriture ' + r.status);
+      return r.json().then(function (d) { if (K.code === code) { K.rev = d.updateTime; poserBase(envoye); } });
+    });
+  }
+  function programmerEnvoi() { if (!K.t) K.t = setTimeout(function () { K.t = null; envoyer(); }, 8000); }
+  var K_PROMESSE = null;
+  function envoyer() {
+    if (K_PROMESSE) return K_PROMESSE.then(function (ok) { return K.sale ? envoyer() : ok; });
+    if (!K.code || !K.lu) return Promise.resolve(false);
+    clearTimeout(K.t); K.t = null;
+    ecrireEnAttente();
+    if (!K.sale) return Promise.resolve(true);
+    var code = K.code;
+    etatCode('envoi'); K.sale = false;
+    function essai(reste) {
+      return ecrireEnLigne().catch(function (e) {
+        if (!e.conflit || !reste) throw e;
+        return lireEnLigne().then(function (d) { /* le même code a travaillé ailleurs : on réunit les deux */
+          if (K.code !== code) throw new Error('code retiré');
+          ecrireEnAttente();
+          K.rev = d.rev; poserReponses(fusionner(d.rep, toutesReponses(), K.base || {})); poserBase(d.rep);
+          /* ne jamais redessiner la page sous les doigts de l'élève */
+          actualiserChamps(); K.redessiner = true;
+          return essai(reste - 1);
+        });
+      });
+    }
+    K_PROMESSE = essai(2).then(function () {
+      K_PROMESSE = null;
+      if (K.code !== code) return false;
+      if (!K.sale) { try { localStorage.removeItem(cleRep('attente')); } catch (e) { /* stockage refusé */ } etatCode('ok'); } else programmerEnvoi();
+      if (K.redessiner && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#contenu'))) { ecrireEnAttente(); K.redessiner = false; rendre(); }
+      return true;
+    }, function () {
+      K_PROMESSE = null;
+      if (K.code !== code) return false;
+      K.sale = true; etatCode('erreur');
+      clearTimeout(K.t); K.t = setTimeout(function () { K.t = null; envoyer(); }, 20000);
+      return false;
+    });
+    return K_PROMESSE;
+  }
+  var K_ETAT = '';
+  function etatCode(e) {
+    var b = document.getElementById('btn-code'), s = document.getElementById('code-etat');
+    if (!b || !s) return;
+    b.textContent = K.code ? '🔑 ' + K.code : '🔑 Mon code';
+    b.setAttribute('aria-label', K.code ? 'Mon code : ' + K.code + '. Ouvrir' : 'Entrer mon code pour enregistrer mon travail en ligne');
+    var h = new Date(), t = { '': '', attente: '✏️ …', envoi: '⏳ Enregistrement…', ok: '✓ Enregistré à ' + h.getHours() + ' h ' + ('0' + h.getMinutes()).slice(-2),
+      erreur: '⚠️ Pas enregistré en ligne : nouvel essai…' }[e];
+    s.textContent = t; s.hidden = !t;
+    if (e === 'erreur' && K_ETAT !== 'erreur') annoncer('Attention : le travail n’est pas enregistré en ligne. Il reste sur cet appareil, un nouvel essai est en cours.');
+    if (e === 'ok' && K_ETAT === 'erreur') annoncer('Travail enregistré en ligne');
+    K_ETAT = e;
+  }
+  function actualiserChamps() {
+    document.querySelectorAll('#contenu [data-k]').forEach(function (el) {
+      if (el === document.activeElement || !('value' in el)) return;
+      var x = rep.v[el.getAttribute('data-k')];
+      if (el.type === 'radio' || el.type === 'checkbox') el.checked = !!x; else el.value = x == null ? '' : x;
+    });
+  }
+  function afficherNiveau(n) {
+    if (!C.sansNiveaux && NIVEAUX.some(function (x) { return x[0] === n; })) niveau = n;
+    document.querySelectorAll('[data-niveau]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-niveau') === niveau ? 'true' : 'false'); });
+  }
+  var K_JETON = 0;
+  function connecter(code, reprise) {
+    var jeton = ++K_JETON;
+    var verif = reprise ? Promise.resolve(true) : avecDelai('/annuaire.js').then(function (r) {
+      if (!r.ok) throw new Error('annuaire'); return r.text();
+    }).then(function (t) { return new RegExp('"' + code + '"\\s*:').test(t); });
+    return verif.then(function (connu) {
+      if (!connu) return 'inconnu';
+      return lireEnLigne(code).then(function (d) {
+        if (!reprise && jeton !== K_JETON) return 'annule'; /* fenêtre fermée pendant la recherche */
+        if (reprise && K.code !== code) return 'annule';
+        ecrireEnAttente();
+        var libre = toutesReponses();
+        K.code = code;
+        var attente = lireMem(cleRep('attente'), null), locales = {};
+        NIVEAUX.forEach(function (n) { var r = lireMem(cleRep(n[0]), null); if (r) locales[n[0]] = r; });
+        K.rev = d.rev; K.lu = true; K.sale = false;
+        var o = attente ? fusionner(d.rep, locales, lireMem(cleRep('base'), {})) : (d.rep || {});
+        var vide = !NIVEAUX.some(function (n) { return nonVide(o[n[0]]); });
+        var aMoi = false;
+        if (vide && !reprise && NIVEAUX.some(function (n) { return nonVide(libre[n[0]]); })) {
+          aMoi = confirm('Il y a déjà des réponses sur cet appareil. Sont-elles à toi ?\n\nOK : oui, les enregistrer avec mon code.\nAnnuler : non, commencer un cours vide.');
+          if (aMoi) o = libre;
+        }
+        if (d.niveau && !reprise) afficherNiveau(d.niveau);
+        poserReponses(o); poserBase(d.rep);
+        try { sessionStorage.setItem(K_SESSION, code); } catch (e) { /* stockage refusé */ }
+        rendre();
+        if (aMoi || attente) { K.sale = true; ecrireMem(cleRep('attente'), 1); envoyer(); } else etatCode(d.rev ? 'ok' : '');
+        if (!aMoi && !attente && d.rev) { var s = document.getElementById('code-etat'); s.textContent = '✓ Travail retrouvé'; s.hidden = false; }
+        return vide && !aMoi ? 'nouveau' : 'retrouve';
+      });
+    });
+  }
+  function quitterCode(force) {
+    ecrireEnAttente();
+    var fin = function () {
+      if (!force) NIVEAUX.map(function (n) { return n[0]; }).concat(['attente', 'base']).forEach(function (n) { try { localStorage.removeItem(cleRep(n)); } catch (e) { /* stockage refusé */ } });
+      try { sessionStorage.removeItem(K_SESSION); } catch (e) { /* stockage refusé */ }
+      clearTimeout(K.t); K = { code: '', rev: null, sale: false, t: null, lu: false };
+      chargerRep(); rendre(); etatCode(''); annoncer('Code retiré de cet appareil'); return true;
+    };
+    if (force) return Promise.resolve(fin());
+    if (!K.lu && lireMem(cleRep('attente'), null)) return Promise.resolve(false);
+    return (K.sale || K_PROMESSE ? envoyer() : Promise.resolve(true)).then(function (ok) {
+      return ok && !K.sale ? fin() : false;
+    });
+  }
+  function ouvrirCode() {
+    var d = document.getElementById('dlg-code');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'dlg-code'; d.className = 'dlg-code no-print'; d.setAttribute('aria-labelledby', 'dc-t');
+      document.body.appendChild(d);
+      d.addEventListener('click', function (ev) {
+        var t = ev.target.closest('button'); if (!t) return;
+        if (t.hasAttribute('data-dc-force')) { quitterCode(true); d.close(); return; }
+        if (t.hasAttribute('data-dc-fermer')) d.close();
+        if (t.hasAttribute('data-dc-quitter')) {
+          t.disabled = true; message('Enregistrement…');
+          quitterCode().then(function (ok) { if (ok) d.close(); else { t.disabled = false; message('Le travail n’a pas pu être enregistré en ligne. Rien n’est effacé. Réessaie, ou quitte quand même : ton travail attendra sur cet appareil.'); d.querySelector('[data-dc-force]').hidden = false; } });
+        }
+      });
+      d.addEventListener('close', function () { K_JETON++; });
+      d.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var ch = document.getElementById('dc-code'), bt = d.querySelector('.acc-ok'), code = ch.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!/^[A-Z]{2}\d{2}$/.test(code)) { message('Le code a 4 caractères : 2 lettres puis 2 chiffres.'); ch.focus(); return; }
+        bt.disabled = true; message('Recherche de ton travail…');
+        connecter(code, false).then(function (r) {
+          bt.disabled = false;
+          if (r === 'annule') return;
+          if (r === 'inconnu') { message('Ce code n’existe pas. Vérifie-le ou demande à ton professeur.'); ch.focus(); return; }
+          d.close();
+          var acc = document.getElementById('accueil'); if (acc && r === 'retrouve') { acc.remove(); document.body.classList.remove('accueil-ouvert'); document.getElementById('contenu').focus(); }
+          annoncer(r === 'retrouve' ? 'Travail retrouvé' : 'Code accepté. Le travail s’enregistre tout seul.');
+        }, function () { bt.disabled = false; message('Pas de connexion : le code ne peut pas être vérifié. Le cours reste utilisable sans code.'); });
+      });
+    }
+    function message(t) { document.getElementById('dc-msg').textContent = t; }
+    d.innerHTML = K.code ?
+      '<div class="acc-carte"><h2 id="dc-t">🔑 Code ' + K.code + '</h2><p>Le travail s’enregistre tout seul en ligne. Pour le retrouver, il suffit de retaper ce code, sur n’importe quel appareil.</p>' +
+      '<p>À la fin de l’heure, sur un ordinateur du lycée, cliquer sur <strong>J’ai fini</strong> : le travail est enregistré, puis retiré de l’appareil.</p>' +
+      '<p id="dc-msg" role="alert"></p><div class="acc-actions"><button type="button" data-dc-fermer>Continuer le cours</button><button type="button" class="acc-ok" data-dc-quitter>J’ai fini</button><button type="button" data-dc-force hidden>Quitter quand même</button></div></div>' :
+      '<form class="acc-carte"><h2 id="dc-t">🔑 Retrouver mon travail</h2><p>Avec ton code de PSE, tes réponses s’enregistrent en ligne : tu les retrouves la prochaine fois, sur n’importe quel appareil. Ce n’est pas obligatoire.</p>' +
+      '<label for="dc-code">Mon code (4 caractères)</label><input id="dc-code" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="dc-msg dc-info">' +
+      '<p id="dc-msg" role="alert"></p><p id="dc-info" class="acc-legende">N’écris pas ton nom dans les réponses.</p>' +
+      '<div class="acc-actions"><button type="button" data-dc-fermer>Continuer sans code</button><button type="submit" class="acc-ok">Valider</button></div></form>';
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    (document.getElementById('dc-code') || d.querySelector('button')).focus();
+  }
+  function demarrerCode() {
+    if (C.retourLibelle) return;
+    var code = ''; try { code = sessionStorage.getItem(K_SESSION) || ''; } catch (e) { /* stockage refusé */ }
+    window.addEventListener('online', function () { if (K.code && K.sale) envoyer(); });
+    window.addEventListener('beforeunload', function (ev) { if (K.code && (K.sale || K_PROMESSE)) { envoyer(); ev.preventDefault(); ev.returnValue = ''; } });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { ecrireEnAttente(); if (K.code && K.sale && !K_PROMESSE) envoyer(); } });
+    window.addEventListener('pagehide', function () { ecrireEnAttente(); if (K.code && K.lu && K.sale) ecrireEnLigne(true).catch(function () { /* gardé sur l'appareil */ }); });
+    if (!code) return;
+    K.code = code; chargerRep(); rendre(); etatCode('envoi');
+    (function reessayer() {
+      if (K.code !== code || K.lu) return;
+      connecter(code, true).catch(function () { if (K.code === code && !K.lu) { etatCode('erreur'); setTimeout(reessayer, 20000); } });
+    })();
+  }
 
   /* ───────────── texte ───────────── */
   function esc(t) {
@@ -1635,10 +1878,10 @@
   }
   /* ───────────── travail en fichier JSON (changer d'appareil, reprendre plus tard) ───────────── */
   function sauverFichier() {
-    clearTimeout(minuterie); ecrireMem(CLE + '-' + niveau, rep);
+    ecrireRep();
     var niv = {};
     NIVEAUX.forEach(function (n) {
-      var r = n[0] === niveau ? rep : lireMem(CLE + '-' + n[0], null);
+      var r = n[0] === niveau ? rep : lireMem(cleRep(n[0]), null);
       if (r && ((r.v && Object.keys(r.v).length) || (r.e && Object.keys(r.e).length))) niv[n[0]] = r;
     });
     var d = { type: 'pse-cours', slug: C.slug, titre: (C.entete && C.entete.titre) || '', niveau: niveau,
@@ -1660,12 +1903,12 @@
       try { d = JSON.parse(lec.result); } catch (e) { alert('Ce fichier ne peut pas être lu.'); return; }
       if (!d || d.type !== 'pse-cours' || !d.reponses) { alert('Ce fichier ne contient pas de travail de cours.'); return; }
       if (d.slug !== C.slug) { alert('Ce fichier correspond à un autre cours' + (d.titre ? ' : « ' + d.titre + ' »' : '') + '.'); return; }
-      NIVEAUX.forEach(function (n) { if (d.reponses[n[0]]) ecrireMem(CLE + '-' + n[0], d.reponses[n[0]]); });
+      NIVEAUX.forEach(function (n) { if (d.reponses[n[0]]) ecrireMem(cleRep(n[0]), d.reponses[n[0]]); });
       if (!C.sansNiveaux && NIVEAUX.some(function (n) { return n[0] === d.niveau; })) {
         niveau = d.niveau; ecrireMem(CLE + '-niveau', niveau);
         document.querySelectorAll('[data-niveau]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-niveau') === niveau ? 'true' : 'false'); });
       }
-      chargerRep(); rendre(); annoncer('Travail repris');
+      chargerRep(); rendre(); annoncer('Travail repris'); ecrireRep();
     };
     lec.onerror = function () { champ.value = ''; alert('Ce fichier ne peut pas être lu.'); };
     lec.readAsText(f);
@@ -1685,6 +1928,7 @@
       (C.retourLibelle ? '' : '<button type="button" id="btn-sauver" aria-label="Enregistrer le travail dans un fichier">💾 Enregistrer</button>' +
       '<button type="button" id="btn-reprendre" aria-label="Reprendre un travail enregistré">📂 Reprendre</button>' +
       '<input type="file" id="f-reprendre" accept=".json,application/json" hidden>') +
+      (C.retourLibelle ? '' : '<button type="button" id="btn-code" aria-haspopup="dialog">🔑 Mon code</button><span id="code-etat" class="code-etat" hidden></span>') +
       '<button type="button" id="btn-reglages" aria-expanded="false" aria-controls="panneau">⚙️ Réglages</button>' +
       '<button type="button" data-imprimer aria-label="Imprimer ou enregistrer en PDF">🖨️ PDF</button>' +
       '</div>' +
@@ -1807,7 +2051,7 @@
     if ((a = t.getAttribute('data-a')) !== null) { var f = AUD[a]; if (f) lire(f(), t); return; }
     if ((a = t.getAttribute('data-niveau')) !== null) {
       if (a === niveau) return;
-      niveau = a; ecrireMem(CLE + '-niveau', niveau);
+      ecrireEnAttente(); niveau = a; ecrireMem(CLE + '-niveau', niveau);
       document.querySelectorAll('[data-niveau]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-niveau') === niveau ? 'true' : 'false'); });
       chargerRep(); rendre(); annoncer('Niveau ' + t.textContent + ' affiché');
       return;
@@ -1869,11 +2113,12 @@
     if (t.id === 'loupe-fermer') { document.getElementById('loupe').close(); return; }
     if (t.id === 'lec-pause') { if (L.etat === 'lecture') pause(); else reprendre(); return; }
     if (t.id === 'lec-stop') { arreter(); return; }
+    if (t.id === 'btn-code') { ouvrirCode(); return; }
     if (t.id === 'btn-sauver') { sauverFichier(); return; }
     if (t.id === 'btn-reprendre') { document.getElementById('f-reprendre').click(); return; }
     if (t.id === 'r-effacer') {
-      if (!confirm('Effacer toutes les réponses enregistrées pour ce cours (niveau affiché) sur cet appareil ?')) return;
-      rep = { v: {}, e: {} }; ecrireMem(CLE + '-' + niveau, rep); rendre(); annoncer('Réponses effacées');
+      if (!confirm('Effacer toutes les réponses enregistrées pour ce cours (niveau affiché)' + (K.code ? ', en ligne aussi ?' : ' sur cet appareil ?'))) return;
+      rep = { v: {}, e: {} }; ecrireRep(); rendre(); annoncer('Réponses effacées');
       return;
     }
     if (t.id === 'r-defaut') {
@@ -1991,7 +2236,7 @@
     function etapeHumeur() {
       d.innerHTML = '<div class="acc-carte"><p class="acc-sur">' + esc((C.entete && C.entete.titre) || '') + '</p><h2 id="acc-t">Comment te sens-tu aujourd’hui ?</h2>' +
         '<div class="acc-humeurs">' + HUMEURS.map(function (h, i) { return '<button type="button" class="acc-hum" data-acc-hum="' + i + '" aria-pressed="false" style="background:' + h[2] + '"><span class="acc-emo" aria-hidden="true">' + h[0] + '</span>' + h[1] + '</button>'; }).join('') + '</div>' +
-        '<div class="acc-actions"><button type="button" data-acc="passer">Passer</button><button type="button" class="acc-ok" data-acc="continuer">Continuer</button></div></div>';
+        '<div class="acc-actions"><button type="button" data-acc="code">🔑 J’ai un code</button><button type="button" data-acc="passer">Passer</button><button type="button" class="acc-ok" data-acc="continuer">Continuer</button></div></div>';
       d.querySelector('.acc-hum').focus();
     }
     d.addEventListener('click', function (ev) {
@@ -1999,10 +2244,11 @@
       if (t.hasAttribute('data-acc-hum')) { d.querySelectorAll('.acc-hum').forEach(function (b) { b.setAttribute('aria-pressed', b === t ? 'true' : 'false'); }); return; }
       if (t.hasAttribute('data-acc-niv')) { choix = t.getAttribute('data-acc-niv'); d.querySelectorAll('.acc-niv').forEach(function (b) { b.setAttribute('aria-pressed', b === t ? 'true' : 'false'); }); return; }
       var a = t.getAttribute('data-acc');
+      if (a === 'code') { ouvrirCode(); return; }
       if (a === 'passer' || a === 'continuer') etapeNiveau();
       else if (a === 'retour') etapeHumeur();
       else if (a === 'commencer') {
-        if (choix !== niveau) { arreter(); clearTimeout(minuterie); ecrireMem(CLE + '-' + niveau, rep); niveau = choix; ecrireMem(CLE + '-niveau', niveau);
+        if (choix !== niveau) { arreter(); ecrireEnAttente(); niveau = choix; ecrireMem(CLE + '-niveau', niveau);
           document.querySelectorAll('[data-niveau]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-niveau') === niveau ? 'true' : 'false'); });
           chargerRep(); rendre(); }
         fermer();
@@ -2019,5 +2265,6 @@
   if (synth) { chargerVoix(); if ('onvoiceschanged' in synth) synth.onvoiceschanged = chargerVoix; }
   chargerRep();
   rendre();
+  demarrerCode();
   ouvrirAccueil();
 })();
