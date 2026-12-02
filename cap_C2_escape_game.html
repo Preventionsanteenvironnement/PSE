@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escape game C2 · Séance 1 — Le coffre d’Enzo · CAP · PSE</title>
+<!-- [ESCAPE GAME C2 SÉANCE 1, 02/12/2026, demande de Brahim : « tout le monde doit pouvoir le faire sur l'ordinateur »]
+     Version en ligne de la fiche papier « Le coffre d'Enzo » (C2 CAP, séance 1) : 3 salles = 3 clés, 9 questions.
+     Moteur repris de cap_B4_escape_game.html. Différences : les QCM se choisissent puis se valident (on peut changer
+     d'avis), bouton « Effacer » sur chaque question pas encore validée, calculatrice dans la barre d'accessibilité.
+     Code élève (annuaire.js ; essai : ESSAI). Note sur 20 + grille par compétence dans
+     resultats/{code}/copies/ESCAPE-C2S1-CAP_copie_N ; l'élève ne voit jamais sa note.
+     Contenu : cours C2 de l'Atelier (situation d'Enzo, documents 1 et 2 — Assurance Maladie, L'Essentiel 2024). -->
+<style>
+  :root { --zoom: 1; --lum: 1; --gris: 0; --fond: #eef3f8; --carte: #fff; --texte: #1b1f24; --doux: #546e7a; --bord: #b0bec5;
+          --bleu: #1d4e89; --vert: #2e7d32; --rouge: #c62828; --jaune: #ffca28; --or: #f9a825; --chemin: #1d4e89; }
+  html { font-size: calc(18px * var(--zoom)); filter: grayscale(var(--gris)) brightness(var(--lum)); }
+  html.sombre { --fond: #121417; --carte: #1e2227; --texte: #e8eaed; --doux: #b0bec5; --bord: #4a5560; --bleu: #90caf9; --vert: #81c784; --rouge: #ef9a9a; }
+  body.chemin-vert { --chemin: #2e7d32; }
+  html.sombre body { --chemin: #90caf9; }
+  html.sombre body.chemin-vert { --chemin: #81c784; }
+  * { box-sizing: border-box; }
+  .choix.sel { border-color: var(--chemin); box-shadow: 0 0 0 4px var(--chemin) inset; font-weight: 700; }
+  .choix.sel .n::after { content: " ✓"; }
+  .calc { position: fixed; right: 12px; bottom: 70px; z-index: 60; background: var(--carte); color: var(--texte); border: 2px solid var(--bord); border-radius: 12px; padding: 10px; width: 250px; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+  .calc input { width: 100%; font-size: 1.3rem; padding: 6px; text-align: right; margin-bottom: 6px; background: var(--fond); color: var(--texte); border: 1px solid var(--bord); border-radius: 6px; }
+  .calc .touches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .calc .touches button { font-size: 1.15rem; padding: 8px 0; border-radius: 8px; border: 1px solid var(--bord); background: var(--fond); color: var(--texte); cursor: pointer; }
+  body { margin: 0; background: var(--fond); color: var(--texte); font-family: Arial, Helvetica, sans-serif; line-height: 1.5; padding: 0 12px 110px; }
+  main { max-width: 900px; margin: 0 auto; }
+  a.retour { color: var(--bleu); font-weight: 700; display: inline-block; margin: 10px 0 0; }
+  h1 { font-size: 1.45rem; display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  h1 img { height: 2.1rem; }
+  h2 { font-size: 1.3rem; margin: 0; color: var(--chemin); }
+  h3 { font-size: 1.05rem; margin: 0 0 6px; }
+  .carte { background: var(--carte); border: 1.5px solid var(--bord); border-radius: 16px; padding: 14px 16px; margin: 12px 0; }
+  .salle { border-top: 10px solid var(--chemin); }
+  .gros { font-size: 1.12rem; }
+  .ligne { display: flex; gap: 10px; align-items: flex-start; }
+  .ligne > .txt { flex: 1; }
+  figure { margin: 8px 0; text-align: center; }
+  figure img { max-width: 100%; max-height: 300px; object-fit: contain; border-radius: 10px; background: #fff; }
+  figcaption { font-size: .9rem; color: var(--doux); margin-top: 4px; }
+  .pictos { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
+  .pictos figure { width: 118px; margin: 0; }
+  .pictos img { width: 100px; height: 100px; object-fit: contain; background: #fff; border-radius: 12px; border: 1px solid var(--bord); padding: 4px; }
+  .pictos figcaption { color: var(--texte); font-weight: 700; font-size: .85rem; }
+  .groupe { border: 2px dashed var(--bord); border-radius: 12px; padding: 6px; margin: 6px 0; }
+  .groupe > b { display: block; text-align: center; }
+  table.doc-t { border-collapse: collapse; margin: 8px auto; }
+  table.doc-t td, table.doc-t th { border: 1.5px solid var(--bord); padding: 6px 12px; }
+  table.doc-t th { background: rgba(127,127,127,.15); }
+
+  .barre { position: sticky; top: 0; z-index: 20; background: var(--carte); border-bottom: 2px solid var(--bord); margin: 0 -12px; padding: 8px 12px; }
+  .barre-in { max-width: 900px; margin: 0 auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .trousseau { display: flex; gap: 4px; flex-wrap: wrap; }
+  .cle { width: 2.1rem; height: 2.5rem; border: 2px dashed var(--bord); border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; line-height: 1; }
+  .cle small { font-size: .55rem; color: var(--doux); font-weight: 400; margin-top: 2px; }
+  .cle.ok { border: 2px solid var(--or); background: rgba(249,168,37,.2); animation: pop .5s ease; }
+  .progres { flex: 1; min-width: 150px; }
+  .progres .rail { height: 12px; background: rgba(127,127,127,.2); border-radius: 99px; overflow: hidden; }
+  .progres .rail b { display: block; height: 100%; width: 0; background: var(--chemin); transition: width .6s ease; }
+  .progres span { font-size: .8rem; color: var(--doux); }
+  .sr { position: absolute; left: -9999px; }
+
+  .lire { font: inherit; font-size: .95rem; font-weight: 800; min-width: 2.6rem; height: 2.3rem; border: 2px solid var(--chemin); color: var(--chemin); background: var(--carte); border-radius: 999px; cursor: pointer; padding: 0 10px; flex: 0 0 auto; }
+  .lire.actif { background: var(--chemin); color: #fff; }
+  html.sombre .lire.actif { color: #111; }
+  .en-lecture { outline: 3px solid var(--jaune); outline-offset: 3px; border-radius: 8px; }
+  .stop-lecture { position: fixed; left: 10px; bottom: 10px; z-index: 60; font: inherit; font-size: 1.05rem; font-weight: 800; background: var(--rouge); color: #fff; border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.25); }
+
+  .question { border-left: 8px solid var(--chemin); }
+  .question .num { font-weight: 800; color: var(--chemin); }
+  .consigne { font-size: 1.1rem; }
+  .chapeau { color: var(--doux); font-style: italic; margin: 0 0 4px; }
+  .fait-tag { float: right; font-size: .8rem; font-weight: 800; color: var(--vert); }
+  .passe-tag { float: right; font-size: .8rem; font-weight: 800; color: var(--or); }
+
+  .choix-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 10px 0; }
+  .choix-wrap { position: relative; }
+  .choix { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font: inherit; font-size: 1rem; background: var(--carte); color: var(--texte); border: 3px solid var(--bord); border-radius: 14px; padding: 12px 10px 10px; cursor: pointer; transition: transform .15s; }
+  .choix:hover:not(:disabled) { transform: translateY(-3px); }
+  .choix img { width: 100%; height: 110px; object-fit: contain; background: #fff; border-radius: 10px; }
+  .choix .n { display: inline-flex; width: 2.3rem; height: 2.3rem; border-radius: 50%; border: 3px solid currentColor; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15rem; }
+  .choix-wrap .lire { position: absolute; top: 8px; right: 8px; }
+  .choix.bon { border-color: var(--vert); background: rgba(46,125,50,.14); }
+  .choix.faux { border-color: var(--rouge); animation: secoue .4s; }
+  .choix.eteint { opacity: .45; }
+  .choix:disabled { cursor: default; }
+
+  .rang { border: 2px solid var(--bord); border-radius: 12px; padding: 8px 10px; margin: 8px 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .rang .txt { flex: 1 1 220px; font-weight: 700; }
+  .rang img { width: 64px; height: 64px; object-fit: contain; background: #fff; border-radius: 8px; }
+  .rang.ko { border-color: var(--rouge); background: rgba(198,40,40,.06); }
+  .rang.okk { border-color: var(--vert); background: rgba(46,125,50,.08); }
+  .opt { font: inherit; font-weight: 800; min-width: 2.6rem; padding: 7px 12px; border-radius: 10px; border: 3px solid var(--bord); background: var(--carte); color: var(--texte); cursor: pointer; }
+  .opt.sel { border-color: var(--chemin); background: var(--chemin); color: #fff; }
+  html.sombre .opt.sel { color: #111; }
+  .defs { display: grid; gap: 6px; margin: 6px 0 10px; }
+  .def { display: flex; gap: 8px; align-items: center; border: 2px solid var(--bord); border-radius: 10px; padding: 6px 10px; }
+  .def .lettre { font-weight: 800; font-size: 1.1rem; width: 2rem; height: 2rem; border-radius: 8px; background: var(--chemin); color: #fff; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  html.sombre .def .lettre { color: #111; }
+  .def .txt { flex: 1; }
+  .case-cocher { width: 1.6rem; height: 1.6rem; border: 3px solid var(--texte); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; flex: 0 0 auto; }
+  .rang.coche .case-cocher { background: var(--chemin); color: #fff; border-color: var(--chemin); }
+  .rang.cliquable { cursor: pointer; }
+  .ordre-pioche, .ordre-suite { display: grid; gap: 6px; margin: 6px 0; }
+  .ordre-suite { counter-reset: etape; min-height: 3rem; border: 2px dashed var(--bord); border-radius: 12px; padding: 6px; }
+  .ordre-suite .rang::before { counter-increment: etape; content: counter(etape); font-weight: 800; width: 2rem; height: 2rem; border-radius: 50%; background: var(--chemin); color: #fff; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .vide-ordre { color: var(--doux); text-align: center; padding: 8px; }
+
+  .phrase { font-size: 1.12rem; margin: 10px 0; }
+  .trou { display: inline-block; min-width: 7rem; border-bottom: 3px solid var(--chemin); text-align: center; font-weight: 800; padding: 0 6px; }
+  .banque { display: flex; gap: 10px; flex-wrap: wrap; margin: 8px 0; align-items: center; }
+  .mot { font: inherit; font-size: 1.1rem; font-weight: 700; padding: 8px 16px; border-radius: 12px; border: 3px solid var(--bord); background: var(--carte); color: var(--texte); cursor: pointer; }
+  .mot.faux { border-color: var(--rouge); animation: secoue .4s; }
+  .mot.bon { border-color: var(--vert); background: rgba(46,125,50,.14); }
+
+  .retour { margin: 8px 0; padding: 10px 12px; border-radius: 12px; font-weight: 700; display: none; }
+  .retour.indice { display: block; background: rgba(255,202,40,.2); border: 2px solid var(--or); }
+  .retour.reponse { display: block; background: rgba(29,78,137,.1); border: 2px solid var(--bleu); }
+  .retour.ok { display: block; background: rgba(46,125,50,.12); border: 2px solid var(--vert); }
+
+  .doc { border-left: 8px solid var(--doux); }
+  .source { font-size: .8rem; font-style: italic; color: var(--doux); text-align: right; margin: 6px 0 0; }
+  details.doc > summary { cursor: pointer; font-weight: 800; }
+  .jauge { position: relative; height: 30px; margin: 34px 6px 40px; border-radius: 8px; background: linear-gradient(90deg, #43a047 0%, #c0ca33 50%, #fb8c00 66%, #e53935 85%, #8e0000 100%); }
+  .jauge .rep { position: absolute; top: -4px; bottom: -4px; border-left: 3px solid var(--texte); }
+  .jauge .rep span { position: absolute; top: 34px; left: -2rem; width: 4rem; text-align: center; font-size: .72rem; font-weight: 700; }
+  .jauge .camille { position: absolute; top: -32px; left: 0; transform: translateX(-50%); transition: left 2.2s cubic-bezier(.3,.8,.3,1); font-weight: 800; font-size: .85rem; white-space: nowrap; }
+  .jauge .camille::after { content: ""; display: block; margin: 0 auto; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-top: 12px solid var(--rouge); }
+
+  .btn { font: inherit; font-size: 1.05rem; font-weight: 800; background: var(--chemin); color: #fff; border: 0; border-radius: 12px; padding: 11px 18px; cursor: pointer; }
+  html.sombre .btn { color: #111; }
+  .btn.second { background: transparent; color: var(--chemin); border: 2px solid var(--chemin); }
+  .btn.petit { font-size: .92rem; padding: 7px 12px; }
+  .actions { display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; margin: 14px 0; }
+  .outils-q { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  input.code-eleve { font: inherit; font-size: 1.6rem; font-weight: 800; letter-spacing: .3em; text-transform: uppercase; text-align: center; width: 12rem; padding: 8px; border: 3px solid var(--chemin); border-radius: 12px; background: var(--carte); color: var(--texte); }
+  .chemins { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .chemins button { font: inherit; text-align: center; border-radius: 16px; padding: 16px; cursor: pointer; background: var(--carte); color: var(--texte); border: 4px solid; }
+  .chemins button b { display: block; font-size: 1.3rem; margin: 6px 0; }
+  .chemins .b { border-color: #1d4e89; } .chemins .v { border-color: #2e7d32; }
+  .chemins img { height: 80px; }
+  .plan-salles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; }
+  .plan-salles button { font: inherit; font-size: .9rem; text-align: left; border: 2px solid var(--bord); border-radius: 10px; background: var(--carte); color: var(--texte); padding: 6px 8px; cursor: pointer; }
+  .plan-salles button.fini { border-color: var(--vert); }
+
+  .roues { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+  .roue { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .roue button { font: inherit; width: 2.3rem; height: 1.7rem; border: 0; border-radius: 6px; background: rgba(127,127,127,.2); color: var(--texte); cursor: pointer; font-weight: 800; }
+  .roue b { width: 2.3rem; height: 2.8rem; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; border: 3px solid var(--texte); border-radius: 8px; background: var(--carte); }
+  .roue b.tourne { animation: tourne .5s; }
+  .roue b.vert { border-color: var(--vert); background: rgba(46,125,50,.15); }
+  .roue b.rouge { border-color: var(--rouge); border-style: dashed; animation: secoue .4s; }
+  .roue small { font-size: .62rem; color: var(--doux); }
+  .coffre-img { display: block; margin: 0 auto; height: 140px; }
+  .coffre-img.ouvre { animation: ouvre 1.2s ease forwards; }
+  .confetti { position: fixed; top: -20px; width: 10px; height: 16px; z-index: 100; animation: tombe linear forwards; pointer-events: none; }
+  .bravo { text-align: center; font-size: 1.2rem; font-weight: 800; color: var(--vert); }
+  .cle-vol { position: fixed; z-index: 90; font-size: 2.2rem; pointer-events: none; transition: all .9s cubic-bezier(.5,-0.3,.6,1.3); }
+
+  .ecran { animation: porte .55s ease; }
+  @keyframes porte { from { opacity: 0; transform: perspective(900px) rotateY(-14deg) translateX(30px); } to { opacity: 1; transform: none; } }
+  @keyframes pop { 0% { transform: scale(.4); } 70% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  @keyframes secoue { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 75% { transform: translateX(7px); } }
+  @keyframes tourne { 0% { transform: rotateX(0); } 100% { transform: rotateX(360deg); } }
+  @keyframes ouvre { 0% { transform: scale(1) rotate(0); } 30% { transform: scale(1.1) rotate(-6deg); } 60% { transform: scale(1.1) rotate(6deg); } 100% { transform: scale(1.25); } }
+  @keyframes tombe { to { transform: translateY(110vh) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+  .acces { position: fixed; right: 10px; bottom: 10px; z-index: 50; display: flex; gap: 6px; flex-wrap: wrap; background: rgba(38,50,56,.94); padding: 6px; border-radius: 12px; }
+  .acces button { font: inherit; font-size: 15px; font-weight: 800; min-width: 42px; min-height: 40px; border: 0; border-radius: 8px; background: #fff; color: #263238; cursor: pointer; }
+  .acces button.actif { background: var(--jaune); }
+  button:focus-visible, input:focus-visible, .rang:focus-visible, h2:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
+  .discret { color: var(--doux); font-size: .85rem; }
+  [hidden] { display: none !important; }
+  @media (max-width: 600px) {
+    html { font-size: calc(16px * var(--zoom)); }
+    .barre-in > img { display: none; }
+    .cle { width: 1.75rem; height: 2.2rem; font-size: .95rem; }
+    .progres { flex-basis: 100%; }
+    h1 { font-size: 1.1rem; }
+    h1 img { height: 1.5rem; }
+    .choix img { height: 84px; }
+    .roue b, .roue button { width: 1.85rem; }
+    .acces button { min-width: 34px; min-height: 34px; font-size: 13px; }
+    .stop-lecture { bottom: 62px; }
+  }
+</style>
+</head>
+<body>
+<div class="barre" id="barre" hidden>
+  <div class="barre-in">
+    <img src="cap_C2/escape/picto-cles.png" alt="" style="height:2.3rem">
+    <div class="trousseau" id="trousseau" aria-label="Mes clés"></div>
+    <div class="progres"><div class="rail"><b id="rail"></b></div><span id="progres-txt"></span></div>
+  </div>
+</div>
+<main>
+  <a class="retour" href="index.html#cap-c2">← Retour au module C2</a>
+  <h1><img src="cap_C2/escape/cadenas.png" alt="">Le coffre d’Enzo · C2 séance 1<img src="cap_C2/escape/cadenas.png" alt=""></h1>
+  <div id="ecran"></div>
+  <div class="sr" aria-live="polite" id="annonce"></div>
+</main>
+
+<button class="stop-lecture" id="stop-lecture" hidden aria-label="Arrêter la lecture">⏹ Arrêter</button>
+<div class="acces" role="toolbar" aria-label="Accessibilité">
+  <button id="a-moins" aria-label="Texte plus petit">A−</button>
+  <button id="a-plus" aria-label="Texte plus grand">A+</button>
+  <button id="a-sombre" aria-label="Mode sombre ou clair">🌙</button>
+  <button id="a-nb" aria-label="Noir et blanc ou couleur" aria-pressed="false">N/B</button>
+  <button id="a-lum-moins" aria-label="Moins lumineux">☀−</button>
+  <button id="a-lum-plus" aria-label="Plus lumineux">☀+</button>
+  <button id="a-calc" aria-label="Calculatrice" aria-expanded="false">🧮</button>
+  <button id="a-stop" aria-label="Arrêter la lecture à voix haute">⏹</button>
+</div>
+
+<script type="module" src="annuaire.js"></script>
+<script>
+(function () {
+  "use strict";
+  var ID = "ESCAPE-C2S1-CAP", TITRE = "Escape game C2 séance 1 — Le coffre d'Enzo", IMG = "cap_C2/escape/", IMC = "cap_C2/images/";
+  var FERMETURE = new Date("2027-07-04T23:59:59+02:00");
+  function estFerme() { return Date.now() > FERMETURE.getTime(); }
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function txt(h) { var d = document.createElement("div"); d.innerHTML = h.replace(/<\/(p|tr|td|th)>/g, " </$1>"); return d.textContent; }
+
+  /* ════════ CONTENU — d'après le cours C2 (CAP) de l'Atelier PSE, séance 1 (même contenu que la fiche papier « Le coffre d'Enzo ») ════════ */
+  var SITUATION = {
+    bleu: "Enzo, 23 ans, est aide-maçon depuis trois mois dans une entreprise de construction. Mardi, vers 10 heures, sur un chantier, il porte un sac de ciment de 25 kg et glisse sur une planche mouillée : il tombe et se tord la cheville. Un collègue l'accompagne chez un médecin, qui constate une entorse et lui prescrit dix jours d'arrêt de travail. Pendant ce temps, l'entreprise doit trouver quelqu'un pour le remplacer sur le chantier. Enzo ne sait pas s'il doit prévenir son employeur, qui paiera ses soins, ni s'il perdra une partie de son salaire. Il se demande aussi comment éviter que cela recommence.",
+    vert: "Enzo a 23 ans. Il est aide-maçon. Mardi, sur un chantier, il porte un sac de ciment de 25 kg. Il glisse sur une planche mouillée. Il tombe. Il se tord la cheville. Le médecin dit : c'est une entorse. Enzo doit s'arrêter dix jours. L'entreprise doit le remplacer. Enzo se pose des questions : qui va payer ? Va-t-il perdre de l'argent ? Comment éviter un autre accident ?"
+  };
+
+  var DOCS = {
+    d1: { titre: "Document 1 — Les accidents du travail en 2024", source: "D'après l'Assurance Maladie, L'Essentiel 2024 — Santé et sécurité au travail.",
+          html: "<p>En 2024, en France : <b>549 614</b> accidents du travail ; <b>50 598</b> maladies professionnelles reconnues ; <b>764</b> décès par accident du travail ; <b>79 millions</b> de journées de travail perdues.</p><p>La 1<sup>re</sup> cause des accidents du travail, ce sont les <b>manutentions manuelles</b> : porter, soulever, pousser des charges. La 2<sup>e</sup> cause, ce sont les <b>chutes</b> (de plain-pied ou de hauteur).</p>",
+          img: [IMC + "cap_C2_c2cap_doc1.jpg", "Infographie : les accidents du travail et les maladies professionnelles en 2024"] },
+    d2: { titre: "Document 2 — Les enjeux de la santé et sécurité au travail", source: "D'après l'Assurance Maladie, L'Essentiel 2024.",
+          html: "<p>La <b>santé et sécurité au travail</b> cherche à éviter les <b>accidents du travail</b> et les <b>maladies professionnelles</b>.</p><p>Les <b>enjeux humains</b> concernent la santé de la personne : la douleur, la blessure, le handicap, parfois le décès.</p><p>Les <b>enjeux socio-économiques</b> concernent l'argent et l'organisation du travail : pour le salarié, une perte de salaire ; pour l'entreprise, le salarié absent à remplacer, un travail désorganisé, des coûts ; pour la société, les soins et les indemnités payés par l'Assurance Maladie.</p>" }
+  };
+
+  var COMP = {
+    situation: "Repérer les informations utiles dans la situation",
+    document: "Prélever une information dans un document",
+    relier: "Relier les notions : enjeux humains et socio-économiques",
+    justifier: "Justifier une réponse avec ses connaissances"
+  };
+
+  var SALLES = [
+    { titre: "Salle 1 · L'accident d'Enzo", cle: 7, docs: [], items: [
+      { id: "1.1", type: "relier", comp: "situation", chapeau: "À partir de la situation d'Enzo :",
+        q: { bleu: "Associer chaque question à sa réponse : choisis la bonne lettre.", vert: "Pour chaque question, choisis la bonne lettre." },
+        gauche: ["Qui ?", "Où ?", "Comment ?", "Quelles conséquences ?"],
+        droite: [["A", "Sur un chantier.", 1], ["B", "Une entorse et dix jours d'arrêt de travail.", 3], ["C", "Enzo, 23 ans, aide-maçon.", 0], ["D", "Il glisse sur une planche mouillée en portant un sac de ciment.", 2]],
+        indices: ["Commence par « Qui ? » : c'est une personne.", "« Comment ? » raconte ce qui s'est passé : il glisse. Les conséquences : la blessure et l'arrêt."],
+        expl: "Qui : Enzo, aide-maçon. Où : sur un chantier. Comment : il glisse en portant un sac de ciment. Conséquences : une entorse et dix jours d'arrêt." },
+      { id: "1.2", type: "cocher", comp: "situation", chapeau: "À partir de la situation d'Enzo :",
+        q: { bleu: "Cocher les deux phrases qui parlent d'argent ou d'organisation du travail.", vert: "Coche les phrases qui parlent d'argent ou du travail à organiser (2 réponses)." },
+        options: [["Enzo a très mal à la cheville.", false], ["L'entreprise doit trouver quelqu'un pour le remplacer sur le chantier.", true], ["Le médecin constate une entorse.", false], ["Enzo a peur de perdre une partie de son salaire.", true]],
+        indices: ["La douleur et l'entorse parlent de la santé, pas de l'argent.", "Remplacer Enzo, c'est l'organisation du travail ; le salaire, c'est l'argent."],
+        expl: "Le remplacement d'Enzo (organisation du travail) et la perte de salaire (argent)." },
+      { id: "1.3", type: "choix", comp: "situation", chapeau: "À partir de la situation d'Enzo :",
+        q: { bleu: "Identifier le problème posé dans la situation, en choisissant la proposition exacte.", vert: "Quel est le problème d'Enzo ?" },
+        choix: [[4, "Enzo ne sait pas comment porter un sac de ciment.", ""], [8, "Enzo a un accident pendant son travail : il ne connaît ni les démarches, ni ses droits, ni la façon d'éviter un nouvel accident.", ""], [2, "Enzo veut quitter son entreprise pour un autre métier.", ""]], bon: 8,
+        indices: ["Relis la fin de la situation : les questions qu'Enzo se pose.", "Il ne sait pas s'il doit prévenir son employeur, qui paiera, ni comment éviter que cela recommence."],
+        expl: "Enzo a un accident du travail : il ne connaît ni les démarches, ni ses droits, ni la façon d'éviter un nouvel accident." } ] },
+
+    { titre: "Salle 2 · Les accidents en chiffres", cle: 2, docs: ["d1"], items: [
+      { id: "2.1", type: "relier", comp: "document", chapeau: "À partir du document 1 :",
+        q: { bleu: "Associer chaque nombre à ce qu'il compte : choisis la bonne lettre.", vert: "Chaque nombre : il compte quoi ?" },
+        gauche: ["549 614", "50 598", "764", "79 millions"],
+        droite: [["A", "les décès par accident du travail", 2], ["B", "les journées de travail perdues", 3], ["C", "les accidents du travail", 0], ["D", "les maladies professionnelles reconnues", 1]],
+        indices: ["Cherche chaque nombre dans le document 1.", "Le plus grand nombre de personnes : les accidents du travail. Le plus petit : les décès."],
+        expl: "549 614 accidents du travail ; 50 598 maladies professionnelles ; 764 décès ; 79 millions de journées perdues." },
+      { id: "2.2", type: "trier", comp: "document", chapeau: "À partir du document 1 :",
+        q: { bleu: "Indiquer si chaque phrase est vraie ou fausse.", vert: "Vrai ou faux ?" },
+        cats: [["v", "Vrai"], ["f", "Faux"]],
+        elems: [["Porter un sac de ciment est une manutention manuelle.", "v", ""], ["La 1re cause des accidents du travail est le bruit.", "f", ""], ["Les chutes sont la 2e cause des accidents du travail.", "v", ""], ["Les accidents du travail sont rares en France.", "f", ""], ["Enzo a eu son accident en portant une charge et en glissant.", "v", ""]],
+        indices: ["Relis le 2e paragraphe du document 1 : les deux causes.", "549 614 accidents en un an, ce n'est pas rare. La 1re cause, ce sont les manutentions manuelles."],
+        expl: "Vrai : le sac de ciment, les chutes en 2e cause, l'accident d'Enzo. Faux : le bruit (ce sont les manutentions manuelles) ; rares (549 614 en 2024)." },
+      { id: "2.3", type: "choix", comp: "document", chapeau: "À partir du document 1 :",
+        q: { bleu: "Choisir le nom des chiffres qui comptent les accidents du travail.", vert: "Les chiffres qui comptent les accidents s'appellent … ?" },
+        choix: [[3, "Des consignes", ""], [6, "Des indemnités", ""], [9, "Des statistiques", ""]], bon: 9,
+        indices: ["Ce sont des chiffres qui mesurent un phénomène.", "Le mot commence par « stat »."],
+        expl: "Les chiffres qui mesurent les accidents du travail sont des statistiques." } ] },
+
+    { titre: "Salle 3 · Les enjeux", cle: 5, docs: ["d2"], items: [
+      { id: "3.1", type: "trier", comp: "relier", chapeau: "À partir du document 2 :",
+        defs: "Enjeu humain : ce qui touche la santé de la personne. Enjeu socio-économique : ce qui touche l'argent et l'organisation du travail.",
+        q: { bleu: "Classer chaque conséquence d'un accident du travail : enjeu humain ou enjeu socio-économique.", vert: "Ça touche la santé, ou l'argent et le travail ?" },
+        cats: [["h", "Enjeu humain"], ["s", "Enjeu socio-économique"]],
+        elems: [["Une perte de salaire", "s", ""], ["Une douleur au dos", "h", ""], ["Le remplacement du salarié absent", "s", ""], ["Un décès", "h", ""], ["Une fracture", "h", ""], ["Des soins payés par l'Assurance Maladie", "s", ""]],
+        indices: ["Douleur, fracture, décès : c'est la santé de la personne.", "Salaire, remplacement, soins payés : c'est l'argent ou l'organisation."],
+        expl: "Enjeux humains : douleur, décès, fracture. Enjeux socio-économiques : perte de salaire, remplacement, soins payés par l'Assurance Maladie." },
+      { id: "3.2", type: "relier", comp: "relier", chapeau: "À partir du document 2 :",
+        q: { bleu: "Compléter chaque phrase : choisis la lettre du bon mot.", vert: "Pour chaque phrase, choisis le bon mot." },
+        gauche: ["La santé et sécurité au travail cherche à éviter les accidents du travail et …", "Les enjeux humains concernent … de la personne.", "Les enjeux socio-économiques concernent … et l'organisation du travail.", "Après un grave accident, il peut rester toute la vie un …"],
+        droite: [["A", "la santé", 1], ["B", "handicap", 3], ["C", "les maladies professionnelles", 0], ["D", "l'argent", 2]],
+        indices: ["Le document 2 commence par : « cherche à éviter les accidents du travail et … ».", "Humain = santé ; socio-économique = argent."],
+        expl: "Les maladies professionnelles ; la santé ; l'argent ; un handicap." },
+      { id: "3.3", type: "choix", comp: "justifier", chapeau: "À partir du document 2 :",
+        q: { bleu: "Choisir l'intérêt de la prévention des accidents du travail pour une entreprise.", vert: "Moins d'accidents, pour l'entreprise, c'est … ?" },
+        choix: [[1, "Plus de salariés absents à remplacer.", ""], [5, "Moins de salariés absents à remplacer, un travail mieux organisé et moins de coûts.", ""], [7, "Plus de coûts pour l'entreprise.", ""]], bon: 5,
+        indices: ["Un accident, c'est un salarié absent et des coûts.", "Si les accidents diminuent, les absences et les coûts diminuent aussi."],
+        expl: "Moins d'accidents, c'est moins de salariés absents à remplacer, un travail mieux organisé et moins de coûts pour l'entreprise." } ] }
+  ];
+  var ITEMS = []; SALLES.forEach(function (s, si) { s.items.forEach(function (it) { it.salle = si; ITEMS.push(it); }); });
+  function item(id) { for (var k = 0; k < ITEMS.length; k++) if (ITEMS[k].id === id) return ITEMS[k]; }
+  function kid(id) { return id.replace(".", "-"); }
+  var CODE_COFFRE = SALLES.map(function (s) { return String(s.cle); }).join("");
+
+  /* ════════ ÉTAT (gardé sur l'appareil) ════════ */
+  var P = null;
+  function cle(code) { return "mapse_escape_c2s1_" + code; }
+  function sauver() { if (!P) return; try { localStorage.setItem(cle(P.code), JSON.stringify(P)); } catch (e) {} }
+  function R(id) { P.rep[id] = P.rep[id] || { essais: 0, reps: [] }; return P.rep[id]; }
+  function salleFinie(si) { return SALLES[si].items.every(function (it) { return P.rep[it.id] && P.rep[it.id].fait; }); }
+
+  /* ════════ AUDIO ▶ / ⏸ / ⏹ — phrase par phrase, jamais automatique ════════ */
+  var synth = window.speechSynthesis, lecture = null;
+  function voixFr() { if (!synth) return null; var v = synth.getVoices().filter(function (x) { return /^fr/i.test(x.lang); }); return v.filter(function (x) { return /fr[-_]FR/i.test(x.lang); })[0] || v[0] || null; }
+  function oral(t) { return String(t).replace(/dB\(A\)/g, " décibels A").replace(/(\d+) ?%/g, "$1 pour cent").replace(/\bHz\b/g, "hertz").replace(/→/g, ", puis ").replace(/[–—]/g, ", ").replace(/…+|_{2,}/g, ", blanc, ").replace(/[▶⏸⏹🔊🔓🔒✓✗]/g, ""); }
+  function decouper(t) { return (String(t).match(/[^.!?:;]+[.!?:;]*/g) || []).map(function (m) { return m.trim(); }).filter(Boolean); }
+  function etatBouton(btn, etat) { if (!btn) return; btn.textContent = etat === "lit" ? "⏸" : "▶"; btn.classList.toggle("actif", etat !== "repos"); btn.setAttribute("aria-label", etat === "lit" ? "Pause" : etat === "pause" ? "Reprendre la lecture" : "Écouter"); }
+  function majStop() { $("stop-lecture").hidden = !lecture; }
+  function finLecture() { if (lecture) { etatBouton(lecture.btn, "repos"); if (lecture.el) lecture.el.classList.remove("en-lecture"); } lecture = null; majStop(); }
+  function arreter() { var l = lecture; lecture = null; if (synth) synth.cancel(); lecture = l; finLecture(); }
+  function direMorceau() {
+    var l = lecture; if (!l || l.pause) return;
+    if (l.i >= l.morceaux.length) return finLecture();
+    var u = new SpeechSynthesisUtterance(l.morceaux[l.i]), voix = voixFr();
+    u.lang = "fr-FR"; u.rate = 0.92; if (voix) u.voice = voix;
+    u.onend = u.onerror = function () { if (lecture === l && l.u === u && !l.pause) { l.i++; direMorceau(); } };
+    l.u = u; synth.speak(u);
+  }
+  function lire(btn, texte, el) {
+    if (!synth) return;
+    if (lecture && lecture.btn === btn) {
+      if (lecture.pause) { lecture.pause = false; etatBouton(btn, "lit"); direMorceau(); }
+      else { lecture.pause = true; lecture.u = null; synth.cancel(); etatBouton(btn, "pause"); }
+      return majStop();
+    }
+    arreter();
+    lecture = { btn: btn, el: el, morceaux: decouper(oral(texte)), i: 0, pause: false, u: null };
+    etatBouton(btn, "lit"); if (el) el.classList.add("en-lecture"); majStop(); direMorceau();
+  }
+  function bL(texte, cible) { return synth ? '<button class="lire" type="button" aria-label="Écouter" data-texte="' + esc(texte) + '"' + (cible ? ' data-cible="' + cible + '"' : "") + ">▶</button>" : ""; }
+  function annoncer(t) { var a = $("annonce"); a.textContent = ""; setTimeout(function () { a.textContent = t; }, 50); }
+
+  /* ════════ BARRE ════════ */
+  function majBarre() {
+    $("barre").hidden = !P || !P.chemin;
+    if (!P || !P.chemin) return;
+    $("trousseau").innerHTML = SALLES.map(function (s, si) { var ok = salleFinie(si); return '<div class="cle' + (ok ? " ok" : "") + '" id="cle-' + si + '" title="Salle ' + (si + 1) + '">' + (ok ? s.cle : "") + "<small>S" + (si + 1) + "</small></div>"; }).join("");
+    var nf = SALLES.filter(function (s, si) { return salleFinie(si); }).length, e = P.ecran;
+    $("rail").style.width = Math.round(nf / SALLES.length * 100) + "%";
+    $("progres-txt").textContent = nf + " clé" + (nf > 1 ? "s" : "") + " sur " + SALLES.length + " · " + (e === "situation" ? "La situation" : e.charAt(0) === "s" ? "Salle " + (+e.slice(1) + 1) + " sur " + SALLES.length : e === "revoir" ? "Questions à revoir" : e === "coffre" ? "Le coffre" : "Fin");
+  }
+  function voleCle(depuis, si) {
+    var cible = $("cle-" + si); if (!cible || !depuis) return majBarre();
+    var a = depuis.getBoundingClientRect(), b = cible.getBoundingClientRect();
+    var k = document.createElement("div"); k.className = "cle-vol"; k.textContent = "🔑";
+    k.style.left = (a.left + a.width / 2 - 18) + "px"; k.style.top = (Math.max(60, a.top) + 20) + "px"; document.body.appendChild(k);
+    requestAnimationFrame(function () { requestAnimationFrame(function () { k.style.left = b.left + "px"; k.style.top = b.top + "px"; k.style.transform = "scale(.6) rotate(360deg)"; }); });
+    setTimeout(function () { k.remove(); majBarre(); }, 950);
+  }
+
+  /* ════════ ÉCRANS ════════ */
+  function aller(e) { P.ecran = e; sauver(); afficher(); }
+  function afficher() {
+    arreter();
+    var h;
+    if (!P) h = ecranCode();
+    else if (!P.chemin) h = ecranChemin();
+    else if (P.ecran === "situation") h = ecranSituation();
+    else if (P.ecran.charAt(0) === "s") h = ecranSalle(+P.ecran.slice(1));
+    else if (P.ecran === "revoir") h = ecranRevoir();
+    else if (P.ecran === "coffre") h = ecranCoffre();
+    else h = ecranFin();
+    $("ecran").innerHTML = '<div class="ecran">' + h + "</div>";
+    majBarre(); window.scrollTo(0, 0);
+    var t = document.querySelector("#ecran h2"); if (t) { t.setAttribute("tabindex", "-1"); try { t.focus({ preventScroll: true }); } catch (x) {} }
+    var c = $("camille"); if (c) setTimeout(function () { c.style.left = (92 / 130 * 100) + "%"; }, 300);
+    var ic = $("in-code"); if (ic) ic.focus();
+  }
+
+  function ecranCode() {
+    if (estFerme()) { var tf = "Cet escape game est fermé depuis le 4 juillet 2027. Demande à ton professeur."; return '<div class="carte salle"><h2>Escape game fermé</h2><div class="ligne" id="t-ferme"><div class="txt gros">' + tf + "</div>" + bL(tf, "t-ferme") + "</div></div>"; }
+    var t = "Tape ton code de 4 caractères, puis appuie sur Entrer.";
+    return '<div class="carte salle"><h2>Entre ton code élève</h2><div class="ligne" id="t-code"><div class="txt gros">' + t + "</div>" + bL(t, "t-code") + "</div>" +
+      '<p style="text-align:center"><input class="code-eleve" id="in-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code élève"></p>' +
+      '<p style="text-align:center"><button class="btn" id="b-code">Entrer</button></p><p class="discret" style="text-align:center">Tu peux t\'arrêter quand tu veux : ton travail est gardé sur cet appareil.</p><div class="retour" id="r-code"></div></div>';
+  }
+  function ecranChemin() {
+    var t = "Choisis ton chemin. Le chemin bleu : je lis les textes. Le chemin vert : des phrases courtes et des images, et j'écoute avec le bouton lecture. Les deux chemins mènent au même coffre. Tu peux changer de chemin à tout moment.";
+    return '<div class="carte salle"><h2>Choisis ton chemin</h2><div class="ligne" id="t-ch"><div class="txt gros">Les deux chemins mènent au même coffre. Tu peux changer de chemin à tout moment.</div>' + bL(t, "t-ch") + "</div>" +
+      '<div class="chemins" style="margin-top:10px"><button class="b" data-chemin="bleu"><img src="' + IMG + 'picto-lire.png" alt=""><b>Chemin bleu</b>Je lis les textes</button>' +
+      '<button class="v" data-chemin="vert"><img src="' + IMG + 'picto-ecouter.png" alt=""><b>Chemin vert</b>Phrases courtes et images ; j\'écoute avec ▶</button></div></div>';
+  }
+  function plan() {
+    return '<div class="carte"><h3>Les 3 salles</h3><div class="plan-salles">' + SALLES.map(function (s, si) { return '<button data-aller="s' + si + '" class="' + (salleFinie(si) ? "fini" : "") + '">' + (salleFinie(si) ? "🔑 " : "") + esc(s.titre) + "</button>"; }).join("") + "</div></div>";
+  }
+  function ecranSituation() {
+    var t = SITUATION[P.chemin];
+    var regle = "Comment jouer. Il y a 3 salles. Dans chaque salle, tu réponds aux questions avec l'aide des documents. Quand toutes les questions de la salle sont faites, tu gagnes une clé avec un chiffre. Si tu te trompes, tu reçois un indice. Tu peux aussi passer une question et y revenir plus tard. Avec les 3 clés, tu ouvres le coffre. Tu peux changer ta réponse ou tout effacer tant que tu n'as pas appuyé sur Valider.";
+    return '<div class="carte salle"><h2>La situation d\'Enzo</h2>' +
+      '<figure style="text-align:center;margin:6px 0"><img src="' + IMC + 'cap_C2_c2cap_situation.jpg" alt="Enzo, aide-maçon, porte un sac de ciment sur l\'épaule et marche vers une planche mouillée, sur un chantier." style="max-width:100%;max-height:260px"></figure>' +
+      '<div class="ligne" id="t-sit"><div class="txt gros">' + esc(t) + "</div>" + bL(t, "t-sit") + "</div></div>" +
+      '<div class="carte"><div class="ligne" id="t-regle"><div class="txt">' + esc(regle) + "</div>" + bL(regle, "t-regle") + "</div></div>" +
+      '<div class="actions"><button class="btn second" data-chemin-change="1">Changer de chemin</button><button class="btn" data-aller="s0">Entrer dans la salle 1 →</button></div>' + plan();
+  }
+  function htmlDoc(d) {
+    var D = DOCS[d], lu = D.titre + ". " + txt(D.html);
+    var h = '<details class="carte doc" open><summary>' + esc(D.titre) + "</summary>" + '<div class="ligne" id="t-' + d + '" style="margin-top:6px"><div class="txt">' + D.html;
+    if (D.img) h += '<figure><img src="' + D.img[0] + '" alt="' + esc(D.img[1]) + '"><figcaption>' + esc(D.img[1]) + "</figcaption></figure>";
+    if (D.pictos) h += D.pictos.map(function (g) { return '<div class="groupe"><b>' + esc(g[0]) + '</b><div class="pictos">' + g[1].map(function (p) { return '<figure><img src="' + IMG + p[0] + '" alt=""><figcaption>' + esc(p[1]) + "</figcaption></figure>"; }).join("") + "</div></div>"; }).join("");
+    if (D.figs) h += '<div class="pictos">' + D.figs.map(function (f) { var src = f[0].indexOf("/") > 0 ? f[0] : IMG + f[0]; return '<figure style="width:220px"><img src="' + src + '" alt="" style="width:210px;height:130px"><figcaption>' + esc(f[1]) + "</figcaption></figure>"; }).join("") + "</div>";
+    return h + '<p class="source">' + esc(D.source) + "</p></div>" + bL(lu, "t-" + d) + "</div></details>";
+  }
+  function ecranSalle(si) {
+    var s = SALLES[si];
+    var h = '<div class="carte salle"><h2>' + esc(s.titre) + "</h2></div>";
+    if (si === 0) { var t = SITUATION[P.chemin]; h += '<details class="carte doc" open><summary>La situation d’Enzo</summary><div class="ligne" id="t-sit0" style="margin-top:6px"><div class="txt">' + esc(t) + "</div>" + bL(t, "t-sit0") + "</div></details>"; }
+    s.docs.forEach(function (d) { h += htmlDoc(d); });
+    s.items.forEach(function (it) { h += htmlItem(it); });
+    return h + '<div class="actions"><button class="btn second" data-aller="' + (si === 0 ? "situation" : "s" + (si - 1)) + '">← Revenir</button>' +
+      '<button class="btn" data-aller="' + (si < SALLES.length - 1 ? "s" + (si + 1) : "revoir") + '">' + (si < SALLES.length - 1 ? "Salle suivante →" : "Vers le coffre →") + "</button></div>";
+  }
+  function q(it) { return it.q[P.chemin] || it.q.bleu; }
+  function texteQuestion(it) {
+    var t = it.id + ". " + it.chapeau + " " + q(it);
+    if (it.type === "mot") t += " " + it.avant + " … " + it.apres + " Les mots : " + it.mots.join(", ") + ".";
+    return t;
+  }
+  function htmlItem(it) {
+    var r = (P.rep[it.id]) || {}, fait = !!r.fait, k = kid(it.id);
+    var h = '<div class="carte question" id="item-' + k + '">' + (fait ? '<span class="fait-tag">✓ fait</span>' : r.passe ? '<span class="passe-tag">passée</span>' : "") +
+      '<p class="chapeau">' + esc(it.chapeau) + "</p>" +
+      '<div class="ligne" id="q-' + k + '"><div class="txt consigne"><span class="num">' + esc(it.id) + "</span> <b>" + esc(q(it)) + "</b></div>" + bL(texteQuestion(it), "q-" + k) + "</div>";
+    if (it.defs) h += '<div class="ligne" style="margin-top:6px"><div class="txt" style="font-size:.95rem">' + esc(it.defs) + "</div>" + bL(it.defs) + "</div>";
+    if (it.jauge && fait) h += jauge();
+    if (it.type === "choix") {
+      h += '<div class="choix-grille">' + it.choix.map(function (c) {
+        var cls = fait ? (c[0] === it.bon ? " bon" : " eteint") : (r.sel === c[0] ? " sel" : "");
+        return '<div class="choix-wrap"><button class="choix' + cls + '" data-q="' + it.id + '" data-v="' + c[0] + '" aria-pressed="' + (r.sel === c[0]) + '"' + (fait ? " disabled" : "") + ">" +
+          (c[2] ? '<img src="' + IMG + c[2] + '" alt="">' : "") + '<span class="n">' + c[0] + "</span><span>" + esc(c[1]) + "</span></button>" + bL("Numéro " + c[0] + " : " + c[1]) + "</div>";
+      }).join("") + "</div>";
+    } else if (it.type === "mot") {
+      h += '<div class="ligne"><div class="txt phrase">' + esc(it.avant) + ' <span class="trou" id="trou-' + k + '">' + (fait ? esc(it.bon) : "") + "</span> " + esc(it.apres) + "</div>" + bL(fait ? it.avant + " " + it.bon + " " + it.apres : it.avant + " … " + it.apres) + "</div>" +
+        '<div class="banque">' + it.mots.map(function (m) { return '<button class="mot' + (fait && m === it.bon ? " bon" : "") + '" data-q="' + it.id + '" data-mot="' + esc(m) + '"' + (fait ? " disabled" : "") + ">" + esc(m) + "</button>"; }).join("") + bL("Les mots : " + it.mots.join(", ")) + "</div>";
+    } else if (it.type === "relier") {
+      var sel = r.sel || {};
+      h += '<div class="defs">' + it.droite.map(function (d) { return '<div class="def"><span class="lettre">' + d[0] + '</span><span class="txt">' + esc(d[1]) + "</span>" + bL(d[0] + " : " + d[1]) + "</div>"; }).join("") + "</div>";
+      h += it.gauche.map(function (g, gi) {
+        var bonne = it.droite.filter(function (d) { return d[2] === gi; })[0][0];
+        return '<div class="rang' + (fait ? " okk" : "") + '" id="rg-' + k + "-" + gi + '"><span class="txt">' + esc(g) + "</span>" + bL(g) +
+          it.droite.map(function (d) { var on = fait ? d[0] === bonne : sel[gi] === d[0]; return '<button class="opt' + (on ? " sel" : "") + '" data-relier="' + it.id + '" data-g="' + gi + '" data-l="' + d[0] + '"' + (fait ? " disabled" : "") + ' aria-label="' + esc(g) + ", lettre " + d[0] + '">' + d[0] + "</button>"; }).join("") + "</div>";
+      }).join("");
+    } else if (it.type === "trier") {
+      var tri = r.sel || {};
+      h += it.elems.map(function (e, ei) {
+        return '<div class="rang' + (fait ? " okk" : "") + '" id="rg-' + k + "-" + ei + '">' + (e[2] ? '<img src="' + IMG + e[2] + '" alt="">' : "") + '<span class="txt">' + esc(e[0]) + "</span>" + bL(e[0]) +
+          it.cats.map(function (c) { var on = fait ? e[1] === c[0] : tri[ei] === c[0]; return '<button class="opt' + (on ? " sel" : "") + '" data-trier="' + it.id + '" data-e="' + ei + '" data-c="' + c[0] + '"' + (fait ? " disabled" : "") + ">" + esc(c[1]) + "</button>"; }).join("") + "</div>";
+      }).join("");
+    } else if (it.type === "cocher") {
+      var co = r.sel || {};
+      h += it.options.map(function (o, oi) { var on = fait ? o[1] : !!co[oi];
+        return '<div class="rang cliquable' + (on ? " coche" : "") + (fait && o[1] ? " okk" : "") + '" id="rg-' + k + "-" + oi + '"' + (fait ? "" : ' data-cocher="' + it.id + '" data-o="' + oi + '" tabindex="0"') + ' role="checkbox" aria-checked="' + on + '"><span class="case-cocher">' + (on ? "✓" : "") + '</span><span class="txt">' + esc(o[0]) + "</span>" + bL(o[0]) + "</div>"; }).join("");
+    } else if (it.type === "ordre") {
+      var suite = fait ? it.etapes.map(function (e, i) { return i; }) : (r.sel || []);
+      h += '<p class="discret">Ton ordre :</p><div class="ordre-suite">' + (suite.length ? suite.map(function (ei) { return '<div class="rang' + (fait ? " okk" : "") + '"><span class="txt">' + esc(it.etapes[ei]) + "</span>" + bL(it.etapes[ei]) + (fait ? "" : '<button class="opt" data-ordre-retire="' + it.id + '" data-e="' + ei + '" aria-label="Retirer cette étape">✗</button>') + "</div>"; }).join("") : '<div class="vide-ordre">Appuie sur « Placer » sous une étape pour la mettre ici.</div>') + "</div>";
+      if (!fait) h += '<p class="discret">Les étapes à placer :</p><div class="ordre-pioche">' + it.melange.filter(function (ei) { return suite.indexOf(ei) < 0; }).map(function (ei) { return '<div class="rang"><span class="txt">' + esc(it.etapes[ei]) + "</span>" + bL(it.etapes[ei]) + '<button class="opt" data-ordre="' + it.id + '" data-e="' + ei + '">Placer</button></div>'; }).join("") + "</div>";
+    }
+    h += '<div class="retour" id="r-' + k + '"></div>';
+    if (!fait) h += '<div class="outils-q">' + (["relier", "trier", "cocher", "ordre", "choix"].indexOf(it.type) >= 0 ? '<button class="btn petit" data-valider="' + it.id + '">Valider</button><button class="btn second petit" data-effacer="' + it.id + '">Effacer</button>' : "") + '<button class="btn second petit" data-passer="' + it.id + '">Je passe pour l\'instant</button></div>';
+    return h + "</div>";
+  }
+  function jauge() { return '<div class="jauge"><div class="camille" id="camille">Camille : 92 dB(A)</div>' + [[0, "0"], [80, "80"], [120, "120"]].map(function (r) { return '<div class="rep" style="left:' + (r[0] / 130 * 100) + '%"><span>' + r[1] + "</span></div>"; }).join("") + "</div>"; }
+  function retour(it, cls, texte) {
+    var z = $("r-" + kid(it.id)); if (!z) return;
+    z.className = "retour " + cls; z.innerHTML = '<div class="ligne"><div class="txt">' + esc(texte) + "</div>" + bL(texte) + "</div>";
+    annoncer(texte);
+  }
+
+  /* ════════ CORRECTION ════════
+     Par question : juste du 1er coup = Maîtrisé (3) ; au 2e essai = Satisfaisant (2) ; au 3e = Fragile (1) ;
+     3 erreurs = la réponse est montrée = Insuffisant (0) ; passée et jamais faite = Non traité (0).
+     Note sur 20 = total des niveaux / maximum × 20 (toutes les questions pèsent pareil). */
+  var NIVEAUX = ["Insuffisant", "Fragile", "Satisfaisant", "Maîtrisé"];
+  function verifier(it) {
+    var r = R(it.id), sel = r.sel || {};
+    if (it.type === "relier") return it.gauche.map(function (g, gi) { return sel[gi] === it.droite.filter(function (d) { return d[2] === gi; })[0][0]; });
+    if (it.type === "trier") return it.elems.map(function (e, ei) { return sel[ei] === e[1]; });
+    if (it.type === "cocher") return it.options.map(function (o, oi) { return !!sel[oi] === o[1]; });
+    if (it.type === "ordre") { var s = r.sel || []; return it.etapes.map(function (e, ei) { return s[ei] === ei; }); }
+  }
+  function complet(it) {
+    var r = R(it.id), sel = r.sel || {};
+    if (it.type === "relier") return it.gauche.every(function (g, gi) { return sel[gi]; });
+    if (it.type === "trier") return it.elems.every(function (e, ei) { return sel[ei]; });
+    if (it.type === "ordre") return (r.sel || []).length === it.etapes.length;
+    if (it.type === "cocher") return Object.keys(sel).some(function (x) { return sel[x]; });
+    if (it.type === "choix") return r.sel != null;
+    return true;
+  }
+  function essai(it, juste, valeur, bouton) {
+    var r = R(it.id); if (r.fait) return;
+    r.essais++; r.reps.push(String(valeur)); r.passe = false;
+    if (juste || r.essais >= 3) {
+      r.fait = true; r.montre = !juste; r.niveau = juste ? 4 - r.essais : 0;
+      sauver();
+      var si = it.salle, gagne = salleFinie(si);
+      afficherItem(it);
+      retour(it, juste ? "ok" : "reponse", (juste ? "Bravo ! " : "Voici la réponse. ") + it.expl + (gagne ? " Salle terminée : tu gagnes la clé " + SALLES[si].cle + " !" : ""));
+      if (gagne) voleCle($("item-" + kid(it.id)), si); else majBarre();
+      if (it.jauge) { var c = $("camille"); if (c) setTimeout(function () { c.style.left = (92 / 130 * 100) + "%"; }, 200); }
+      return true;
+    }
+    sauver();
+    if (bouton) { bouton.classList.add("faux"); setTimeout(function () { bouton.classList.remove("faux"); }, 600); }
+    retour(it, "indice", "Ce n'est pas encore ça. Indice " + r.essais + " : " + it.indices[r.essais - 1]);
+    return false;
+  }
+  function afficherItem(it) { var el = $("item-" + kid(it.id)); if (!el) return; var tmp = document.createElement("div"); tmp.innerHTML = htmlItem(it); el.replaceWith(tmp.firstChild); }
+  function valider(it, bouton) {
+    if (!complet(it)) { retour(it, "indice", it.type === "ordre" ? "Place toutes les étapes avant de valider." : it.type === "cocher" ? "Coche au moins une réponse avant de valider." : it.type === "choix" ? "Choisis une réponse avant de valider." : "Réponds à chaque ligne avant de valider."); return; }
+    if (it.type === "choix") { var rc = R(it.id); return essai(it, rc.sel === it.bon, rc.sel, bouton); }
+    var res = verifier(it), juste = res.every(Boolean), r = R(it.id);
+    var fini = essai(it, juste, JSON.stringify(r.sel), bouton);
+    if (!fini) {
+      var bons = res.filter(Boolean).length;
+      if (it.type === "ordre") retour(it, "indice", "Ce n'est pas encore ça : " + bons + " étape" + (bons > 1 ? "s" : "") + " sur " + res.length + " à la bonne place. Indice " + r.essais + " : " + it.indices[r.essais - 1]);
+      else res.forEach(function (ok, i) { var row = $("rg-" + kid(it.id) + "-" + i); if (row) { row.classList.toggle("ko", !ok); row.classList.toggle("okk", ok); } });
+    }
+  }
+
+  /* ════════ QUESTIONS À REVOIR, COFFRE, FIN ════════ */
+  function ecranRevoir() {
+    var restent = ITEMS.filter(function (it) { return !(P.rep[it.id] && P.rep[it.id].fait); });
+    if (!restent.length) { var tt = "Bravo : toutes les questions sont faites. Va ouvrir le coffre."; return '<div class="carte salle"><h2>Questions à revoir</h2><div class="ligne" id="t-rev"><div class="txt gros">' + tt + "</div>" + bL(tt, "t-rev") + '</div></div>' + plan() + '<div class="actions"><button class="btn second" data-aller="s' + (SALLES.length - 1) + '">← Revenir</button><button class="btn" data-aller="coffre">Aller au coffre →</button></div>'; }
+    var t = "Il te reste " + restent.length + " question" + (restent.length > 1 ? "s" : "") + " à faire. Tu peux y retourner, ou aller directement au coffre.";
+    return '<div class="carte salle"><h2>Questions à revoir</h2><div class="ligne" id="t-rev"><div class="txt gros">' + esc(t) + "</div>" + bL(t, "t-rev") + "</div>" +
+      '<div class="plan-salles" style="margin-top:10px">' + restent.map(function (it) { return '<button data-aller="s' + it.salle + '">Question ' + esc(it.id) + " ·" + esc(SALLES[it.salle].titre.split("·")[1] || "") + "</button>"; }).join("") + "</div></div>" +
+      '<div class="actions"><button class="btn second" data-aller="s' + (SALLES.length - 1) + '">← Revenir</button><button class="btn" data-aller="coffre">Aller au coffre →</button></div>';
+  }
+  var roues = [];
+  function ecranCoffre() {
+    roues = SALLES.map(function () { return 0; });
+    var t = "Tourne chaque roue pour mettre le chiffre de ta clé, salle par salle. Tu peux aussi appuyer sur Recopier mes clés. Puis appuie sur Ouvrir le coffre.";
+    return '<div class="carte salle" style="text-align:center"><h2>Le coffre</h2><img class="coffre-img" id="coffre-img" src="' + IMG + 'coffre.png" alt="Le coffre fermé">' +
+      '<div class="ligne" id="t-cof" style="text-align:left"><div class="txt gros">' + esc(t) + "</div>" + bL(t, "t-cof") + "</div>" +
+      '<div class="roues">' + SALLES.map(function (s, k) { return '<div class="roue"><button data-roue="' + k + '" data-d="1" aria-label="Augmenter le chiffre de la salle ' + (k + 1) + '">▲</button><b id="roue-' + k + '">0</b><button data-roue="' + k + '" data-d="-1" aria-label="Diminuer le chiffre de la salle ' + (k + 1) + '">▼</button><small>S' + (k + 1) + "</small></div>"; }).join("") + "</div>" +
+      '<p><button class="btn" id="b-ouvrir">🔓 Ouvrir le coffre</button> <button class="btn second" id="b-recopier">Recopier mes clés</button></p><div class="retour" id="r-coffre"></div>' +
+      '<p><button class="btn second petit" data-aller="revoir">← Revenir aux questions</button> <button class="btn second petit" id="b-terminer">Terminer sans ouvrir le coffre</button></p></div>';
+  }
+  function msgCoffre(cls, t) { var z = $("r-coffre"); z.className = "retour " + cls; z.innerHTML = '<div class="ligne"><div class="txt">' + esc(t) + "</div>" + bL(t) + "</div>"; annoncer(t); }
+  function ouvrirCoffre() {
+    var faux = [];
+    SALLES.forEach(function (s, k) { var b = $("roue-" + k); b.classList.remove("vert", "rouge"); void b.offsetWidth; if (String(roues[k]) === CODE_COFFRE[k]) b.classList.add("vert"); else { b.classList.add("rouge"); faux.push(k + 1); } });
+    if (!faux.length) { $("coffre-img").classList.add("ouvre"); msgCoffre("ok", "Le coffre s'ouvre !"); confettis(); setTimeout(terminer, 1800); return; }
+    var manque = SALLES.map(function (s, si) { return salleFinie(si) ? null : si + 1; }).filter(Boolean);
+    msgCoffre("indice", "Pas encore. Roues à corriger (cadre en pointillés rouges) : salles " + faux.join(", ") + "." + (manque.length ? " Il te manque les clés des salles " + manque.join(", ") + " : retourne finir leurs questions, ou termine sans ouvrir le coffre." : " Regarde tes clés en haut de l'écran."));
+  }
+  function terminer() { P.fini = P.fini || new Date().toISOString(); aller("fin"); envoyer(); }
+  function confettis() {
+    var c = ["#f9a825", "#2e7d32", "#1d4e89", "#c62828", "#8e24aa"];
+    for (var i = 0; i < 70; i++) { var d = document.createElement("div"); d.className = "confetti"; d.style.left = Math.random() * 100 + "vw"; d.style.background = c[i % 5]; d.style.animationDuration = (1.8 + Math.random() * 1.8) + "s"; d.style.animationDelay = (Math.random() * .6) + "s"; document.body.appendChild(d); setTimeout(function (x) { return function () { x.remove(); }; }(d), 4200); }
+  }
+  function ecranFin() {
+    var t = "Mission terminée ! Tu as aidé Enzo à comprendre ce que coûte un accident du travail : pour sa santé (la douleur, la blessure), et pour l'argent et l'organisation (son salaire, son remplacement, les coûts pour l'entreprise). C'est pour cela que la prévention est importante. Ton travail est envoyé à ton professeur.";
+    return '<div class="carte salle bravo"><img src="' + IMG + 'bravo.png" alt="" style="height:7rem;display:block;margin:8px auto"><h2 style="text-align:center">Mission terminée</h2>' +
+      '<div class="ligne" id="t-bravo" style="text-align:left;color:var(--texte);font-weight:400"><div class="txt">' + esc(t) + "</div>" + bL(t, "t-bravo") + "</div>" +
+      '<p class="discret" id="etat-envoi">Envoi en cours…</p><p><button class="btn" id="b-renvoyer" hidden>Réessayer l\'envoi</button></p></div>';
+  }
+
+  /* ════════ NOTE, GRILLE, ENVOI (pour le professeur seul) ════════ */
+  function bilan() {
+    var g = {}, total = 0, max = 0, detail = {};
+    Object.keys(COMP).forEach(function (k) { g[COMP[k]] = { t: 0, m: 0 }; });
+    ITEMS.forEach(function (it) {
+      var r = P.rep[it.id] || { essais: 0, reps: [] }, n = r.fait ? r.niveau : 0;
+      total += n; max += 3; g[COMP[it.comp]].t += n; g[COMP[it.comp]].m += 3;
+      detail[it.id] = { salle: SALLES[it.salle].titre, competence: COMP[it.comp], niveau: r.fait ? NIVEAUX[n] : "Non traité", essais: r.essais || 0, reponses: (r.reps || []).join(" / "), reponse_montree: !!r.montre };
+    });
+    var competences = {};
+    Object.keys(g).forEach(function (k) { var x = g[k], ratio = x.m ? x.t / x.m : 0; competences[k] = ratio >= 0.85 ? "Maîtrisé" : ratio >= 0.6 ? "Satisfaisant" : ratio >= 0.35 ? "Fragile" : "Insuffisant"; });
+    return { note: Math.round(total / max * 200) / 10, competences: competences, detail: detail, cles: SALLES.filter(function (s, si) { return salleFinie(si); }).length };
+  }
+  function attendreDb(delai) {
+    return new Promise(function (ok, ko) { var t0 = Date.now();
+      (function e() { try { if (window._ensureDb) { var db = window._ensureDb(); if (db) return ok(db); } } catch (x) {} if (Date.now() - t0 > delai) return ko(new Error("Connexion impossible")); setTimeout(e, 300); })(); });
+  }
+  function envoyer() {
+    if (!P || P.envoye) return etatEnvoi(true);
+    var b = bilan();
+    var data = { eleveCode: P.code, devoirId: ID, exercice: ID, titre: TITRE, type: "escape_game", version: 2, module: "C2", diplome: "CAP", seance: 1,
+      classe: P.classe, eleve: { userCode: P.code, classe: P.classe }, chemin: P.chemin, note_auto: b.note, score: b.note, note_sur: 20,
+      competences: b.competences, reponses: b.detail, cles: b.cles + "/" + SALLES.length,
+      debut: P.debut, fin: P.fini, tempsSecondes: Math.round((new Date(P.fini) - new Date(P.debut)) / 1000),
+      createdAtISO: new Date().toISOString(), appareil: /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? "Mobile" : "Ordinateur" };
+    $("etat-envoi").textContent = "Envoi en cours…";
+    attendreDb(12000).then(function (db) {
+      var col = db.collection("resultats").doc(P.code).collection("copies");
+      if (window.firebase && firebase.firestore && firebase.firestore.FieldValue) data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+      function tenter(n) { if (n > 9) throw new Error("Trop de parties"); var ref = col.doc(ID + "_copie_" + n);
+        return ref.get().then(function (s) { if (s.exists) return tenter(n + 1); data.tentative = n; return ref.set(data); }); }
+      return tenter(1);
+    }).then(function () { P.envoye = new Date().toISOString(); sauver(); etatEnvoi(true); }).catch(function (e) { console.warn(e); etatEnvoi(false); });
+  }
+  function etatEnvoi(ok) { var e = $("etat-envoi"), b = $("b-renvoyer"); if (!e) return; e.textContent = ok ? "✅ Ton travail est bien arrivé chez ton professeur." : "⚠️ L'envoi n'a pas marché (connexion ?). Ton travail est gardé sur cet appareil : appuie sur « Réessayer », ou appelle ton professeur."; b.hidden = ok; }
+
+  /* ════════ CLICS ════════ */
+  document.addEventListener("click", function (e) {
+    var lb = e.target.closest(".lire");
+    if (lb) { e.preventDefault(); e.stopPropagation(); lire(lb, lb.dataset.texte, lb.dataset.cible ? $(lb.dataset.cible) : null); return; }
+    var co = e.target.closest("[data-cocher]");
+    if (co) { var itc = item(co.dataset.cocher), r0 = R(itc.id); if (r0.fait) return; r0.sel = r0.sel || {}; r0.sel[co.dataset.o] = !r0.sel[co.dataset.o]; sauver(); var on = !!r0.sel[co.dataset.o]; co.classList.toggle("coche", on); co.classList.remove("ko", "okk"); co.setAttribute("aria-checked", on); co.querySelector(".case-cocher").textContent = on ? "✓" : ""; return; }
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.id === "b-code") return entrerCode();
+    if (b.dataset.chemin) { P.chemin = b.dataset.chemin; P.ecran = P.ecran || "situation"; document.body.classList.toggle("chemin-vert", P.chemin === "vert"); sauver(); return afficher(); }
+    if (b.dataset.cheminChange) { P.chemin = null; sauver(); return afficher(); }
+    if (b.dataset.aller) return aller(b.dataset.aller);
+    if (b.classList.contains("choix") && !b.disabled) { var it1 = item(b.dataset.q), r1 = R(it1.id); if (r1.fait) return; r1.sel = (r1.sel === +b.dataset.v) ? null : +b.dataset.v; sauver(); var zq = $("item-" + kid(it1.id)); zq.querySelectorAll(".choix").forEach(function (x) { var on = +x.dataset.v === r1.sel; x.classList.toggle("sel", on); x.setAttribute("aria-pressed", on); }); return; }
+    if (b.dataset.effacer) { var it8 = item(b.dataset.effacer), r8 = R(it8.id); if (r8.fait) return; r8.sel = it8.type === "ordre" ? [] : (it8.type === "choix" ? null : {}); sauver(); afficherItem(it8); retour(it8, "indice", "Tes réponses sont effacées. Tu peux recommencer."); return; }
+    if (b.classList.contains("mot") && !b.disabled) { var it2 = item(b.dataset.q); $("trou-" + kid(it2.id)).textContent = b.dataset.mot; return essai(it2, b.dataset.mot === it2.bon, b.dataset.mot, b); }
+    if (b.dataset.relier) { var it3 = item(b.dataset.relier), r3 = R(it3.id); r3.sel = r3.sel || {}; r3.sel[b.dataset.g] = b.dataset.l; sauver(); b.parentNode.querySelectorAll(".opt").forEach(function (x) { x.classList.toggle("sel", x === b); }); b.parentNode.classList.remove("ko", "okk"); return; }
+    if (b.dataset.trier) { var it4 = item(b.dataset.trier), r4 = R(it4.id); r4.sel = r4.sel || {}; r4.sel[b.dataset.e] = b.dataset.c; sauver(); b.parentNode.querySelectorAll(".opt").forEach(function (x) { x.classList.toggle("sel", x === b); }); b.parentNode.classList.remove("ko", "okk"); return; }
+    if (b.dataset.ordre) { var it5 = item(b.dataset.ordre), r5 = R(it5.id); r5.sel = r5.sel || []; r5.sel.push(+b.dataset.e); sauver(); return afficherItem(it5); }
+    if (b.dataset.ordreRetire) { var it6 = item(b.dataset.ordreRetire), r6 = R(it6.id); r6.sel = (r6.sel || []).filter(function (x) { return x !== +b.dataset.e; }); sauver(); return afficherItem(it6); }
+    if (b.dataset.valider) return valider(item(b.dataset.valider), b);
+    if (b.dataset.passer) { var it7 = item(b.dataset.passer); R(it7.id).passe = true; sauver(); afficherItem(it7); retour(it7, "indice", "Question passée : tu pourras y revenir avant le coffre."); return; }
+    if (b.dataset.roue != null) { var k = +b.dataset.roue; roues[k] = (roues[k] + (+b.dataset.d) + 10) % 10; var rb = $("roue-" + k); rb.textContent = roues[k]; rb.classList.remove("tourne", "rouge", "vert"); void rb.offsetWidth; rb.classList.add("tourne"); return; }
+    if (b.id === "b-recopier") { SALLES.forEach(function (s, si) { roues[si] = salleFinie(si) ? s.cle : 0; $("roue-" + si).textContent = roues[si]; }); return; }
+    if (b.id === "b-ouvrir") return ouvrirCoffre();
+    if (b.id === "b-terminer") return terminer();
+    if (b.id === "b-renvoyer") return envoyer();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && e.target.id === "in-code") entrerCode();
+    if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.cocher) { e.preventDefault(); e.target.click(); }
+  });
+
+  function entrerCode() {
+    if (estFerme()) return afficher();
+    var code = ($("in-code").value || "").trim().toUpperCase(), z = $("r-code"), A = window.ANNUAIRE || null, classe = null;
+    if (code === "ESSAI") classe = "ESSAI"; else if (A && A[code]) classe = A[code];
+    if (!classe) { z.className = "retour indice"; z.textContent = !A ? "Patiente quelques secondes (connexion en cours), puis appuie de nouveau sur « Entrer »." : "Ce code n'est pas reconnu. Vérifie ton code (4 caractères) ou demande à ton professeur."; return; }
+    var ancien = null; try { ancien = JSON.parse(localStorage.getItem(cle(code)) || "null"); } catch (x) {}
+    P = (ancien && !ancien.envoye) ? ancien : { code: code, classe: classe, chemin: null, ecran: "situation", rep: {}, debut: new Date().toISOString() };
+    document.body.classList.toggle("chemin-vert", P.chemin === "vert");
+    sauver(); afficher();
+    if (P.ecran === "fin" && !P.envoye) envoyer();
+  }
+
+  $("a-stop").addEventListener("click", arreter);
+  $("stop-lecture").addEventListener("click", arreter);
+  if (!synth) $("a-stop").hidden = true;
+  var ZOOMS = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2], zi = 1, LUMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.45], li = 3, nb = false;
+  try { var pa = JSON.parse(localStorage.getItem("mapse_escape_c2s1_affichage") || "null"); if (pa) { zi = pa.zi | 0; li = pa.li | 0; nb = !!pa.nb; if (pa.sombre) document.documentElement.classList.add("sombre"); } } catch (e) {}
+  function appliquer() {
+    var r = document.documentElement; zi = Math.min(ZOOMS.length - 1, Math.max(0, zi)); li = Math.min(LUMS.length - 1, Math.max(0, li));
+    r.style.setProperty("--zoom", ZOOMS[zi]); r.style.setProperty("--lum", LUMS[li]); r.style.setProperty("--gris", nb ? 1 : 0);
+    var s = r.classList.contains("sombre"); $("a-sombre").textContent = s ? "☀️" : "🌙"; $("a-nb").classList.toggle("actif", nb); $("a-nb").setAttribute("aria-pressed", nb ? "true" : "false");
+    try { localStorage.setItem("mapse_escape_c2s1_affichage", JSON.stringify({ zi: zi, li: li, nb: nb, sombre: s })); } catch (e) {}
+  }
+  $("a-moins").addEventListener("click", function () { zi--; appliquer(); });
+  $("a-plus").addEventListener("click", function () { zi++; appliquer(); });
+  $("a-sombre").addEventListener("click", function () { document.documentElement.classList.toggle("sombre"); appliquer(); });
+  $("a-nb").addEventListener("click", function () { nb = !nb; appliquer(); });
+  $("a-lum-moins").addEventListener("click", function () { li--; appliquer(); });
+  $("a-lum-plus").addEventListener("click", function () { li++; appliquer(); });
+  appliquer();
+  /* Calculatrice (demande de Brahim) : chiffres et + − × ÷ seulement */
+  var calc = document.createElement("div"); calc.className = "calc"; calc.hidden = true; calc.setAttribute("role", "dialog"); calc.setAttribute("aria-label", "Calculatrice");
+  calc.innerHTML = '<input id="calc-ecran" aria-label="Calcul" inputmode="decimal" autocomplete="off"><div class="touches">' + ["7","8","9","÷","4","5","6","×","1","2","3","−","0",",","=","+","C","(",")","⌫"].map(function (k) { return '<button type="button" data-k="' + k + '" aria-label="' + ({"÷":"divisé par","×":"fois","−":"moins","+":"plus","=":"égal","C":"effacer tout","⌫":"effacer un chiffre",",":"virgule"}[k] || k) + '">' + k + "</button>"; }).join("") + "</div>";
+  document.body.appendChild(calc);
+  function calculer(s) { var e = s.replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/,/g, "."); if (!/^[0-9+\-*\/(). ]+$/.test(e)) return "Erreur"; try { var v = Function('"use strict";return (' + e + ")")(); if (!isFinite(v)) return "Erreur"; return String(Math.round(v * 1e6) / 1e6).replace(".", ","); } catch (x) { return "Erreur"; } }
+  calc.addEventListener("click", function (e) { var k = e.target.dataset && e.target.dataset.k, ec = $("calc-ecran"); if (!k) return; e.stopPropagation();
+    if (k === "C") ec.value = ""; else if (k === "⌫") ec.value = ec.value.slice(0, -1); else if (k === "=") ec.value = calculer(ec.value); else ec.value = (ec.value === "Erreur" ? "" : ec.value) + k;
+    if (k === "=" && synth) { arreter(); var u = new SpeechSynthesisUtterance("Résultat : " + ec.value); u.lang = "fr-FR"; synth.speak(u); } });
+  $("calc-ecran").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); this.value = calculer(this.value); } });
+  $("a-calc").addEventListener("click", function () { calc.hidden = !calc.hidden; this.setAttribute("aria-expanded", !calc.hidden); if (!calc.hidden) $("calc-ecran").focus(); });
+  afficher();
+})();
+</script>
+</body>
+</html>
