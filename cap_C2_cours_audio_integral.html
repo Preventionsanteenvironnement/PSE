@@ -16,10 +16,12 @@ function garde(){if(!db)return;try{db.transaction('s','readwrite').objectStore('
 const charge=ouvre.then(()=>new Promise(r=>{if(!db)return r();const q=db.transaction('s').objectStore('s').get('x');q.onsuccess=()=>{if(q.result){R=q.result.R;i=q.result.i;vis=q.result.vis||{};pleine=true}r()};q.onerror=()=>r()}));
 /* voix */
 function stop(){jeton++;clearTimeout(rappel);if(au){au.onended=au.onerror=null;au.pause();au=null}fini=true}
-function parle(arr,depart,apres){stop();lu=arr;pos=depart||0;fini=false;const j=jeton;(function un(){if(j!==jeton)return;if(pos>=lu.length){fini=true;au=null;if(apres)apres();else arme();return}
+function parle(arr,depart,apres){stop();lu=arr.filter(Boolean);pos=depart||0;fini=false;const j=jeton;(function un(){if(j!==jeton)return;if(pos>=lu.length){fini=true;au=null;if(apres)apres();else arme();return}
  const t=lu[pos];affiche(t);journal.push(t);const src=A[t]||(t.startsWith('data:')?t:null);const suite=()=>{if(j!==jeton)return;pos++;setTimeout(un,window.__vite?0:180)};
  if(!src){journal.push('MANQUE '+t);return suite()}if(window.__vite){setTimeout(suite,0);return}
  au=P;au.src=src.startsWith('data:')?src:'data:audio/mp4;base64,'+src;au.onended=suite;au.onerror=()=>{journal.push('ERREUR '+t.slice(0,60));suite()};au.play().catch(e=>{if(j===jeton&&e.name!=='AbortError'){journal.push('ERREUR '+e.name);suite()}})})()}
+/* les rappels des touches ne sont dits que les deux premières fois */
+const dits={};function rappelTouches(k){dits[k]=(dits[k]||0)+1;return dits[k]<=2?D.p[k]:null}
 function affiche(t){$('t').textContent=t.startsWith('data:')?'(réponse de l’élève)':t}
 function arme(){clearTimeout(rappel);if(muet>=3)return;rappel=setTimeout(()=>{muet++;parle([aide()])},window.__rappel||25000)}
 function aide(){return {lire:D.p.aLire,q:D.p.aQ,fait:D.p.aFait,menu:D.p.aMenu,bilan:D.p.aMenu,pass:D.p.aPass,nombre:D.p.aNombre,appr:(D.appr[ap]||[D.p.hLire])[0],fin:D.p.aFin}[mode]||D.p.aLire}
@@ -28,12 +30,12 @@ function bip(){try{ctx=ctx||new AudioContext();const o=ctx.createOscillator(),g=
 function rep(e){return R[e.id]&&R[e.id].length}
 function etat(){const q=E.filter(e=>e.q);$('av').textContent='Écran '+(i+1)+' / '+E.length+' · '+q.filter(rep).length+' réponse(s) sur '+q.length}
 function va(n){i=Math.max(0,Math.min(E.length-1,n));avert=false;garde();etat();const e=E[i];
- if(e.q){mode='q';k=-1;construit(e);const deja=rep(e)?[D.p.deja,...R[e.id].map(x=>x.son||x.texte)]:[];parle([...e.lire,...(deja.length?deja:[]),e.choix?D.p.hChoix:D.p.hOuvert]);}
+ if(e.q){mode='q';k=-1;construit(e);const deja=rep(e)?[D.p.deja,...R[e.id].map(x=>x.son||x.texte)]:[];parle([...e.lire,...(deja.length?deja:[]),rappelTouches(e.choix?'hChoix':'hOuvert')]);}
  else if(e.bilan){mode='bilan';k=-1;const reste=E.filter(x=>x.q&&x.s===e.s&&!rep(x)).length;revoir=false;
   liste=[];if(reste)liste.push([D.p.mRevenir,()=>{const n=E.findIndex(x=>x.q&&x.s===e.s&&!rep(x));revoir=true;va(n)}]);
   liste.push([D.p.mEnr,()=>{enregistre();mode='fin';parle([D.p.enregistre,D.p.aFin])}]);if(i<E.length-1)liste.push([D.p.mSuite,()=>va(i+1)]);
-  parle([D.p.bilan,D.p['n'+reste]||D.p.reste,D.p.hMenu])}
- else{mode='lire';parle([...e.lire,D.p.hLire])}}
+  parle([D.p.bilan,D.p['n'+reste]||D.p.reste,rappelTouches('hMenu')])}
+ else{mode='lire';parle([...e.lire,rappelTouches('hLire')])}}
 function construit(e){liste=[];if(e.choix)e.choix.forEach(c=>liste.push([c,()=>choisit(e,c)]));else{
   if(e.nombre)liste.push([D.p.mNombre,()=>{mode='nombre';nb='';chif=0;parle([D.p.iNombre,'0'])}]);
   liste.push([D.p.mPass,()=>{mode='pass';k=-1;parle([D.p.iPass])}]);}
@@ -44,7 +46,7 @@ function choisit(e,c){R[e.id]=[{texte:c}];garde();etat();mode='fait';parle([D.p.
 function suivant(force){const e=E[i];if(e.q&&!rep(e)&&!force&&!avert){avert=true;parle([D.p.pasRep]);return}
  if(e.q&&revoir){const b=E.findIndex(x=>x.bilan&&x.s===e.s);let n=E.findIndex((x,z)=>z>i&&x.q&&x.s===e.s&&!rep(x));return va(n<0?b:n)}
  if(e.bilan&&i===E.length-1){parle([D.p.dernier]);return}va(i+1)}
-function prec(){if(i===0||(E[i].debut)){parle([D.p.premier]);return}va(i-1)}
+function prec(){if(i===0){parle([D.p.premier]);return}revoir=false;va(i-1)}
 /* entraînement */
 let ap=0;const touches=[' ','ArrowDown','ArrowUp','ArrowRight','ArrowLeft','Enter'];
 function appr(){mode='appr';parle(ap?[D.p.bien,D.appr[ap][0]]:[D.p.bienvenue,D.appr[0][0]])}
@@ -76,7 +78,7 @@ function parleNb(v){parle([D.p.choisi,...v.split(''),D.p.hFait])}
 let commence=false;
 document.addEventListener('keydown',ev=>{if(ev.ctrlKey||ev.altKey||ev.metaKey)return;const c=ev.key;if(![' ','Enter','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(c)){if(/^F\d+$/.test(c)||['Shift','CapsLock','AltGraph','Escape'].includes(c))return;ev.preventDefault();if(commence&&!ev.repeat)parle([D.p.autre,aide()]);return}
  ev.preventDefault();if(ev.repeat)return;if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
- if(!commence){if(c===' '||c==='Enter'){commence=true;P.src='data:audio/mp4;base64,'+A[D.p.bienvenue];P.play().catch(()=>{});try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}charge.then(()=>{const h=/^#s([123])$/.exec(location.hash),d=h?E.findIndex(e=>e.debut&&e.s===+h[1]):-1;if(d>=0)va(pleine&&E[i].s===+h[1]&&!E[i].bilan?i:d);else if(vis.appr||c==='Enter')menu();else{ap=0;appr()}})}return}touche(c)});
+ if(!commence){if(c===' '||c==='Enter'){commence=true;/* 02/12/2026, Brahim : pas d'accueil ni d'apprentissage des touches, le cours commence tout de suite */try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}charge.then(()=>{const h=/^#s([123])$/.exec(location.hash),d=h?E.findIndex(e=>e.debut&&e.s===+h[1]):-1;if(d>=0)va(pleine&&E[i].s===+h[1]&&!E[i].bilan?i:d);else va(pleine?i:0)})}return}touche(c)});
 window.addEventListener('blur',()=>{if(commence&&!window.__vite)setTimeout(()=>{if(!document.hasFocus())parle([D.p.perdu])},1200)});
 /* copie */
 function copie(){const h=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');let t='<!DOCTYPE html><meta charset="utf-8"><title>Copie C2</title><style>body{font:16px Verdana;max-width:800px;margin:20px auto}h2{border-bottom:1px solid}.r{background:#eef;padding:6px;margin:4px 0 14px}</style><h1>C2 — Réponses de l’élève</h1><p>'+new Date().toLocaleString('fr-FR')+'</p>';
@@ -84,5 +86,5 @@ function copie(){const h=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');let t='
 function enregistre(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([copie()],{type:'text/html'}));a.download='Copie cours C2 - '+new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')+'.html';document.body.appendChild(a);a.click();a.remove()}
 $('enr').onclick=()=>{charge.then(enregistre);$('enr').blur()};$('raz').onclick=()=>{$('raz').blur();if(confirm('Effacer toutes les réponses de cet ordinateur ?')){R={};i=0;vis={};garde();location.reload()}};
 document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{b.blur();document.dispatchEvent(new KeyboardEvent('keydown',{key:b.dataset.k}))});
-$('t').textContent='Prêt. Barre d’espace pour commencer.';
+$('t').textContent='Barre d’espace : le cours commence.';
 </script></body></html>
