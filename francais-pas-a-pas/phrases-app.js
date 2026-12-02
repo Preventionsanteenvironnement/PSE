@@ -23,3 +23,12 @@ if(stage===1){const choices=document.createElement('div');choices.className='cho
 nextButton=button('Passer cette étape →',advance);a.append(nextButton);a.append(button('Aide',()=>feedback(stage===1?'Écoute, puis retrouve ce que tu viens de découvrir.':`Modèle : ${w.word}`)));}
 
 ['level','theme'].forEach(id=>$(id).onchange=selection);$('search').oninput=render;$('learn').onclick=()=>{library=false;render()};$('library').onclick=()=>{library=true;render()};$('stop').onclick=()=>{if('speechSynthesis'in window)speechSynthesis.cancel()};let size=18;$('bigger').onclick=()=>{size=size>=26?18:size+2;document.documentElement.style.fontSize=size+'px'};const route=typeof location!=='undefined'?new URLSearchParams(location.search).get('parcours'):null;if(route==='verbes'){$('level').value='1';$('level').parentElement.hidden=true;document.querySelector('h1').textContent='Les actions';}else if(route==='phrases'){$('level').querySelector('option[value="1"]').remove();$('level').value='2';document.querySelector('h1').textContent='Les petites phrases';}selection();
+
+// A visible return also preserves the verb/phrase being worked on.
+(function(){
+ let saved=null;const back=button('Revenir à mon exercice',restore);back.id='sceneBack';back.hidden=true;$('info').before(back);
+ function restore(){if('speechSynthesis'in window)speechSynthesis.cancel();library=false;if(saved){const s=saved;saved=null;pool=s.pool;index=s.index;stage=s.stage;done=s.done;$('level').value=s.level;refreshThemes();$('theme').value=s.theme;$('content').className=s.className;$('content').replaceChildren(...s.nodes);$('info').textContent=s.info;feedback(s.feedback);$('searchLabel').hidden=true;PSEWordProgress.refresh();}else render();back.hidden=true;const h=$('content').querySelector('h2');if(h){h.tabIndex=-1;h.focus();}}
+ $('learn').onclick=restore;
+ $('library').onclick=()=>{if(library){back.focus();return;}if('speechSynthesis'in window)speechSynthesis.cancel();saved={pool,index,stage,done,level:$('level').value,theme:$('theme').value,nodes:[...$('content').childNodes],className:$('content').className,info:$('info').textContent,feedback:$('feedback').textContent};library=true;render();back.hidden=false;back.focus();};
+ const sourceRender=render;render=function(){sourceRender();back.hidden=!library;};
+})();

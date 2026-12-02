@@ -40,11 +40,12 @@
  }
  function refresh(){
   const s=summary();totals.textContent='★ '+s.stars+' / '+s.starTotal+' étoiles · '+s.exercises+' / '+s.total+' exercices réussis · '+s.remaining+' à faire';
-  title.textContent=isModule?(globalThis.PSE_CHALLENGE?'Mes progrès · Défi':'Mes progrès · Guidé'):'Mes progrès · Niveau '+$('level').value+($('theme').value?' · '+$('theme').value:'');
+  title.textContent=isModule?(globalThis.PSE_CHALLENGE?'Mes progrès · Défi':'Mes progrès · Guidé'):'Mes progrès · '+($('level').selectedOptions[0]?.textContent||$('level').value)+($('theme').value?' · '+$('theme').value:'');
   resume.disabled=s.remaining===0;resume.textContent=s.remaining?'Reprendre un exercice à faire':'Tous les exercices sont réussis';
   if(details.open)drawList();for(const fn of listeners)fn();
  }
  function startItem(w){
+  if(window.PSEReadingSteps&&PSEReadingSteps.isHome())PSEReadingSteps.goStep(w.level);
   if('speechSynthesis'in window)speechSynthesis.cancel();
   $('level').value=String(w.level);refreshThemes();
   if(isModule){$('theme').value=w.theme;$('currentGroup').textContent=w.theme;$('groupScreen').hidden=true;$('exerciseScreen').hidden=false;}
@@ -92,6 +93,6 @@
  };
  window.PSEWordProgress={completed,started,stages,status,summary,refresh,startItem,subscribe:fn=>listeners.push(fn),key:storageKey};
  window.addEventListener('storage',e=>{if(e.key===storageKey){state=read();refresh();}});
- refresh();if(!isModule)render();
+ refresh();if(!isModule)render();if(window.PSEReadingSteps)PSEReadingSteps.ready();
 })();
 function completed(word){return window.PSEWordProgress.completed(word);}

@@ -99,3 +99,9 @@ function pseShowAnswerHelp(article,value,expected,step){
  panel.append(retry,reveal,correction);const anchor=article.querySelector('.exercise-progress');if(anchor)article.insertBefore(panel,anchor);else article.append(panel);
  feedback(step===1?'Tu peux réessayer ou demander la correction.':'Il reste une partie à revoir. Tu peux réessayer ou demander la correction.');heading.focus({preventScroll:true});panel.scrollIntoView({block:'nearest',behavior:'auto'});
 }
+
+// Decorative visual cues; the complete written label remains the accessible name.
+(function(){
+ function annotate(){for(const b of document.querySelectorAll('button')){const text=b.textContent.trim();let icon='';if(/^(Écouter|Écoute)/.test(text))icon='👂';else if(/^(Je m’entraîne|Reprendre les exercices|Revoir les exercices)/.test(text))icon='✏️';else if(/^(Voir le modèle|Voir la correction)/.test(text))icon='👁';else if(/^(Aide|Coup de pouce|Un autre indice)/.test(text))icon='💡';if(b.dataset.actionIcon!==icon)b.dataset.actionIcon=icon;if(icon||b.dataset.iconLabel){if(b.getAttribute('aria-label')!==text)b.setAttribute('aria-label',text);b.dataset.iconLabel='true';}}}
+ new MutationObserver(annotate).observe(document.body,{childList:true,subtree:true,characterData:true});annotate();
+})();
