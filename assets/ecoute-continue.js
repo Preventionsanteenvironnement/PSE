@@ -193,7 +193,7 @@
   }
 
   /* ───────────── déroulé ───────────── */
-  var ch = null, opts = [], sel = 0, essais = 0, fautes = {};
+  var ch = null, opts = [], sel = 0, essais = 0, fautes = {}, aides = 0;
   function marquer(el) {
     document.querySelectorAll('.ecoute-ici').forEach(function (x) { x.classList.remove('ecoute-ici'); });
     if (!el) return;
@@ -228,7 +228,7 @@
     if (e.sorte === 'checkbox') intro.push('Plusieurs réponses. Entrée pour cocher ou décocher. À la fin, choisis : j’ai fini.');
     intro.push(opts.length + ' propositions.');
     opts.forEach(function (o, k) { intro.push((o.fini || o.passer ? '' : LETTRES[k] + ', ') + fin(o.t)); });
-    intro.push('Choisis avec les flèches, puis Entrée.');
+    if (aides < 3) { aides++; intro.push('Choisis avec les flèches, puis Entrée.'); }
     sel = 0;
     if (!sansLire) dire(intro, function () { marquerOpt(); });
   }
@@ -319,7 +319,13 @@
     }
     if (k === ' ' || k === 'Spacebar') {
       if (L.enCours) { pause(); enPause = true; }
-      else { enPause = false; if (!reprendre()) { if (etapes[pos] && etapes[pos].type === 'texte') aller(pos + 1); else aller(pos); } }
+      else {
+        enPause = false;
+        if (!reprendre()) {
+          if (L.fin) { var f = L.fin; L.fin = null; f(); }
+          else if (etapes[pos] && etapes[pos].type === 'texte') aller(pos + 1); else aller(pos);
+        }
+      }
     } else if (k === 'ArrowDown') { pause(); aller(pos + 1); }
     else if (k === 'ArrowUp') { pause(); aller(revenir()); }
     else if (k === 'ArrowRight') {
@@ -370,9 +376,9 @@
   var enConsigne = false;
   function consigne(reprise) {
     var m = lireMem();
-    var t = m.consigne ? CONSIGNE_COURTE : CONSIGNE;
-    m.consigne = true; m.actif = actif; m.pos = pos; ecrireMem(m);
-    return [t, reprise ? 'Tu reprends là où tu t’étais arrêté.' : ''];
+    /* aucune explication imposée : le cours commence tout de suite (règle de Brahim, 02/12/2026) */
+    m.actif = actif; m.pos = pos; ecrireMem(m);
+    return [reprise ? 'Tu reprends là où tu t’étais arrêté.' : ''];
   }
   function demarrer() {
     actif = true; majBoutons();
