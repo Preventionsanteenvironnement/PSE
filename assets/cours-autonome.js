@@ -8,7 +8,7 @@
   if (!C) return;
 
   var NIVEAUX = [['standard', 'Standard'], ['adapte', 'Adapté'], ['essentiel', 'Essentiel']];
-  var TAILLES = [14, 16, 18, 20, 22, 24, 28, 32, 36];
+  var TAILLES = [14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 54, 60];
   var PREF = 'pse-cours-reglages';
   var CLE = 'pse-cours-' + C.slug + (C.cpp_clair ? '-cpp2' : '');
 
@@ -1922,22 +1922,25 @@
       '<div class="rangee">' +
       (C.sansNiveaux ? '' : '<div class="groupe" role="group" aria-label="Niveau du cours"><span class="lbl">Niveau</span>' +
       NIVEAUX.map(function (n) { return '<button type="button" data-niveau="' + n[0] + '" aria-pressed="' + (n[0] === niveau) + '">' + n[1] + '</button>'; }).join('') + '</div>') +
-      '<div class="groupe" role="group" aria-label="Taille du texte"><span class="lbl">Texte</span><button type="button" data-taille="-1" aria-label="Réduire la taille du texte">A−</button>' +
-      '<button type="button" data-taille="1" aria-label="Agrandir la taille du texte">A+</button></div>' +
+      /* barre discrète (02/12/2026, Brahim) : le niveau et ⚙️ restent visibles ; le reste est dans le panneau Réglages */
       '<span class="espace"></span>' +
+      (C.retourLibelle ? '' : '<span id="code-etat" class="code-etat" hidden></span>') +
+      '<button type="button" id="btn-reglages" aria-expanded="false" aria-controls="panneau">⚙️ Réglages</button>' +
+      '</div>' +
+      '<div class="panneau" id="panneau" hidden>' +
+      '<div class="pan-actions">' +
       (C.retourLibelle ? '' : '<button type="button" id="btn-sauver" aria-label="Enregistrer le travail dans un fichier">💾 Enregistrer</button>' +
       '<button type="button" id="btn-reprendre" aria-label="Reprendre un travail enregistré">📂 Reprendre</button>' +
       '<input type="file" id="f-reprendre" accept=".json,application/json" hidden>') +
-      (C.retourLibelle ? '' : '<button type="button" id="btn-code" aria-haspopup="dialog">🔑 Mon code</button><span id="code-etat" class="code-etat" hidden></span>') +
-      '<button type="button" id="btn-reglages" aria-expanded="false" aria-controls="panneau">⚙️ Réglages</button>' +
+      (C.retourLibelle ? '' : '<button type="button" id="btn-code" aria-haspopup="dialog">🔑 Mon code</button>') +
       '<button type="button" data-imprimer aria-label="Imprimer ou enregistrer en PDF">🖨️ PDF</button>' +
       '</div>' +
-      '<div class="panneau" id="panneau" hidden><div class="grille">' +
+      '<div class="grille">' +
       '<div><label id="r-taille-l">Taille du texte</label><div class="taille" role="group" aria-labelledby="r-taille-l"><button type="button" data-taille="-1" aria-label="Réduire">A−</button><output id="r-taille-val" aria-live="polite">' + reg.taille + ' px</output><button type="button" data-taille="1" aria-label="Agrandir">A+</button></div></div>' +
-      selectHtml('r-police', 'Police', 'police', [['defaut', 'Verdana (par défaut)'], ['atkinson', 'Atkinson Hyperlegible (très lisible)'], ['comic', 'Comic Neue (arrondie)'], ['arial', 'Arial'], ['serif', 'Georgia (à empattements)']]) +
+      selectHtml('r-police', 'Police', 'police', [['defaut', 'Verdana (par défaut)'], ['luciole', 'Luciole (malvoyance)'], ['atkinson', 'Atkinson Hyperlegible (très lisible)'], ['comic', 'Comic Neue (arrondie)'], ['arial', 'Arial'], ['serif', 'Georgia (à empattements)']]) +
       selectHtml('r-interligne', 'Interligne', 'interligne', [['1.4', 'Serré'], ['1.6', 'Normal'], ['1.9', 'Large'], ['2.3', 'Très large']]) +
       selectHtml('r-espace', 'Espacement des lettres et des mots', 'espace', [['0', 'Normal'], ['1', 'Large'], ['2', 'Très large']]) +
-      selectHtml('r-theme', 'Couleurs', 'theme', [['clair', 'Clair'], ['creme', 'Fond crème'], ['sombre', 'Sombre'], ['contraste', 'Contraste élevé (noir et jaune)']]) +
+      selectHtml('r-theme', 'Couleurs', 'theme', [['clair', 'Clair'], ['creme', 'Fond crème'], ['sombre', 'Sombre'], ['noir', 'Noir (fond noir, texte blanc)'], ['contraste', 'Contraste élevé (noir et jaune)']]) +
       selectHtml('r-vitesse', 'Vitesse de la voix', 'vitesse', [['0.7', 'Lente'], ['0.85', 'Posée'], ['1', 'Normale'], ['1.2', 'Rapide']]) +
       '<div><label for="r-voix">Voix</label><select id="r-voix" data-reg="voix"><option value="">Voix automatique</option></select></div>' +
       selectHtml('r-surligner', 'Surlignage du passage lu', 'surligner', [['oui', 'Oui'], ['non', 'Non']]) +
