@@ -8,7 +8,7 @@
   if (!C) return;
 
   var NIVEAUX = [['standard', 'Standard'], ['adapte', 'Adapté'], ['essentiel', 'Essentiel']];
-  var TAILLES = [14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 54, 60];
+  var TAILLES = [14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 44, 48, 54, 60, 66, 70];  /* règle 1 de Brahim (02/12/2026) : jusqu'à 70 */
   var PREF = 'pse-cours-reglages';
   var CLE = 'pse-cours-' + C.slug + (C.cpp_clair ? '-cpp2' : '');
 
@@ -19,7 +19,7 @@
   function ecrireMem(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* stockage refusé */ } }
 
   var DEFAUT = { taille: 18, police: 'defaut', interligne: '1.6', espace: '0', theme: 'clair',
-    vitesse: '1', voix: '', surligner: 'oui', suivre: 'oui' };
+    vitesse: '1', voix: '', surligner: 'oui', suivre: 'oui', images: 'auto', clic: 'non' };
   var reg = Object.assign({}, DEFAUT, lireMem(PREF, {}));
   var niveau = lireMem(CLE + '-niveau', 'standard');
   /* lien direct vers un niveau : …_cours.html?niveau=adapte */
@@ -377,10 +377,8 @@
   }
   function lire(parts, btn) {
     if (!synth) { annoncer('Lecture audio non disponible sur ce navigateur.'); alert('Lecture audio non disponible sur ce navigateur.'); return; }
-    if (btn && L.btn === btn) {
-      if (L.etat === 'lecture') { pause(); return; }
-      if (L.etat === 'pause') { reprendre(); return; }
-    }
+    /* règle 1 (02/12/2026) : un appui lance, un nouvel appui arrête — pas de lecteur affiché */
+    if (btn && L.btn === btn && L.etat !== 'arret') { arreter(); return; }
     arreter();
     parts.forEach(function (p) {
       decouper(oral(p.t)).forEach(function (s) { L.segs.push({ t: s, el: p.el }); });
@@ -414,7 +412,7 @@
   function arreter() {
     L.jeton++;
     if (synth) synth.cancel();
-    L.etat = 'arret'; L.segs = []; L.i = 0; L.btn = null;
+    L.etat = 'arret'; L.segs = []; L.i = 0; L.btn = null; L.clic = null;
     surligner(null); majLecteur();
   }
   function surligner(id) {
@@ -432,7 +430,7 @@
   function majLecteur() {
     var lec = document.getElementById('lecteur');
     if (!lec) return;
-    lec.hidden = L.etat === 'arret';
+    lec.hidden = true;   /* plus de barre de lecture (règle 1, 02/12/2026) */
     document.getElementById('lec-etat').textContent = L.etat === 'pause' ? 'Lecture en pause' : 'Lecture en cours';
     var bp = document.getElementById('lec-pause');
     bp.textContent = L.etat === 'pause' ? '▶' : '⏸';
@@ -441,7 +439,7 @@
       var actif = b === L.btn && L.etat !== 'arret';
       b.dataset.etat = actif ? L.etat : '';
       var mini = b.classList.contains('mini');
-      b.textContent = !actif ? b.dataset.l : (L.etat === 'lecture' ? (mini ? '⏸' : '⏸ Pause') : (mini ? '▶' : '▶ Reprendre'));
+      b.textContent = !actif ? b.dataset.l : (mini ? '⏹' : '⏹ Arrêter');
       b.setAttribute('aria-pressed', actif ? 'true' : 'false');
     });
   }
@@ -450,6 +448,46 @@
   window.addEventListener('wheel', defilementEleve, { passive: true });
   window.addEventListener('touchmove', defilementEleve, { passive: true });
   window.addEventListener('keydown', function (e) { if (/^(PageUp|PageDown|ArrowUp|ArrowDown|Home|End| )$/.test(e.key) && !/INPUT|TEXTAREA|SELECT/.test((e.target || {}).tagName || '')) defilementEleve(); });
+  /* texte réellement affiché d'un bloc (sans boutons, sans ce qui est masqué) */
+  function texteAffiche(el) {
+    var out = [];
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode: function (n) {
+      if (n.nodeType === 1) return (n.tagName === 'IMG' && n.alt && n.getClientRects().length) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      var p = n.parentElement;
+      if (!p || p.closest('button:not(.zoom), select, option, textarea, script, style, summary, .sr, .src, [aria-hidden="true"]')) return NodeFilter.FILTER_REJECT;
+      return p.getClientRects().length ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    } });
+    var n; while ((n = w.nextNode())) out.push(n.nodeType === 1 ? 'Image : ' + n.alt + '.' : n.nodeValue);
+    return out.join(' ').replace(/\s+/g, ' ').trim();
+  }
+  var nIdLv = 0;
+  function idDe(el) { if (!el.id) el.id = 'lv-' + (++nIdLv); return el.id; }
+  /* bouton 🔊 flottant : lit les blocs visibles à l'écran ; un nouvel appui arrête */
+  function lireVisible(btn) {
+    if (L.btn === btn && L.etat !== 'arret') { arreter(); return; }
+    var haut = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--barre-h'), 10) || 50) + 10;
+    var blocs = [].slice.call(document.querySelectorAll('#contenu header.cours, #contenu .seance-tete, #contenu .carte, #contenu .chapeau, #contenu section.seance > p, #contenu section.seance > h3'));
+    var vis = blocs.filter(function (b) {
+      if (!b.getClientRects().length) return false;
+      var r = b.getBoundingClientRect(); return r.bottom > haut + 20 && r.top < window.innerHeight - 30;
+    });
+    vis = vis.filter(function (b) { return !vis.some(function (o) { return o !== b && o.contains(b); }); });
+    var parts = vis.map(function (b) { return { t: texteAffiche(b), el: idDe(b) }; }).filter(function (p) { return p.t; });
+    if (!parts.length) { annoncer('Rien à lire ici'); return; }
+    lire(parts, btn); L.libre = true;
+  }
+  /* option « lire un passage en cliquant dessus » : un clic lit, un reclic arrête */
+  var PASSAGES = 'li, dt, dd, td, th, figcaption p, blockquote, .q-txt, .enonce, label, .chapeau, .etiq, .objectif, p, h1, h2, h3, h4';
+  function lireAuClic(ev) {
+    if (reg.clic !== 'oui' || !ev.target.closest) return false;
+    if (!ev.target.closest('#contenu') || ev.target.closest('button, a, input, select, textarea, summary')) return false;
+    var el = ev.target.closest(PASSAGES);
+    if (!el) return false;
+    if (L.clic === el && L.etat !== 'arret') { arreter(); return true; }
+    var t = texteAffiche(el); if (!t) return false;
+    lire([{ t: t, el: idDe(el) }], null); L.clic = el; L.libre = true;
+    return true;
+  }
   function btnAudio(cle, libelle) {
     var l = libelle || '🔊 Écouter';
     return '<button type="button" class="audio" data-a="' + esc(cle) + '" data-l="' + esc(l) + '" aria-pressed="false">' + esc(l) + '</button>';
@@ -1859,6 +1897,45 @@
     }
   }
 
+  /* ───────────── calculatrice (règle 1, 02/12/2026) ───────────── */
+  var calcExpr = '';
+  function calcAfficher(v) { var e = document.getElementById('calc-ecran'); if (e) e.textContent = v || '0'; }
+  function calcTouche(k) {
+    if (k === 'C') calcExpr = '';
+    else if (k === '⌫') calcExpr = calcExpr.slice(0, -1);
+    else if (k === '=') {
+      var x = calcExpr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/,/g, '.');
+      if (!/^[0-9.+\-*/() ]+$/.test(x)) { calcAfficher('Erreur'); calcExpr = ''; return; }
+      var r; try { r = Function('return (' + x + ')')(); } catch (e) { r = NaN; }
+      if (typeof r !== 'number' || !isFinite(r)) { calcAfficher('Erreur'); calcExpr = ''; return; }
+      r = Math.round(r * 1e8) / 1e8;
+      calcExpr = String(r).replace('.', ',');
+      annoncer('Résultat : ' + calcExpr);
+    } else calcExpr += k;
+    calcAfficher(calcExpr);
+  }
+  function calcHtml() {
+    var t = ['C', '⌫', '(', ')', '7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', '0', ',', '=', '+'];
+    return '<div id="calculette" class="calculette no-print" hidden role="dialog" aria-label="Calculatrice">' +
+      '<div class="calc-tete"><span>🧮 Calculatrice</span><button type="button" id="calc-fermer" aria-label="Fermer la calculatrice">✕</button></div>' +
+      '<output id="calc-ecran" aria-live="polite">0</output><div class="calc-touches">' +
+      t.map(function (k) { return '<button type="button" data-calc="' + k + '"' + (k === '=' ? ' class="egal"' : '') + '>' + k + '</button>'; }).join('') +
+      '</div></div>';
+  }
+  function calcOuvrir(ouvrir) {
+    var c = document.getElementById('calculette'), b = document.getElementById('btn-calc');
+    if (!c) return;
+    c.hidden = !ouvrir; if (b) b.setAttribute('aria-expanded', ouvrir ? 'true' : 'false');
+  }
+  document.addEventListener('keydown', function (ev) {
+    var c = document.getElementById('calculette');
+    if (!c || c.hidden || !c.contains(document.activeElement)) return;
+    var m = { '*': '×', 'x': '×', '/': '÷', '-': '−', '.': ',', 'Enter': '=', 'Backspace': '⌫', 'Delete': 'C' };
+    var k = m[ev.key] || ev.key;
+    if (/^[0-9+×÷−,()=C⌫]$/.test(k)) { ev.preventDefault(); calcTouche(k); }
+    else if (ev.key === 'Escape') { ev.stopPropagation(); calcOuvrir(false); }
+  });
+
   /* ───────────── réglages ───────────── */
   function appliquerReglages() {
     var r = document.documentElement;
@@ -1868,6 +1945,8 @@
     r.style.setProperty('--ls', esp[0]); r.style.setProperty('--ws', esp[1]);
     r.setAttribute('data-police', reg.police);
     r.setAttribute('data-theme', reg.theme);
+    r.setAttribute('data-sombre', /^(sombre|noir|contraste)$/.test(reg.theme) ? 'oui' : 'non');
+    r.setAttribute('data-images', reg.images || 'auto');
     var o = document.getElementById('r-taille-val');
     if (o) o.textContent = reg.taille + ' px';
     ecrireMem(PREF, reg);
@@ -1925,6 +2004,7 @@
       /* barre discrète (02/12/2026, Brahim) : le niveau et ⚙️ restent visibles ; le reste est dans le panneau Réglages */
       '<span class="espace"></span>' +
       (C.retourLibelle ? '' : '<span id="code-etat" class="code-etat" hidden></span>') +
+      '<button type="button" id="btn-calc" aria-expanded="false" aria-controls="calculette" aria-label="Calculatrice" title="Calculatrice">🧮</button>' +
       '<button type="button" id="btn-reglages" aria-expanded="false" aria-controls="panneau">⚙️ Réglages</button>' +
       '</div>' +
       '<div class="panneau" id="panneau" hidden>' +
@@ -1941,6 +2021,8 @@
       selectHtml('r-interligne', 'Interligne', 'interligne', [['1.4', 'Serré'], ['1.6', 'Normal'], ['1.9', 'Large'], ['2.3', 'Très large']]) +
       selectHtml('r-espace', 'Espacement des lettres et des mots', 'espace', [['0', 'Normal'], ['1', 'Large'], ['2', 'Très large']]) +
       selectHtml('r-theme', 'Couleurs', 'theme', [['clair', 'Clair'], ['creme', 'Fond crème'], ['sombre', 'Sombre'], ['noir', 'Noir (fond noir, texte blanc)'], ['contraste', 'Contraste élevé (noir et jaune)']]) +
+      selectHtml('r-images', 'Images des documents (fond sombre)', 'images', [['auto', 'Noir et blanc, fond sombre'], ['gris', 'Noir et blanc'], ['couleur', 'En couleur']]) +
+      selectHtml('r-clic', 'Lire un passage en cliquant dessus', 'clic', [['non', 'Non'], ['oui', 'Oui (un clic lit, un reclic arrête)']]) +
       selectHtml('r-vitesse', 'Vitesse de la voix', 'vitesse', [['0.7', 'Lente'], ['0.85', 'Posée'], ['1', 'Normale'], ['1.2', 'Rapide']]) +
       '<div><label for="r-voix">Voix</label><select id="r-voix" data-reg="voix"><option value="">Voix automatique</option></select></div>' +
       selectHtml('r-surligner', 'Surlignage du passage lu', 'surligner', [['oui', 'Oui'], ['non', 'Non']]) +
@@ -1952,6 +2034,8 @@
       '<div id="lecteur" hidden role="region" aria-label="Lecture audio"><span id="lec-etat">Lecture en cours</span>' +
       '<button type="button" id="lec-pause" aria-label="Mettre la lecture en pause">⏸</button>' +
       '<button type="button" id="lec-stop" aria-label="Arrêter la lecture">⏹</button></div>' +
+      '<button type="button" id="audio-flottant" class="audio mini flottant no-print" data-l="🔊" aria-pressed="false" aria-label="Écouter ce qui est à l\'écran (un nouvel appui arrête)" title="Écouter ce qui est à l\'écran">🔊</button>' +
+      calcHtml() +
       '<div id="annonce" class="sr" aria-live="polite"></div>' +
       '<dialog class="loupe" id="loupe" aria-label="Image agrandie"><button type="button" class="fermer" id="loupe-fermer">✕ Fermer</button><div class="cadre"><img id="loupe-img" alt=""></div></dialog>';
     var repere = document.body.firstChild;
@@ -2048,8 +2132,12 @@
     var carte = ev.target.closest && ev.target.closest('.fc-carte');
     if (carte) { actionCarte(carte.id.replace(/-carte$/, ''), 'retourner'); return; }
     var t = ev.target.closest('button, a');
-    if (!t) return;
+    if (!t) { lireAuClic(ev); return; }
     var a;
+    if (t.id === 'audio-flottant') { lireVisible(t); return; }
+    if ((a = t.getAttribute('data-calc')) !== null) { calcTouche(a); return; }
+    if (t.id === 'btn-calc') { var cc = document.getElementById('calculette'); calcOuvrir(cc && cc.hidden); return; }
+    if (t.id === 'calc-fermer') { calcOuvrir(false); return; }
     if ((a = t.getAttribute('data-fc')) !== null) { actionCarte(t.getAttribute('data-fid'), a); return; }
     if ((a = t.getAttribute('data-a')) !== null) { var f = AUD[a]; if (f) lire(f(), t); return; }
     if ((a = t.getAttribute('data-niveau')) !== null) {
