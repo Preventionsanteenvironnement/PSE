@@ -286,5 +286,261 @@ window.PSE_DEFI_DATA = {
     "obligation": {
       "sentence": "Ce disque bleu indique une obligation."
     }
+  },
+  "C4": {
+    "compresseur": {
+      "sentence": "Le compresseur fonctionne dans l’atelier."
+    },
+    "bruit": {
+      "sentence": "Le bruit peut gêner la conversation."
+    },
+    "oreille": {
+      "sentence": "Cette oreille permet de percevoir des sons."
+    },
+    "audition": {
+      "sentence": "Cet examen vérifie l’audition."
+    },
+    "sonomètre": {
+      "sentence": "Le sonomètre mesure le niveau sonore."
+    },
+    "exposition": {
+      "sentence": "Réduire cette exposition aide à protéger la santé."
+    },
+    "casque antibruit": {
+      "sentence": "Le casque antibruit doit être bien ajusté."
+    },
+    "bouchons d’oreilles": {
+      "sentence": "Ces bouchons d’oreilles doivent être adaptés."
+    },
+    "encoffrement": {
+      "sentence": "Cet encoffrement réduit le bruit transmis."
+    },
+    "formation": {
+      "sentence": "Cette formation aide à travailler en sécurité."
+    }
+  },
+  "C5": {
+    "carton": {
+      "sentence": "Le carton est posé sur une palette."
+    },
+    "charge": {
+      "sentence": "Cette charge doit être déplacée avec un moyen adapté."
+    },
+    "chariot": {
+      "sentence": "Le chariot facilite le déplacement des cartons."
+    },
+    "dos": {
+      "sentence": "Le dos peut être sollicité pendant le travail."
+    },
+    "épaule": {
+      "sentence": "Cette épaule peut être sollicitée par les bras levés."
+    },
+    "posture": {
+      "sentence": "Une posture maintenue longtemps peut fatiguer."
+    },
+    "gestes répétés": {
+      "sentence": "Ces gestes répétés peuvent solliciter les épaules."
+    },
+    "siège": {
+      "sentence": "Le siège doit être adapté au poste."
+    },
+    "table réglable": {
+      "sentence": "La table réglable permet d’adapter la hauteur."
+    },
+    "aménagement": {
+      "sentence": "Cet aménagement peut réduire les contraintes."
+    }
+  },
+  "C6": {
+    "employeur": {
+      "sentence": "Cet employeur organise la prévention."
+    },
+    "salarié": {
+      "sentence": "Le salarié participe à la prévention."
+    },
+    "médecin du travail": {
+      "sentence": "Le médecin du travail conseille le salarié."
+    },
+    "infirmier": {
+      "sentence": "Cet infirmier participe à la prévention."
+    },
+    "CSE": {
+      "sentence": "Le CSE contribue à la prévention."
+    },
+    "inspection du travail": {
+      "sentence": "L’inspection du travail contrôle le respect des règles."
+    },
+    "CARSAT": {
+      "sentence": "La CARSAT peut conseiller une entreprise."
+    },
+    "INRS": {
+      "sentence": "Les ressources de l’INRS aident à prévenir les risques."
+    },
+    "conseil": {
+      "sentence": "Ce conseil peut aider à aménager le poste."
+    },
+    "formation": {
+      "sentence": "La formation aide à prévenir les risques."
+    }
+  },
+  "C7": {
+    "médecin": {
+      "sentence": "Ce médecin reçoit une personne en consultation."
+    },
+    "infirmier": {
+      "sentence": "Cet infirmier participe au suivi de santé."
+    },
+    "visite médicale": {
+      "sentence": "Cette visite médicale fait partie du suivi de santé."
+    },
+    "suivi médical": {
+      "sentence": "Le suivi médical tient compte du travail réalisé."
+    },
+    "rendez-vous": {
+      "sentence": "Ce rendez-vous est prévu le matin."
+    },
+    "carnet de santé": {
+      "sentence": "Le carnet de santé conserve des informations utiles."
+    },
+    "vaccin": {
+      "sentence": "Ce vaccin prépare les défenses du corps."
+    },
+    "vaccination": {
+      "sentence": "La vaccination prépare une protection contre une maladie."
+    },
+    "rappel": {
+      "sentence": "Ce rappel aide à maintenir la protection."
+    },
+    "prévention": {
+      "sentence": "La prévention aide à protéger la santé."
+    }
+  },
+  "D1": {
+    "assuré": {
+      "sentence": "Cet assuré lit son contrat."
+    },
+    "assureur": {
+      "sentence": "Cet assureur explique les garanties."
+    },
+    "contrat": {
+      "sentence": "Le contrat précise les garanties."
+    },
+    "cotisation": {
+      "sentence": "Cette cotisation est prévue dans le contrat."
+    },
+    "garantie": {
+      "sentence": "Cette garantie figure dans le contrat."
+    },
+    "exclusion": {
+      "sentence": "Cette exclusion limite la couverture."
+    },
+    "franchise": {
+      "sentence": "Cette franchise reste à la charge de l’assuré."
+    },
+    "sinistre": {
+      "sentence": "Ce sinistre doit être signalé à l’assureur."
+    },
+    "déclaration": {
+      "sentence": "Cette déclaration décrit les dommages."
+    },
+    "indemnité": {
+      "sentence": "Cette indemnité est calculée selon le contrat."
+    }
+  },
+  "D2": {
+    "salaire": {
+      "sentence": "Le salaire est un revenu du travail."
+    },
+    "revenu": {
+      "sentence": "Ce revenu entre dans le budget."
+    },
+    "dépense": {
+      "sentence": "Cette dépense réduit la somme disponible."
+    },
+    "loyer": {
+      "sentence": "Le loyer fait partie des dépenses prévues."
+    },
+    "facture": {
+      "sentence": "Cette facture indique une somme à payer."
+    },
+    "courses": {
+      "sentence": "Les courses font partie des dépenses courantes."
+    },
+    "épargne": {
+      "sentence": "Cette épargne peut servir en cas d’imprévu."
+    },
+    "budget": {
+      "sentence": "Le budget permet de prévoir les dépenses."
+    },
+    "solde": {
+      "sentence": "Ce solde est positif dans cet exemple."
+    },
+    "crédit": {
+      "sentence": "Ce crédit devra être remboursé."
+    }
+  },
+  "D3": {
+    "magasin": {
+      "sentence": "Le magasin propose plusieurs produits."
+    },
+    "vendeur": {
+      "sentence": "Ce vendeur explique les caractéristiques du produit."
+    },
+    "client": {
+      "sentence": "Le client compare les offres."
+    },
+    "prix": {
+      "sentence": "Le prix est indiqué en euros."
+    },
+    "étiquette": {
+      "sentence": "Cette étiquette informe sur le produit."
+    },
+    "achat": {
+      "sentence": "Cet achat doit répondre à un besoin."
+    },
+    "paiement": {
+      "sentence": "Ce paiement règle le montant demandé."
+    },
+    "ticket de caisse": {
+      "sentence": "Le ticket de caisse peut servir de preuve d’achat."
+    },
+    "garantie": {
+      "sentence": "Cette garantie peut protéger l’acheteur."
+    },
+    "réclamation": {
+      "sentence": "Cette réclamation explique le problème rencontré."
+    }
+  },
+  "C8": {
+    "urgence": {
+      "sentence": "Cette urgence nécessite une aide rapide."
+    },
+    "victime": {
+      "sentence": "La victime a besoin d’une aide adaptée."
+    },
+    "témoin": {
+      "sentence": "Le témoin explique ce qui s’est passé."
+    },
+    "téléphone": {
+      "sentence": "Le téléphone permet de transmettre l’alerte."
+    },
+    "adresse": {
+      "sentence": "Cette adresse aide les secours à trouver le lieu."
+    },
+    "alerte": {
+      "sentence": "Cette alerte permet d’organiser les secours."
+    },
+    "protéger": {
+      "sentence": "Il faut protéger sans se mettre en danger."
+    },
+    "secourir": {
+      "sentence": "Secourir demande des gestes adaptés."
+    },
+    "défibrillateur": {
+      "sentence": "Le défibrillateur donne des indications à suivre."
+    },
+    "secours": {
+      "sentence": "Les secours doivent pouvoir accéder au lieu."
+    }
   }
 };
