@@ -106,10 +106,6 @@
   function construire() {
     var ancien = etapes[pos] && etapes[pos].el;
     etapes = [];
-    var acc = document.getElementById('accueil');
-    if (acc && visible(acc)) {
-      etapes.push({ type: 'champ', sorte: 'accueil', el: acc.querySelector('.acc-carte') || acc, dit: texteDe(acc.querySelector('h2')) });
-    }
     var main = document.getElementById('contenu');
     var h = main.querySelector('header.cours');
     if (h) etapeTexte(h, 'Cours. ' + texteDe(h));
@@ -204,7 +200,7 @@
     el.classList.add('ecoute-ici');
     try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { el.scrollIntoView(); }
   }
-  function memoriser() { ecrireMem({ actif: actif, pos: pos }); }
+  function memoriser() { var m = lireMem(); m.actif = actif; m.pos = pos; ecrireMem(m); }
   function aller(i, sansLire) {
     if (i < 0) { dire('Tu es au début du cours.'); return; }
     if (i >= etapes.length) { dire('Tu es à la fin du cours.'); return; }
@@ -318,6 +314,9 @@
   document.addEventListener('keydown', function (ev) {
     if (!actif || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var k = ev.key, fait = true;
+    if (enConsigne && /^(Enter|ArrowRight|ArrowDown)$/.test(k)) {
+      enConsigne = false; pause(); aller(pos); ev.preventDefault(); ev.stopImmediatePropagation(); return;
+    }
     if (k === ' ' || k === 'Spacebar') {
       if (L.enCours) { pause(); enPause = true; }
       else { enPause = false; if (!reprendre()) { if (etapes[pos] && etapes[pos].type === 'texte') aller(pos + 1); else aller(pos); } }
@@ -354,14 +353,35 @@
       document.body.appendChild(bandeau);
     } else if (!actif && bandeau) { bandeau.remove(); bandeau = null; }
   }
-  var CONSIGNE = 'Écoute continue. Espace pour lire ou faire pause. Flèche droite ou flèche bas pour avancer ; flèche gauche ou flèche haut pour revenir. ' +
+  var CONSIGNE_COURTE = 'Écoute continue.';
+  var CONSIGNE = 'Écoute continue. Pour passer les règles, appuie sur Entrée. Espace pour lire ou faire pause. Flèche droite ou flèche bas pour avancer ; flèche gauche ou flèche haut pour revenir. ' +
     'Pour répondre, tu entends des propositions : passe de l’une à l’autre avec les flèches gauche et droite, et appuie sur Entrée pour valider. Flèche bas pour passer une question.';
+  /* l'écran d'accueil du cours (humeur, niveau) ne s'impose pas : on le passe, le niveau reste celui affiché */
+  function passerAccueil(fin, n) {
+    n = n || 0;
+    var acc = document.getElementById('accueil');
+    if (!acc || !visible(acc) || n > 4) { construire(); if (fin) fin(); return; }
+    var b = [].slice.call(acc.querySelectorAll('button')).filter(function (x) { return visible(x) && /^\s*(Passer|Commencer|Continuer)/.test(x.textContent); });
+    var go = b.filter(function (x) { return /Passer/.test(x.textContent); })[0] || b.filter(function (x) { return /Commencer/.test(x.textContent); })[0] || b[0];
+    if (!go) { construire(); if (fin) fin(); return; }
+    go.click();
+    setTimeout(function () { passerAccueil(fin, n + 1); }, 200);
+  }
+  var enConsigne = false;
+  function consigne(reprise) {
+    var m = lireMem();
+    var t = m.consigne ? CONSIGNE_COURTE : CONSIGNE;
+    m.consigne = true; m.actif = actif; m.pos = pos; ecrireMem(m);
+    return [t, reprise ? 'Tu reprends là où tu t’étais arrêté.' : ''];
+  }
   function demarrer() {
-    actif = true; majBoutons(); construire();
-    var m = lireMem(); if (typeof m.pos === 'number' && m.pos > 0 && m.pos < etapes.length) pos = m.pos; else pos = 0;
-    memoriser();
-    var reprise = pos > 0;
-    dire([CONSIGNE, reprise ? 'Tu reprends là où tu t’étais arrêté.' : ''], function () { if (actif) aller(pos); });
+    actif = true; majBoutons();
+    passerAccueil(function () {
+      var m = lireMem(); if (typeof m.pos === 'number' && m.pos > 0 && m.pos < etapes.length) pos = m.pos; else pos = 0;
+      memoriser();
+      enConsigne = true;
+      dire(consigne(pos > 0), function () { enConsigne = false; if (actif) aller(pos); });
+    });
   }
   function arreterMode() {
     pause(); actif = false; ch = null; majBoutons(); memoriser();
@@ -391,10 +411,15 @@
   }).observe(document.getElementById('contenu'), { childList: true, subtree: false });
   /* si l'écoute était active à la dernière visite : prête, elle démarre à la première touche Espace */
   if (lireMem().actif) {
-    actif = true; majBoutons(); construire();
-    var m0 = lireMem(); pos = (typeof m0.pos === 'number' && m0.pos < etapes.length) ? m0.pos : 0;
-    marquer(etapes[pos] && etapes[pos].el);
-    L.segs = decouper(oral(CONSIGNE + ' Tu reprends là où tu t’étais arrêté.')); L.i = 0;
-    L.fin = function () { if (actif) aller(pos); };
+    actif = true; majBoutons();
+    setTimeout(function () {
+      passerAccueil(function () {
+        var m0 = lireMem(); pos = (typeof m0.pos === 'number' && m0.pos < etapes.length) ? m0.pos : 0;
+        marquer(etapes[pos] && etapes[pos].el);
+        L.segs = []; consigne(pos > 0).forEach(function (t) { decouper(oral(t)).forEach(function (x) { L.segs.push(x); }); }); L.i = 0;
+        enConsigne = true;
+        L.fin = function () { enConsigne = false; if (actif) aller(pos); };
+      });
+    }, 300);
   }
 })();
