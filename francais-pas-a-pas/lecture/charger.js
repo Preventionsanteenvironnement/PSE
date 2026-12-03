@@ -19,7 +19,7 @@
   const q = new URLSearchParams(location.search), m = q.get('m'), p = q.get('parcours');
   let data;
   if (m && MODULES[m]) {
-    window.LECTURE_SOURCE = { type: 'module', id: m, surtitre: 'Les mots de la PSE · Module ' + MODULES[m][0], titre: MODULES[m][1], soustitre: 'Une image, un mot. Un groupe après l’autre.', retour: '../pse/', retourTexte: '← Les modules' };
+    window.LECTURE_SOURCE = { type: 'module', id: m, cle: MODULES[m][0], surtitre: 'Les mots de la PSE · Module ' + MODULES[m][0], titre: MODULES[m][1], soustitre: 'Une image, un mot. Un groupe après l’autre.', retour: '../pse/', retourTexte: '← Les modules' };
     data = '../pse/' + m + '-data.js?v=20261201';
     document.title = MODULES[m][1] + ' · Les mots de la PSE';
   } else if (p && PHRASES[p]) {
@@ -28,5 +28,7 @@
     document.title = PHRASES[p][0] + ' · MAPSE';
   } else { location.replace('./'); return; }
   const ajouter = (src, suite) => { const s = document.createElement('script'); s.src = src; s.onload = suite; document.body.append(s); };
-  ajouter(data, () => ajouter('difficulte.js?v=1', () => ajouter('lecture.js?v=3')));
+  const suite = () => ajouter(data, () => ajouter('difficulte.js?v=1', () => ajouter('lecture.js?v=4')));
+  /* Modules PSE : les phrases du Défi (pse/defi-data.js) sont chargées d'abord. */
+  if (window.LECTURE_SOURCE.type === 'module') ajouter('../pse/defi-data.js?v=20261201', suite); else suite();
 })();

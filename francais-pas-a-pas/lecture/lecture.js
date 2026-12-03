@@ -67,7 +67,20 @@
     const der = e.series[e.series.length - 1];
     if (e.series.length > 1 && der.length <= 2) { e.series.pop(); e.series[e.series.length - 1].push(...der); }
   });
-  const exercices = it => it.type === 'mot' ? ['choisir', 'completer', 'ecrire'] : ['choisir', 'ecrire'];
+  /* [DÉFI 03/12/2026] Modules PSE : après la série guidée de chaque groupe, une série « Défi »
+     (écrire le mot sans le voir, compléter une phrase, écrire la phrase) — phrases de pse/defi-data.js. */
+  const DEFI = (SRC.type === 'module' && window.PSE_DEFI_DATA && window.PSE_DEFI_DATA[SRC.cle]) || null;
+  if (DEFI) ETAPES.forEach(e => {
+    const d = e.items.map(it => {
+      const x = DEFI[it.mot]; if (!x || !x.sentence) return null;
+      const pos = x.sentence.toLocaleLowerCase('fr').indexOf(it.mot.toLocaleLowerCase('fr'));
+      return Object.assign({}, it, { cle: 'defi:' + it.cle, defi: true, phraseDefi: x.sentence, pos,
+        ex: pos >= 0 ? ['ecrire', 'phraseTrou', 'phrase'] : ['ecrire', 'phrase'] });
+    }).filter(Boolean);
+    for (let i = 0; i < d.length; i += 5) e.series.push(d.slice(i, i + 5));
+  });
+  const nomSerie = (e, i) => e.series[i][0].defi ? 'Défi ⚡' + (e.series.filter(s => s[0].defi).length > 1 ? ' ' + (e.series.slice(0, i + 1).filter(s => s[0].defi).length) : '') : 'Série ' + (e.series.slice(0, i + 1).filter(s => !s[0].defi).length);
+  const exercices = it => it.defi ? it.ex : it.type === 'mot' ? ['choisir', 'completer', 'ecrire'] : ['choisir', 'ecrire'];
   const maxSerie = s => s.reduce((n, it) => n + exercices(it).length, 0);
 
   /* ---------- Progrès (sur l'appareil) ---------- */
@@ -126,7 +139,7 @@
       <header class="banniere"><div>${SRC.surtitre ? `<p style="margin:0 0 4px;opacity:.85;font-weight:700">${esc(SRC.surtitre)}</p>` : ''}<h1>${SRC.titre ? esc(SRC.titre) : 'Lire et écrire<br>pas à pas'}</h1><p>${esc(SRC.soustitre || 'Une étape après l’autre. À ton rythme.')}</p></div>
         <div class="bilan" aria-label="Mes étoiles et mes médailles"><b>★ ${tout}</b>étoiles<br><b>🏅 ${medailles()}</b>médailles</div></header>
       <button type="button" class="continuer" id="continuer">${vign(s[0])}
-        <span><span class="t">${tout ? 'Continuer' : 'Commencer'}</span><span class="n" style="display:block">${esc(p.e.nom)} · série ${p.i + 1}</span></span>
+        <span><span class="t">${tout ? 'Continuer' : 'Commencer'}</span><span class="n" style="display:block">${esc(p.e.nom)} · ${esc(nomSerie(p.e, p.i))}</span></span>
         <span class="go">C’est parti ➜</span></button>
       <h2 class="titre">${SRC.type === 'module' ? 'Les groupes de mots' : 'Mon chemin'}</h2>
       <div class="chemin">${ETAPES.map((e, k) => {
@@ -152,7 +165,7 @@
       <div class="series">${e.series.map((s, i) => {
         const n = etoilesSerie(s), m = maxSerie(s);
         return `<button type="button" class="serie-c ${p.e === e && p.i === i ? 'encours' : ''}" data-i="${i}">
-          <span class="nom">${n === m ? '🏅 ' : ''}Série ${i + 1}</span>
+          <span class="nom">${n === m ? '🏅 ' : ''}${esc(nomSerie(e, i))}</span>
           <span class="vigs">${s.slice(0, 5).map(it => vign(it)).join('')}</span>
           <span class="et">${'★'.repeat(n)}<span class="vide">${'★'.repeat(m - n)}</span></span></button>`;
       }).join('')}</div></main>`;
@@ -166,7 +179,7 @@
     J = { e, i, s: e.series[i], k: 0, etape: 0, gagneMot: 0, nouv: -1 };
     rendre();
   }
-  function etapesDe(it) { return ['ecouter', ...exercices(it)]; }
+  function etapesDe(it) { return it.defi ? exercices(it) : ['ecouter', ...exercices(it)]; }
   function etoilesHTML() {
     const s = J.s, m = maxSerie(s), n = etoilesSerie(s);
     let h = ''; for (let x = 0; x < m; x++) h += `<b class="${x < n ? 'on' : ''}${x === J.nouv ? ' neuf' : ''}" data-x="${x}">★</b>`;
@@ -236,7 +249,7 @@
       } else if (i > 0 && D[i][j] === D[i - 1][j] + 1) { h1.unshift(`<span class="ko">${esc(a[i - 1])}</span>`); i--; }
       else { h2.unshift(`<span class="ok2">${esc(b[j - 1])}</span>`); j--; }
     }
-    return `<div class="corr"><span class="l">Ce que tu as écrit</span><div class="w">${h1.join('') || '—'}</div><span class="l">${J.s[J.k].phrase ? 'La phrase juste' : J.s[J.k].type === 'mot' ? 'Le mot juste' : 'La réponse'}</span><div class="w">${h2.join('')}</div></div>`;
+    return `<div class="corr"><span class="l">Ce que tu as écrit</span><div class="w">${h1.join('') || '—'}</div><span class="l">${J.s[J.k].phrase || (/\s/.test(juste) && juste.length > 12) ? 'La phrase juste' : J.s[J.k].type === 'mot' ? 'Le mot juste' : 'La réponse'}</span><div class="w">${h2.join('')}</div></div>`;
   }
 
   const quoi = it => it.type === 'lettre' ? 'la lettre' : it.type === 'syllabe' ? 'la syllabe' : it.phrase ? 'la phrase' : 'le mot';
@@ -244,14 +257,16 @@
     ecouter: it => 'Écouter ' + quoi(it) + '.',
     choisir: it => 'Choisir ' + quoi(it) + '.',
     completer: it => 'Compléter ' + quoi(it) + '.',
-    ecrire: it => 'Écrire ' + quoi(it) + '.'
+    ecrire: it => 'Écrire ' + quoi(it) + '.',
+    phraseTrou: () => 'Compléter la phrase.',
+    phrase: () => 'Écrire la phrase.'
   };
 
   function rendre() {
     if (J.k >= J.s.length) return finSerie();
     const it = J.s[J.k], et = etapesDe(it);
     if (J.etape >= et.length) return finMot();
-    const ex = et[J.etape], consigne = CONSIGNES[ex](it), lu = consigne + ' ' + aDire(it);
+    const ex = et[J.etape], consigne = CONSIGNES[ex](it), lu = consigne + ' ' + (ex === 'phrase' || ex === 'phraseTrou' ? it.phraseDefi : aDire(it));
     let corps = '';
     if (ex === 'ecouter') corps = it.type === 'mot' ? `<div class="mot">${esc(it.mot)}</div>${it.def ? `<p class="def">${esc(it.def)}</p>` : ''}` : '';
     if (ex === 'choisir') {
@@ -264,6 +279,11 @@
       const L = [...it.mot], t = trouDe(it.mot);
       corps = `<div class="trous">${L.map((c, i) => i === t ? '<input id="champ" maxlength="1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Lettre manquante">' : c === ' ' ? '<span class="esp"></span>' : `<span>${esc(c)}</span>`).join('')}</div>${J.e.niv >= 3 ? accentsHTML() : ''}`;
     }
+    if (ex === 'phraseTrou') {
+      const a = it.phraseDefi.slice(0, it.pos), b = it.phraseDefi.slice(it.pos + it.mot.length);
+      corps = `<div class="phrase-trou">${esc(a)}<input id="champ" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mot manquant" style="width:${Math.max(4, it.mot.length + 1)}ch">${esc(b)}</div>${accentsHTML()}`;
+    }
+    if (ex === 'phrase') corps = `<div class="ecrire phrase-ecrire"><input id="champ" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Écrire la phrase"></div>${accentsHTML()}`;
     if (ex === 'ecrire') corps = `<div class="ecrire"><input id="champ" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Écrire ici"></div>${J.e.niv >= 3 ? accentsHTML() : ''}`;
     const montrerImage = !(it.type !== 'mot' && (ex === 'choisir' || ex === 'ecrire'));
     cadre(`<div class="consigne"><button type="button" class="hp" id="hp" aria-label="Écouter">🔊</button><p>${esc(consigne)}</p></div>
@@ -298,7 +318,7 @@
         else if (ex === 'completer') {
           const L = [...it.mot], t = trouDe(it.mot);
           $('#zone').innerHTML = `<div class="corr"><span class="l">Ce que tu as écrit</span><div class="w">${L.map((c, i) => i === t ? `<span class="ko">${esc(norm(ecrit) || '?')}</span>` : `<span>${esc(c)}</span>`).join('')}</div><span class="l">Le mot juste</span><div class="w">${L.map((c, i) => `<span class="${i === t ? 'ok2' : ''}">${esc(c)}</span>`).join('')}</div></div>`;
-        } else $('#zone').innerHTML = correction(ecrit, it.type === 'lettre' ? it.mot.toLowerCase() : it.mot);
+        } else $('#zone').innerHTML = correction(ecrit, ex === 'phrase' ? it.phraseDefi : it.type === 'lettre' ? it.mot.toLowerCase() : it.mot);
         r.className = 'retour'; r.textContent = 'Pas d’étoile cette fois. On continue.';
         const pt = $('#pt' + J.etape); if (pt) pt.className = 'vu';
         bts.innerHTML = '<button type="button" class="action" id="go3">Suivant ➜</button>'; $('#go3').onclick = suivant; $('#go3').focus();
@@ -321,7 +341,7 @@
     }
     go.onclick = () => {
       if (regle) return;
-      const attendu = ex === 'completer' ? [...it.mot][trouDe(it.mot)] : it.mot;
+      const attendu = ex === 'completer' ? [...it.mot][trouDe(it.mot)] : ex === 'phrase' ? it.phraseDefi : it.mot;
       if (pareil(champ.value, attendu)) { champ.classList.add('ok-champ'); champ.readOnly = true; juste(champ); }
       else faux(champ.value);
     };
