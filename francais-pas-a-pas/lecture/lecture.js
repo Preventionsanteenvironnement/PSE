@@ -6,6 +6,8 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const norm = s => String(s).normalize('NFC').replace(/[’ʼ]/g, "'").trim().replace(/\s+/g, ' ').toLocaleLowerCase('fr');
+  /* Pour vérifier : accents exigés ; majuscule et point final d'une phrase non exigés. */
+  const pareil = (a, b) => norm(a).replace(/\s*[.!?]+$/, '') === norm(b).replace(/\s*[.!?]+$/, '');
   const BRAVOS = ['Bravo !', 'Très bien !', 'Super !', 'Bien joué !', 'Excellent !', 'Continue comme ça !'];
   const ACCENTS = ['é', 'è', 'ê', 'à', 'â', 'î', 'ô', 'û', 'ç', 'ë', 'ï'];
 
@@ -16,31 +18,48 @@
   const SYLLABES = [];
   CONSONNES.forEach(c => ['a', 'i', 'o', 'u'].forEach(v => SYLLABES.push(c + v)));
 
-  const ETAPES = [
-    { id: 'voyelles', nom: 'Les voyelles', ex: 'A · E · I · O · U · Y' },
-    { id: 'syllabes', nom: 'Les syllabes', ex: 'ma · li · to · ru' },
-    { id: 'n1', nom: 'Les mots tout simples', niv: 1 },
-    { id: 'n2', nom: 'Les sons à deux lettres', niv: 2 },
-    { id: 'n3', nom: 'Les mots avec un accent', niv: 3 },
-    { id: 'n4', nom: 'Les mots plus longs', niv: 4 },
-    { id: 'n5', nom: 'Les grands mots', niv: 5 },
-    { id: 'n6', nom: 'Deux mots ensemble', niv: 6 },
-    { id: 'n7', nom: 'Les petites phrases', niv: 7 }
-  ];
-  ETAPES[0].items = VOYELLES.map(l => ({ cle: 'l:' + l, mot: l, type: 'lettre' }));
-  ETAPES[1].items = SYLLABES.map(s => ({ cle: 's:' + s, mot: s, type: 'syllabe' }));
-  const vus = new Set(), mots = [];
-  /* mots.js déclare « const WORDS » : la variable existe, mais pas window.WORDS. */
-  (typeof WORDS !== 'undefined' ? WORDS : []).forEach(w => {
-    if (!w.image || !w.image.sheet || vus.has(w.word)) return;
-    vus.add(w.word);
-    const d = window.LECTURE_DIFFICULTE(w.word);
-    mots.push({ cle: 'm:' + w.word, mot: w.word, type: 'mot', img: w.image, niv: d.niveau, score: d.score });
-  });
-  ETAPES.slice(2).forEach(e => {
-    e.items = mots.filter(m => m.niv === e.niv).sort((a, b) => a.score - b.score || a.mot.localeCompare(b.mot, 'fr'));
-    e.ex = e.items.slice(0, 3).map(m => m.mot).join(' · ');
-  });
+  /* Trois sources : le parcours de lecture (par défaut), un module PSE (?m=…), les verbes et phrases (?parcours=…). */
+  const SRC = window.LECTURE_SOURCE || { type: 'lecture' };
+  const LISTE = typeof WORDS !== 'undefined' ? WORDS : []; /* les fichiers de données déclarent « const WORDS » */
+  let ETAPES;
+  if (SRC.type === 'module') {
+    const groupes = [...new Set(LISTE.map(w => w.theme))];
+    ETAPES = groupes.map((g, k) => ({ id: 'g' + (k + 1), nom: g, niv: 3,
+      items: LISTE.filter(w => w.theme === g && w.image && (w.image.file || w.image.sheet))
+        .map(w => ({ cle: 'pse:' + SRC.id + ':' + w.word, mot: w.word, type: 'mot', img: w.image, base: '../pse/', def: w.definition || '' })) }));
+  } else if (SRC.type === 'phrases') {
+    const niveaux = SRC.id === 'verbes' ? [[1, '']] : [[2, 'Phrases courtes · '], [3, 'Phrases longues · ']];
+    ETAPES = [];
+    niveaux.forEach(([n, pref]) => [...new Set(LISTE.filter(w => w.level === n).map(w => w.theme))].forEach(t => ETAPES.push({
+      id: 'p' + n + '-' + ETAPES.length, nom: pref + t, niv: 3 + n,
+      items: LISTE.filter(w => w.level === n && w.theme === t && w.image).map(w => ({ cle: 'ph:' + (w.id || w.word), mot: w.word, type: 'mot', phrase: n > 1, img: w.image, base: '../images/' }))
+    })));
+  } else {
+    ETAPES = [
+      { id: 'voyelles', nom: 'Les voyelles', ex: 'A · E · I · O · U · Y' },
+      { id: 'syllabes', nom: 'Les syllabes', ex: 'ma · li · to · ru' },
+      { id: 'n1', nom: 'Les mots tout simples', niv: 1 },
+      { id: 'n2', nom: 'Les sons à deux lettres', niv: 2 },
+      { id: 'n3', nom: 'Les mots avec un accent', niv: 3 },
+      { id: 'n4', nom: 'Les mots plus longs', niv: 4 },
+      { id: 'n5', nom: 'Les grands mots', niv: 5 },
+      { id: 'n6', nom: 'Deux mots ensemble', niv: 6 },
+      { id: 'n7', nom: 'Les petites phrases', niv: 7 }
+    ];
+    ETAPES[0].items = VOYELLES.map(l => ({ cle: 'l:' + l, mot: l, type: 'lettre' }));
+    ETAPES[1].items = SYLLABES.map(s => ({ cle: 's:' + s, mot: s, type: 'syllabe' }));
+    const vus = new Set(), mots = [];
+    LISTE.forEach(w => {
+      if (!w.image || !w.image.sheet || vus.has(w.word)) return;
+      vus.add(w.word);
+      const d = window.LECTURE_DIFFICULTE(w.word);
+      mots.push({ cle: 'm:' + w.word, mot: w.word, type: 'mot', img: w.image, base: '../images/', niv: d.niveau, score: d.score });
+    });
+    ETAPES.slice(2).forEach(e => { e.items = mots.filter(m => m.niv === e.niv).sort((a, b) => a.score - b.score || a.mot.localeCompare(b.mot, 'fr')); });
+  }
+  ETAPES = ETAPES.filter(e => e.items && e.items.length);
+  ETAPES.forEach(e => { if (!e.ex) e.ex = e.items.slice(0, 3).map(m => m.mot).join(' · '); });
+  const TOUS = ETAPES.flatMap(e => e.items);
   /* Séries de 5 (un reste de 1 ou 2 éléments rejoint la série précédente). */
   ETAPES.forEach(e => {
     e.series = [];
@@ -82,16 +101,19 @@
   const aDire = it => it.type === 'lettre' ? DIRE_LETTRE[it.mot] : it.mot;
 
   /* ---------- Visuels ---------- */
+  function styleImage(it) {
+    if (it.img.file) return `background-image:url('${esc(it.base + it.img.file)}')`;
+    const c = it.img.cell;
+    return `background-image:url('${esc(it.base + it.img.sheet)}');background-position:${(c % 4) * 100 / 3}% ${Math.floor(c / 4) * 100 / 3}%`;
+  }
   function vign(it, cls) {
     if (it.type !== 'mot') return `<span class="vign sym ${cls || ''}" aria-hidden="true">${esc(it.type === 'lettre' ? it.mot : it.mot.toUpperCase())}</span>`;
-    const c = it.img.cell;
-    return `<span class="vign ${cls || ''}" aria-hidden="true" style="background-image:url('../images/${esc(it.img.sheet)}');background-position:${(c % 4) * 100 / 3}% ${Math.floor(c / 4) * 100 / 3}%"></span>`;
+    return `<span class="vign ${it.img.file ? 'fichier' : ''} ${cls || ''}" aria-hidden="true" style="${styleImage(it)}"></span>`;
   }
   function grandeImage(it) {
     if (it.type === 'lettre') return `<span class="lettre" aria-label="Lettre ${esc(it.mot)}">${esc(it.mot)} <small style="font-size:.55em">${esc(it.mot.toLowerCase())}</small></span>`;
     if (it.type === 'syllabe') return `<span class="lettre" aria-label="Syllabe ${esc(it.mot)}">${esc(it.mot)}</span>`;
-    const c = it.img.cell;
-    return `<div class="planche" role="img" aria-label="Image" style="background-image:url('../images/${esc(it.img.sheet)}');background-position:${(c % 4) * 100 / 3}% ${Math.floor(c / 4) * 100 / 3}%"></div>`;
+    return `<div class="planche ${it.img.file ? 'fichier' : ''}" role="img" aria-label="Image" style="${styleImage(it)}"></div>`;
   }
 
   /* ---------- Accueil : mon chemin ---------- */
@@ -100,13 +122,13 @@
     document.body.classList.remove('jeu');
     const p = prochaine(), s = p.e.series[p.i], tout = totalEtoiles();
     app.innerHTML = `<main class="accueil">
-      <a class="retour-site" href="../../lire_ecrire.html">← Choisir un parcours</a>
-      <header class="banniere"><div><h1>Lire et écrire<br>pas à pas</h1><p>Une étape après l’autre. À ton rythme.</p></div>
+      <a class="retour-site" href="${esc(SRC.retour || '../../lire_ecrire.html')}">${esc(SRC.retourTexte || '← Choisir un parcours')}</a>
+      <header class="banniere"><div>${SRC.surtitre ? `<p style="margin:0 0 4px;opacity:.85;font-weight:700">${esc(SRC.surtitre)}</p>` : ''}<h1>${SRC.titre ? esc(SRC.titre) : 'Lire et écrire<br>pas à pas'}</h1><p>${esc(SRC.soustitre || 'Une étape après l’autre. À ton rythme.')}</p></div>
         <div class="bilan" aria-label="Mes étoiles et mes médailles"><b>★ ${tout}</b>étoiles<br><b>🏅 ${medailles()}</b>médailles</div></header>
       <button type="button" class="continuer" id="continuer">${vign(s[0])}
         <span><span class="t">${tout ? 'Continuer' : 'Commencer'}</span><span class="n" style="display:block">${esc(p.e.nom)} · série ${p.i + 1}</span></span>
         <span class="go">C’est parti ➜</span></button>
-      <h2 class="titre">Mon chemin</h2>
+      <h2 class="titre">${SRC.type === 'module' ? 'Les groupes de mots' : 'Mon chemin'}</h2>
       <div class="chemin">${ETAPES.map((e, k) => {
         const n = etoilesEtape(e), m = maxEtape(e), fini = n === m, enc = e === p.e && !fini;
         return `<button type="button" class="etape ${fini ? 'fini' : ''} ${enc ? 'encours' : ''}" data-etape="${e.id}">
@@ -182,7 +204,8 @@
 
   /* Choix proposés : des mots proches (même première lettre ou même longueur) de la même étape. */
   function intrus(it, nb) {
-    const pool = J.e.items.filter(x => x.mot !== it.mot);
+    let pool = J.e.items.filter(x => x.mot !== it.mot);
+    if (pool.length < 4) pool = TOUS.filter(x => x.mot !== it.mot);
     const h = [...it.mot].reduce((a, c) => a + c.charCodeAt(0), 0);
     const tri = pool.map((x, i) => ({ x, d: (x.mot[0].toLowerCase() === it.mot[0].toLowerCase() ? 0 : 2) + Math.abs(x.mot.length - it.mot.length) + ((i * 7 + h) % 5) / 10 }))
       .sort((a, b) => a.d - b.d).slice(0, 6);
@@ -213,14 +236,15 @@
       } else if (i > 0 && D[i][j] === D[i - 1][j] + 1) { h1.unshift(`<span class="ko">${esc(a[i - 1])}</span>`); i--; }
       else { h2.unshift(`<span class="ok2">${esc(b[j - 1])}</span>`); j--; }
     }
-    return `<div class="corr"><span class="l">Ce que tu as écrit</span><div class="w">${h1.join('') || '—'}</div><span class="l">${J.s[J.k].type === 'mot' ? 'Le mot juste' : 'La réponse'}</span><div class="w">${h2.join('')}</div></div>`;
+    return `<div class="corr"><span class="l">Ce que tu as écrit</span><div class="w">${h1.join('') || '—'}</div><span class="l">${J.s[J.k].phrase ? 'La phrase juste' : J.s[J.k].type === 'mot' ? 'Le mot juste' : 'La réponse'}</span><div class="w">${h2.join('')}</div></div>`;
   }
 
+  const quoi = it => it.type === 'lettre' ? 'la lettre' : it.type === 'syllabe' ? 'la syllabe' : it.phrase ? 'la phrase' : 'le mot';
   const CONSIGNES = {
-    ecouter: it => it.type === 'lettre' ? 'Écouter la lettre.' : it.type === 'syllabe' ? 'Écouter la syllabe.' : 'Écouter le mot.',
-    choisir: it => it.type === 'lettre' ? 'Choisir la lettre.' : it.type === 'syllabe' ? 'Choisir la syllabe.' : 'Choisir le mot.',
-    completer: () => 'Compléter le mot.',
-    ecrire: it => it.type === 'lettre' ? 'Écrire la lettre.' : it.type === 'syllabe' ? 'Écrire la syllabe.' : 'Écrire le mot.'
+    ecouter: it => 'Écouter ' + quoi(it) + '.',
+    choisir: it => 'Choisir ' + quoi(it) + '.',
+    completer: it => 'Compléter ' + quoi(it) + '.',
+    ecrire: it => 'Écrire ' + quoi(it) + '.'
   };
 
   function rendre() {
@@ -229,12 +253,12 @@
     if (J.etape >= et.length) return finMot();
     const ex = et[J.etape], consigne = CONSIGNES[ex](it), lu = consigne + ' ' + aDire(it);
     let corps = '';
-    if (ex === 'ecouter') corps = it.type === 'mot' ? `<div class="mot">${esc(it.mot)}</div>` : '';
+    if (ex === 'ecouter') corps = it.type === 'mot' ? `<div class="mot">${esc(it.mot)}</div>${it.def ? `<p class="def">${esc(it.def)}</p>` : ''}` : '';
     if (ex === 'choisir') {
       const nb = J.e.niv >= 4 || it.type !== 'mot' ? 2 : 1;
       const l = [it.mot, ...intrus(it, nb)];
       for (let x = l.length - 1; x > 0; x--) { const y = Math.floor(Math.random() * (x + 1)); [l[x], l[y]] = [l[y], l[x]]; }
-      corps = `<div class="choix ${l.length === 3 ? 'trois' : ''} ${it.mot.length > 12 ? 'long' : ''}">${l.map(m => `<button type="button" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>`;
+      corps = `<div class="choix ${l.length === 3 ? 'trois' : ''} ${Math.max(...l.map(x => x.length)) > 10 ? 'long' : ''}">${l.map(m => `<button type="button" data-m="${esc(m)}">${esc(m)}</button>`).join('')}</div>`;
     }
     if (ex === 'completer') {
       const L = [...it.mot], t = trouDe(it.mot);
@@ -298,7 +322,7 @@
     go.onclick = () => {
       if (regle) return;
       const attendu = ex === 'completer' ? [...it.mot][trouDe(it.mot)] : it.mot;
-      if (norm(champ.value) === norm(attendu)) { champ.classList.add('ok-champ'); champ.readOnly = true; juste(champ); }
+      if (pareil(champ.value, attendu)) { champ.classList.add('ok-champ'); champ.readOnly = true; juste(champ); }
       else faux(champ.value);
     };
   }
@@ -307,7 +331,7 @@
   function finMot() {
     const it = J.s[J.k], m = exercices(it).length, n = exercices(it).filter(x => aEtoile(it, x)).length;
     cadre(`<div class="bravo"><div><div class="g">${'★ '.repeat(n)}<span class="vide">${'★ '.repeat(m - n)}</span></div>
-      <h2>${n === m ? 'Bravo !' : 'Bien travaillé !'}</h2><p>${it.type === 'mot' ? 'Le mot' : it.type === 'lettre' ? 'La lettre' : 'La syllabe'} : <b>${esc(it.mot)}</b></p></div></div>
+      <h2>${n === m ? 'Bravo !' : 'Bien travaillé !'}</h2><p>${quoi(it).replace(/^./, c => c.toUpperCase())} : <b>${esc(it.mot)}</b></p></div></div>
       <div class="boutons"><button type="button" class="action" id="go">${J.k + 1 < J.s.length ? 'Suivant ➜' : 'Voir ma série ➜'}</button></div>`);
     $('#go').onclick = () => { J.k++; J.etape = 0; J.gagneMot = 0; rendre(); };
     $('#go').focus();
