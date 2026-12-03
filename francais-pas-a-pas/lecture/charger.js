@@ -30,5 +30,18 @@
   const ajouter = (src, suite) => { const s = document.createElement('script'); s.src = src; s.onload = suite; document.body.append(s); };
   const suite = () => ajouter(data, () => ajouter('difficulte.js?v=1', () => ajouter('lecture.js?v=4')));
   /* Modules PSE : les phrases du Défi (pse/defi-data.js) sont chargées d'abord. */
-  if (window.LECTURE_SOURCE.type === 'module') ajouter('../pse/defi-data.js?v=20261201', suite); else suite();
+  if (window.LECTURE_SOURCE.type === 'module') {
+    ajouter('../pse/defi-data.js?v=20261201', suite);
+    /* Sources et crédits des images (repris des anciennes pages) : une ligne du menu ☰, ouverte seulement si l'élève la touche. */
+    ajouter('sources-pse.js?v=1', () => {
+      const html = (window.PSE_SOURCES || {})[m], b = document.querySelector('[data-menu="sources"]'), boite = document.getElementById('sourcesBoite');
+      if (!html || !b || !boite) return;
+      document.getElementById('sourcesTexte').innerHTML = html;
+      b.hidden = false;
+      b.addEventListener('click', () => { document.getElementById('menu').hidden = true; boite.hidden = false; });
+      document.getElementById('sourcesFermer').onclick = () => { boite.hidden = true; };
+      boite.addEventListener('click', ev => { if (ev.target === boite) boite.hidden = true; });
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape') boite.hidden = true; });
+    });
+  } else suite();
 })();
