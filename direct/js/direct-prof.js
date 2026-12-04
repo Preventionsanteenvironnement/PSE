@@ -485,24 +485,99 @@
   }
 
   /* ================= Panneau de droite ================= */
+  const BANQUE = 'mapse-direct-banque-commentaires';
+  const DEFAUT_COMMENTAIRES = ['Bon travail 👍', 'Bravo !', 'Continue comme ça', 'Relis la consigne', 'Relis le document', 'Développe ta réponse', 'Il manque un mot', "Vérifie l'orthographe", 'Fais une phrase complète', 'Lève la main si tu bloques'];
+  let banque = DEFAUT_COMMENTAIRES.slice();
+  try {
+    const b = JSON.parse(localStorage.getItem(BANQUE));
+    if (Array.isArray(b)) banque = Array.from(new Set(b.filter(t => typeof t === 'string').map(t => t.trim().slice(0, 80)).filter(Boolean)));
+  } catch (e) {}
+  const etatsReponses = {}, menusCommentaires = {};
+  function sauverBanque() {
+    try { localStorage.setItem(BANQUE, JSON.stringify(banque)); }
+    catch (e) { alert('La banque reste disponible ici, mais cet appareil ne peut pas la garder après rechargement.'); }
+  }
+  function boutonsCommentaires(code, activiteId, gerer) {
+    const zone = el('div', { classe: 'banque-commentaires' });
+    banque.forEach(texte => {
+      const envoyer = el('button', { type: 'button', classe: 'petit', texte,
+        onclick: () => envoyerCommentaire(code, texte, activiteId, envoyer) });
+      zone.appendChild(el('span', { classe: 'commentaire-choix' }, [envoyer, gerer ? el('button', {
+        type: 'button', classe: 'petit retirer-commentaire', texte: '×', 'aria-label': 'Retirer « ' + texte + ' » de la banque',
+        onclick: () => {
+          if (!confirm('Retirer « ' + texte + ' » de la banque ?')) return;
+          banque = banque.filter(t => t !== texte); sauverBanque(); dessiner();
+        }
+      }) : null]));
+    });
+    return zone;
+  }
+  async function envoyerCommentaire(code, texte, activiteId, bouton) {
+    if (bouton.disabled || !texte.trim()) return;
+    bouton.disabled = true;
+    try {
+      const resultat = await store.ajouterMessage(seance.id, code, texte.trim().slice(0, 80), 'aide', activiteId);
+      if (!resultat) throw new Error('Envoi impossible');
+      if (activiteId && choisi === code) {
+        menusCommentaires[code] = null;
+        $('panneau').querySelectorAll('.menu-commentaire[open]').forEach(x => { x.open = false; });
+      }
+      // Fermer le menu et actualiser la bulle, y compris si le champ libre avait le focus.
+      if (activiteId && choisi === code && $('panneau').contains(document.activeElement)) document.activeElement.blur();
+      dessiner();
+    } catch (e) { alert('Le commentaire n’a pas pu être envoyé. Réessaie.'); }
+    finally { bouton.disabled = false; }
+  }
   const choixActivite = {}; // activité choisie dans « Agir pour lui seul », gardée quand le panneau se redessine
   function dessinerPanneau(codes) {
     const p = $('panneau');
     // ne pas reconstruire le panneau pendant qu'on y écrit un message ou qu'on choisit une activité
-    if (p.contains(document.activeElement) && /^(TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    if (p.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
+    // Lire l'état du DOM avant de le remplacer (les événements toggle sont différés).
+    const ancienCode = p.dataset.code, ancienneListe = p.querySelector('.detail-eleve');
+    if (ancienCode && ancienneListe) {
+      const ouvert = p.querySelector('.reponses-eleve').open;
+      etatsReponses[ancienCode] = { ouvert, scroll: ouvert ? ancienneListe.scrollTop : (etatsReponses[ancienCode] || {}).scroll || 0 };
+      const menu = p.querySelector('.menu-commentaire[open]');
+      menusCommentaires[ancienCode] = menu ? menu.dataset.activite : null;
+    }
+    const focusCle = p.contains(document.activeElement) ? document.activeElement.dataset.focus : null;
+    const scrollPanneau = p.scrollTop, scrollPage = window.scrollY;
     p.innerHTML = '';
+    p.dataset.code = choisi || '';
     if (!choisi) return dessinerAider(p, codes);
     const code = choisi, e = eleves[code] || {}, c = consignes[code] || {};
     p.appendChild(el('div', { classe: 'tete-eleve' }, [identite(code, e), el('button', { type: 'button', classe: 'petit', onclick: () => { choisi = null; dessiner(); } }, ['✕'])]));
     p.appendChild(el('p', { classe: 'aide-clavier', texte: (connecte(e) ? '🟢 connecté' : '⚪ pas connecté') + (e.arriveLe ? ' · arrivé à ' + new Date(e.arriveLe).toLocaleTimeString('fr-FR') : '') }));
+    const etat = etatsReponses[code] || { ouvert: false, scroll: 0 };
+    const blocReponses = el('details', { classe: 'reponses-eleve' });
+    blocReponses.open = etat.ouvert;
+    blocReponses.appendChild(el('summary', { 'data-focus': 'reponses', texte: 'Ses réponses (' + seance.activites.filter(a => e.reponses && e.reponses[a.id]).length + ' / ' + seance.activites.length + ')' }));
     const det = el('div', { classe: 'detail-eleve' });
     seance.activites.forEach((a, k) => {
       const rep = e.reponses && e.reponses[a.id], st = statutPour(e, a);
-      det.appendChild(el('div', { classe: 'ligne-act' }, [el('span', { texte: rep ? ICONES[st.statut] || '·' : '·' }),
-        el('span', { texte: (k + 1) + '. ' + (a.titre || D.types[a.type].nom) + (rep ? ' — ' + String(D.resumer(a, rep)).slice(0, 160) : '') + ((e.tentatives || {})[a.id] > 1 ? ' (' + e.tentatives[a.id] + ' essais)' : '') + ((e.temps || {})[a.id] >= 30 ? ' · ⏱ ' + D.rapport.duree(e.temps[a.id]) : '') }),
-        aLire(a, rep) ? el('span', {}, [el('button', { type: 'button', classe: 'petit vert', title: 'Valider', onclick: () => valider(code, a.id, 'ok') }, ['✔']), el('button', { type: 'button', classe: 'petit orange', title: 'À compléter', onclick: () => valider(code, a.id, 'refaire') }, ['↺'])]) : el('span')]));
+      const commentaires = D.commentairesPour(c, a.id);
+      const menu = el('details', { classe: 'menu-commentaire', 'data-activite': a.id });
+      menu.open = menusCommentaires[code] === a.id;
+      menu.appendChild(el('summary', { classe: 'bulle-commentaire' + (commentaires.length ? ' envoyee' : ''),
+        'data-focus': 'bulle-' + k, 'aria-label': 'Commenter la question ' + (k + 1) + ' (' + commentaires.length + ' commentaire(s))', texte: '💬' + (commentaires.length ? ' ' + commentaires.length : '') }));
+      const libre = el('input', { type: 'text', maxlength: '80', classe: 'act-texte', 'aria-label': 'Commentaire libre pour la question ' + (k + 1), placeholder: 'Un commentaire (80 caractères)' });
+      const envoyer = el('button', { type: 'submit', classe: 'petit', texte: 'Envoyer' });
+      menu.appendChild(el('div', { classe: 'choix-commentaire' }, [boutonsCommentaires(code, a.id, false),
+        el('form', { classe: 'ligne-ajout', onsubmit: ev => { ev.preventDefault(); envoyerCommentaire(code, libre.value, a.id, envoyer); } }, [libre, envoyer])]));
+      const contenu = el('div', { classe: 'contenu-reponse' }, [
+        el('strong', { classe: 'titre-reponse', texte: (k + 1) + '. ' + (a.titre || (D.types[a.type] || {}).nom || a.type) }),
+        el('div', { classe: 'texte-reponse', texte: rep ? D.resumer(a, rep) : 'Pas encore de réponse' }),
+        el('div', { classe: 'aide-clavier', texte: ((e.tentatives || {})[a.id] > 1 ? e.tentatives[a.id] + ' essais' : '') + ((e.temps || {})[a.id] >= 30 ? ' · ⏱ ' + D.rapport.duree(e.temps[a.id]) : '') }),
+        ...commentaires.map(m => el('div', { classe: 'note-prof', texte: '💬 ' + m.texte }))
+      ]);
+      det.appendChild(el('div', { classe: 'ligne-act' }, [el('span', { texte: rep ? ICONES[st.statut] || '·' : '·' }), contenu,
+        el('div', { classe: 'actions-reponse' }, [menu,
+          aLire(a, rep) ? el('span', {}, [el('button', { type: 'button', classe: 'petit vert', 'data-focus': 'valider-' + k, title: 'Valider', onclick: () => valider(code, a.id, 'ok') }, ['✔']), el('button', { type: 'button', classe: 'petit orange', 'data-focus': 'refaire-' + k, title: 'À compléter', onclick: () => valider(code, a.id, 'refaire') }, ['↺'])]) : null])]));
     });
-    p.appendChild(det);
+    blocReponses.appendChild(det);
+    p.appendChild(blocReponses);
+    det.scrollTop = etat.scroll;
     // [04/12/2026] Son rapport de compréhension
     const rr = rapportDe(code);
     p.appendChild(el('h3', { texte: '📋 Son rapport', style: 'margin-top:14px' }));
@@ -550,9 +625,15 @@
     p.appendChild(ta);
     p.appendChild(el('div', { classe: 'commandes', style: 'margin-top:6px' }, [
       el('button', { type: 'button', onclick: () => { if (ta.value.trim()) { store.ajouterMessage(seance.id, code, ta.value.trim(), 'aide'); ta.value = ''; ta.blur(); } } }, ['Envoyer l’aide']),
-      el('button', { type: 'button', onclick: () => store.ajouterMessage(seance.id, code, 'Bravo, continue comme ça !', 'bravo') }, ['👏 Bravo']),
       e.main ? el('button', { type: 'button', onclick: () => jArrive(code) }, ['✋ J’arrive']) : null
     ]));
+    p.appendChild(boutonsCommentaires(code, null, true));
+    const ajout = el('input', { type: 'text', maxlength: '80', classe: 'act-texte', placeholder: 'Nouveau commentaire (80 caractères)', 'aria-label': 'Ajouter un commentaire à la banque' });
+    p.appendChild(el('form', { classe: 'ligne-ajout', onsubmit: ev => {
+      ev.preventDefault(); const t = ajout.value.trim().slice(0, 80); if (!t) return;
+      if (!banque.includes(t)) banque.push(t);
+      sauverBanque(); ajout.value = ''; ajout.blur(); dessiner();
+    } }, [ajout, el('button', { type: 'submit', classe: 'petit', texte: 'Ajouter' })]));
     p.appendChild(el('h3', { texte: 'Son niveau', style: 'margin-top:14px' }));
     const nv = niveauDe(code);
     p.appendChild(el('div', { classe: 'commandes choix-niveau', role: 'radiogroup', 'aria-label': 'Niveau de l’élève' }, Object.keys(D.NIVEAUX).map(k =>
@@ -572,6 +653,12 @@
         if (confirm('Libérer la place de ' + code + ' ? Il pourra se reconnecter depuis un autre ordinateur. Ses réponses sont gardées : il les retrouve en se reconnectant.')) store.libererPlace(seance.id, code);
       } }, ['🔓 Libérer sa place'])
     ]));
+    if (focusCle) {
+      const cible = Array.from(p.querySelectorAll('[data-focus]')).find(x => x.dataset.focus === focusCle);
+      if (cible) cible.focus({ preventScroll: true });
+    }
+    p.scrollTop = scrollPanneau;
+    window.scrollTo(window.scrollX, scrollPage);
   }
 
   // « À aider maintenant » : qui a besoin de toi, par ordre d'urgence
@@ -667,7 +754,7 @@
     const k = ev.key;
     if (k === 'ArrowRight') { commandes.suiv(); ev.preventDefault(); }
     else if (k === 'ArrowLeft') { commandes.prec(); ev.preventDefault(); }
-    else if (k === ' ' && document.activeElement.tagName !== 'BUTTON') { commandes.fige(); ev.preventDefault(); }
+    else if (k === ' ' && !/^(BUTTON|SUMMARY)$/.test(document.activeElement.tagName)) { commandes.fige(); ev.preventDefault(); }
     else if (k === 'l' || k === 'L') commandes.mode();
     else if (k === 'a' || k === 'A') commandes.arret();
     else if (k === 'p' || k === 'P') commandes.projeter();

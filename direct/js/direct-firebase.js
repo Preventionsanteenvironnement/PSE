@@ -265,15 +265,21 @@
       ecrireChamps(f => refConsigne(f, id, code), p, 'Consigne pour ' + code);
       return cacheConsignes[id][code];
     },
-    async ajouterMessage(id, code, texte, genre) {
+    async ajouterMessage(id, code, texte, genre, activiteId) {
       code = normaliserCode(code);
-      let c = (cacheConsignes[id] || {})[code];
-      if (!c) {
+      try {
         const f = await pret;
-        try { const s = await f.getDoc(refConsigne(f, id, code)); c = s.exists() ? s.data() : {}; } catch (e) { c = {}; }
+        // Lire et écrire ensemble : deux commentaires rapides, même depuis deux appareils, se conservent.
+        return await f.runTransaction(f.db, async tx => {
+          const ref = refConsigne(f, id, code), snap = await tx.get(ref);
+          const patch = Object.assign(D.patchMessage(snap.exists() ? snap.data() : {}, texte, genre, activiteId), { majLe: Date.now() });
+          tx.set(ref, patch, { merge: true });
+          return patch;
+        });
+      } catch (e) {
+        signaler('Le message n’a pas pu être envoyé. Réessaie.', e);
+        return null; // Les anciens boutons n'attendent pas de promesse : aucune erreur non gérée.
       }
-      const messages = (c.messages || []).concat([{ id: nouvelId(), texte, genre: genre || 'aide', le: Date.now() }]);
-      return moteurFirebase.majConsigne(id, code, { messages: messages.slice(-20) });
     },
     /* [REPRISE 04/12/2026] Libérer la place ne perd rien : le travail de l'élève est d'abord mis de côté
        dans sa consigne (sauvegarde), puis il le retrouve sur le nouvel appareil. */

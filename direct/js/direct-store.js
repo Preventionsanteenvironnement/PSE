@@ -107,11 +107,10 @@
       return s;
     },
     majConsigne(id, code, patch) { return fusionner('seances/' + id + '/consignes/' + normaliserCode(code), patch); },
-    ajouterMessage(id, code, texte, genre) {
+    ajouterMessage(id, code, texte, genre, activiteId) {
       const chemin = 'seances/' + id + '/consignes/' + normaliserCode(code);
       const c = lire(chemin) || {};
-      const messages = (c.messages || []).concat([{ id: nouvelId(), texte, genre: genre || 'aide', le: Date.now() }]);
-      return fusionner(chemin, { messages: messages.slice(-20) });
+      return fusionner(chemin, patchMessage(c, texte, genre, activiteId));
     },
     ecouterEleves(id, rappel) {
       const base = 'seances/' + id + '/eleves/';
@@ -149,6 +148,21 @@
     }
   };
 
+  // Même format pour les deux moteurs. L'historique par question survit aux 20 cartes récentes.
+  function commentairesPour(c, id) {
+    const liste = c && c.commentaires && c.commentaires[id];
+    return Array.isArray(liste) ? liste.filter(m => m && typeof m.texte === 'string').slice(-10) : [];
+  }
+  function patchMessage(c, texte, genre, activiteId) {
+    const m = { id: nouvelId(), texte: String(texte), genre: genre || 'aide', le: Date.now() };
+    if (activiteId) m.activiteId = String(activiteId);
+    const patch = { messages: (Array.isArray(c.messages) ? c.messages : []).concat([m]).slice(-20) };
+    if (activiteId) patch.commentaires = Object.assign({}, c.commentaires || {}, {
+      [activiteId]: commentairesPour(c, activiteId).concat([{ id: m.id, texte: m.texte, le: m.le }]).slice(-10)
+    });
+    return patch;
+  }
+
   /* [REPRISE 04/12/2026] Ce qu'on garde du travail d'un élève quand sa place est libérée (changement d'appareil). */
   function sauvegardeDe(e) {
     if (!e) return null;
@@ -160,5 +174,7 @@
   global.MapseDirect.store = moteurLocal;
   global.MapseDirect.normaliserCode = normaliserCode;
   global.MapseDirect.sauvegardeDe = sauvegardeDe;
+  global.MapseDirect.patchMessage = patchMessage;
+  global.MapseDirect.commentairesPour = commentairesPour;
   global.MapseDirect.PRESENCE_MS = 15000; // un élève est « connecté » s'il a donné signe de vie depuis moins de 15 s
 })(window);

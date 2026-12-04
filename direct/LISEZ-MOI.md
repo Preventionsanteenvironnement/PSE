@@ -133,3 +133,12 @@ Relecture : `scratchpad/relecture-codex/reponse.md` (19 points). Corrigé :
 - Tri au clavier (cases focusables, Entrée/Espace) ; « Texte agrandi » appliqué à la racine.
 
 Non corrigé (dépend des règles Firebase, à décider par M. Mecheri) : un élève qui connaît la séance peut créer la case d'un autre code autorisé avant lui ; seule une évolution des règles l'empêcherait. Quota : environ 145 signes de vie par élève et par heure ; à surveiller dans la console Firebase (forfait gratuit : 20 000 écritures par jour).
+
+## 04/12/2026 — Fiche élève repliable et commentaires en un clic
+
+- « Ses réponses (N / total) » est fermé au départ ; ouverture, défilement et menu de commentaire sont gardés par élève pendant les redessins. Réponses intégrales sous les titres, essais, temps et validation conservés.
+- « Lui écrire » propose une banque modifiable sur cet appareil (`mapse-direct-banque-commentaires`, 80 caractères par texte). Un clic envoie à cet élève ; retrait avec confirmation. Chaque question a aussi une bulle, la même banque, un champ libre et ses commentaires déjà envoyés.
+- Les deux moteurs acceptent `ajouterMessage(id, code, texte, genre, activiteId)` (dernier argument facultatif). Cartes récentes : 20 ; notes durables : 10 dernières par question dans `consigne.commentaires`. En ligne, carte et note sont écrites ensemble par transaction, sans changement des règles.
+- L'élève voit la question dans la carte, « Y aller » si elle est accessible, et retrouve la note sous sa question après « J’ai compris ». En mode piloté, relire une question débloquée est possible ; le changement d'étape du professeur reprend la main. Lecture audio du message et bouton d'écoute sur chaque note.
+- Vérification : `node --check` (JS et script intégré de la page élève) et `node direct/tests/commentaires.cjs` réussis. Tests sans réseau : stockage, confidentialité entre codes, limites 20/10, banque, fonctions de navigation, cartes et panneau avec DOM minimal ; adaptateur Firebase avec transaction simulée.
+- **À vérifier dans un vrai navigateur avant publication** : rendu, clavier, défilement et parcours entre les deux onglets avec les élèves fictifs. L'environnement de cette intervention refuse le serveur HTTP local (`Operation not permitted`) et l'accès navigateur est indisponible : essai visuel et console non vérifiés. Aucune écriture Firebase, aucun commit ni push pendant cette intervention.

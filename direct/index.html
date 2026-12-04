@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaPSE Direct</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/direct.css?v=20261204m">
+<link rel="stylesheet" href="css/direct.css?v=20261204-commentaires">
 </head>
 <body>
 <header class="barre">
@@ -34,6 +34,7 @@
 <main class="page cache" id="vue-seance">
   <div class="progression" id="progression" aria-hidden="true"></div>
   <div class="carte activite" id="activite" aria-live="polite"></div>
+  <div id="commentaires-question" aria-live="polite"></div>
 </main>
 
 <div class="voile cache" id="voile-fige"><div><div class="prof-avatar-grand" id="fige-avatar" aria-hidden="true">🧑‍🏫</div><div class="grand-texte" id="fige-titre">Regarde ton professeur</div><p id="fige-texte">Ton professeur parle à la classe. Écoute-le.</p></div></div>
@@ -49,8 +50,8 @@
   <button type="button" class="nav cache" id="b-suiv">Suivant →</button>
 </nav>
 
-<script src="js/direct-store.js?v=20261204m"></script>
-<script src="js/direct-firebase.js?v=20261204m"></script>
+<script src="js/direct-store.js?v=20261204-commentaires"></script>
+<script src="js/direct-firebase.js?v=20261204-commentaires"></script>
 <script src="js/direct-activites.js?v=20261204m"></script>
 <script src="js/direct-eleve-plus.js?v=20261204m"></script>
 <script>
@@ -244,9 +245,26 @@
   }
   function agir(patch) { ecrireMoi(Object.assign({ derniereAction: Date.now() }, patch)); }
 
+  // Une question déjà débloquée peut être relue depuis un message en mode piloté.
+  // La prochaine étape du professeur reprend la main.
+  let retourCommentaire = null;
+  function peutAllerQuestion(i) {
+    if (i < 0 || !seance.ouverte || seance.fige || consigne.fige) return false;
+    if (consigne.libere) return true;
+    if (seance.mode === 'pilote') return i <= (seance.etape || 0);
+    return i <= (seance.arret != null ? seance.arret : seance.activites.length - 1);
+  }
+  function allerQuestion(id) {
+    const i = seance.activites.findIndex(a => a.id === id);
+    if (!peutAllerQuestion(i)) return;
+    retourCommentaire = seance.mode === 'pilote' && !consigne.libere ? { i, etape: seance.etape || 0 } : null;
+    agir({ position: i }); rafraichir();
+    $('activite').scrollIntoView({ block: 'start' });
+  }
   function indexCourant() {
     const n = seance.activites.length;
-    if (seance.mode === 'pilote' && !consigne.libere) return Math.min(seance.etape || 0, n - 1);
+    if (retourCommentaire && (retourCommentaire.etape !== (seance.etape || 0) || seance.mode !== 'pilote' || consigne.libere)) retourCommentaire = null;
+    if (seance.mode === 'pilote' && !consigne.libere) return Math.min(retourCommentaire ? retourCommentaire.i : seance.etape || 0, n - 1);
     let p = moi.position || 0;
     const limite = consigne.libere ? n - 1 : (seance.arret != null ? seance.arret : n - 1);
     return Math.max(0, Math.min(p, limite, n - 1));
@@ -263,7 +281,7 @@
     if (seance.fige || consigne.fige) majVoileProf(!seance.fige);
     D.elevePlus.maj();
     // Le professeur emmène cet élève à une activité précise
-    if (peutEcrire && consigne.allerA && consigne.allerA.le > (moi.allerALe || 0)) ecrireMoi({ position: consigne.allerA.i, allerALe: consigne.allerA.le });
+    if (peutEcrire && consigne.allerA && consigne.allerA.le > (moi.allerALe || 0)) { retourCommentaire = null; ecrireMoi({ position: consigne.allerA.i, allerALe: consigne.allerA.le }); }
     if (peutEcrire) restaurer();
     // le professeur a refusé le pseudo : on en redemande un
     if (consigne.repseudo && consigne.repseudo > (moi.pseudoLe || 0) && $('vue-entree').classList.contains('cache')) { choisirProfil(seance.id, true); return; }
@@ -300,6 +318,7 @@
       if (nouvelleActivite) D.lecteur.arreter(); // on change d'activité : la lecture en cours s'arrête
       if (nouvelleActivite && (consigne.audio || D.elevePlus.lectureAuto())) lire(act);
     }
+    afficherCommentairesQuestion(act.id);
     afficherMessages();
   }
 
@@ -395,17 +414,39 @@
     D.elevePlus.apresDessin();
   }
 
+  function afficherCommentairesQuestion(id) {
+    const zone = $('commentaires-question'), commentaires = D.commentairesPour(consigne, id);
+    const cle = JSON.stringify([id, commentaires]);
+    if (zone.dataset.cle === cle) return;
+    zone.dataset.cle = cle;
+    zone.replaceChildren(...commentaires.map(m => el('div', { classe: 'note-prof' }, [
+      D.ecoute('Ton professeur : ' + m.texte), el('span', { texte: '💬 Ton professeur : ' + m.texte })
+    ])));
+  }
   function afficherMessages() {
     const boite = $('messages');
     (consigne.messages || []).forEach(m => {
-      if (lus.has(m.id) || boite.querySelector('[data-id="' + m.id + '"]')) return;
-      const carte = el('div', { classe: 'message' + (m.genre === 'bravo' ? ' bravo' : ''), 'data-id': m.id }, [
-        el('div', { classe: 'de' }, [el('span', { classe: 'prof-avatar', 'aria-hidden': 'true', texte: prof().avatar }), ' ' + (m.genre === 'bravo' ? 'Bravo de ' : 'Message de ') + (seance.prof && seance.prof.nom ? seance.prof.nom : 'ton professeur')]),
-        el('div', { texte: m.texte }),
-        el('button', { type: 'button', texte: 'J’ai compris', onclick: () => { lus.add(m.id); carte.remove(); agir({ messagesLus: Array.from(lus) }); } })
-      ]);
-      boite.appendChild(carte);
-      if (consigne.audio) D.parler(m.texte);
+      if (lus.has(m.id)) return;
+      // Comparaison de données plutôt qu'un sélecteur construit avec un identifiant reçu.
+      let carte = Array.from(boite.children).find(x => x.dataset.id === m.id);
+      const i = seance.activites.findIndex(a => a.id === m.activiteId);
+      const question = i >= 0 ? '💬 Question ' + (i + 1) + ' : ' + (seance.activites[i].titre || '') : '';
+      if (!carte) {
+        carte = el('div', { classe: 'message' + (m.genre === 'bravo' ? ' bravo' : ''), 'data-id': m.id }, [
+          el('div', { classe: 'de' }, [el('span', { classe: 'prof-avatar', 'aria-hidden': 'true', texte: prof().avatar }), ' ' + (m.genre === 'bravo' ? 'Bravo de ' : 'Message de ') + (seance.prof && seance.prof.nom ? seance.prof.nom : 'ton professeur')]),
+          question ? el('div', { classe: 'message-question', texte: question }) : null,
+          el('div', { texte: m.texte }),
+          el('div', { classe: 'destination-question' }),
+          el('button', { type: 'button', texte: 'J’ai compris', onclick: () => { lus.add(m.id); carte.remove(); agir({ messagesLus: Array.from(lus) }); } })
+        ]);
+        boite.appendChild(carte);
+        if (consigne.audio) D.parler([question, m.texte].filter(Boolean).join('. '));
+      }
+      // Les permissions de navigation peuvent changer après l'arrivée de la carte.
+      const destination = carte.querySelector('.destination-question');
+      const permis = i >= 0 && peutAllerQuestion(i);
+      if (permis && !destination.firstChild) destination.appendChild(el('button', { type: 'button', texte: 'Y aller', onclick: () => allerQuestion(m.activiteId) }));
+      if (!permis) destination.replaceChildren();
     });
   }
 
