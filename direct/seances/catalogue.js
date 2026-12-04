@@ -65,5 +65,7 @@
   ];
 
   global.MapseDirect = global.MapseDirect || {};
+  // [04/12/2026] Le cours C2 complet (seances/c2-complet.js) passe en tête : c'est la séance choisie par défaut.
+  if (global.MapseDirect.seanceC2) SEANCES.unshift(global.MapseDirect.seanceC2);
   global.MapseDirect.catalogue = SEANCES;
 })(window);

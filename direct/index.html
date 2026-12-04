@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaPSE Direct</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/direct.css?v=20261118c">
+<link rel="stylesheet" href="css/direct.css?v=20261204a">
 </head>
 <body>
 <header class="barre">
@@ -36,7 +36,7 @@
   <div class="carte activite" id="activite" aria-live="polite"></div>
 </main>
 
-<div class="voile cache" id="voile-fige"><div><div class="grand-texte">👀 Regarde le tableau</div><p>Ton professeur parle à la classe.</p></div></div>
+<div class="voile cache" id="voile-fige"><div><div class="prof-avatar-grand" id="fige-avatar" aria-hidden="true">🧑‍🏫</div><div class="grand-texte" id="fige-titre">Regarde ton professeur</div><p id="fige-texte">Ton professeur parle à la classe. Écoute-le.</p></div></div>
 <div class="voile cache" id="voile-fin"><div><div class="grand-texte">🎉 La séance est terminée</div><p>Merci pour ta participation. Tu peux fermer cette page.</p></div></div>
 <div class="messages" id="messages" aria-live="assertive"></div>
 
@@ -48,9 +48,9 @@
   <button type="button" class="nav cache" id="b-suiv">Suivant →</button>
 </nav>
 
-<script src="js/direct-store.js?v=20261118c"></script>
-<script src="js/direct-firebase.js?v=20261118c"></script>
-<script src="js/direct-activites.js?v=20261118c"></script>
+<script src="js/direct-store.js?v=20261204a"></script>
+<script src="js/direct-firebase.js?v=20261204a"></script>
+<script src="js/direct-activites.js?v=20261204a"></script>
 <script>
 (function () {
   'use strict';
@@ -99,8 +99,23 @@
     try { deja = await store.rejoindre(s.id, code); }
     catch (e) { bloquer(e); return; }
     finally { $('bouton-entree').disabled = false; }
-    if (deja && deja.pseudo) demarrer(s.id); else choisirProfil(s.id, false);
+    if (deja && deja.pseudo) { demarrer(s.id); return; }
+    // Place libérée par le professeur (changement d'ordinateur) : on reprend le pseudo et l'avatar mis de côté.
+    const c = await consigneUneFois(s.id);
+    if (c && c.sauvegarde && c.sauvegarde.pseudo) {
+      store.majEleve(s.id, code, { code, pseudo: c.sauvegarde.pseudo, avatar: c.sauvegarde.avatar || '🙂', pseudoLe: c.sauvegarde.pseudoLe || Date.now() });
+      demarrer(s.id);
+    } else choisirProfil(s.id, false);
   });
+
+  function consigneUneFois(id) {
+    return new Promise(ok => {
+      let fin = false, u = null;
+      const finir = c => { if (fin) return; fin = true; try { u && u(); } catch (e) {} ok(c || {}); };
+      try { u = store.ecouterConsigne(id, code, finir); } catch (e) { finir({}); }
+      setTimeout(() => finir({}), 4000);
+    });
+  }
 
   /* ---------- Étape 3 : pseudo et avatar (vus par les camarades ; le code reste pour le professeur) ---------- */
   const AVATARS = ['🦊', '🐼', '🐯', '🦁', '🐸', '🐵', '🐧', '🦉', '🐙', '🦄', '🐢', '🐬', '🐝', '🦋', '🐨', '🐰', '🐻', '🐺', '🦖', '🐳', '🌵', '🚀', '⚡', '🎧'];
@@ -221,6 +236,8 @@
     if (!seance.ouverte) { arreter(); $('voile-fin').classList.remove('cache'); return; }
     document.body.classList.toggle('grand', !!consigne.grand);
     $('voile-fige').classList.toggle('cache', !seance.fige);
+    if (seance.fige) majVoileProf();
+    restaurer();
     // le professeur a refusé le pseudo : on en redemande un
     if (consigne.repseudo && consigne.repseudo > (moi.pseudoLe || 0) && $('vue-entree').classList.contains('cache')) { choisirProfil(seance.id, true); return; }
     // la main est baissée par le professeur (« J'arrive »)
@@ -229,7 +246,8 @@
     if (moi.actuelle !== i) agir({ actuelle: i, actuelleLe: Date.now(), fini: false });
     // en mode piloté, la position suit le professeur : si la classe passe en rythme libre, l'élève repart d'ici
     if (seance.mode === 'pilote' && !consigne.libere && moi.position !== i) ecrireMoi({ position: i });
-    const act = seance.activites[i];
+    const niveau = niveauEleve();
+    const act = D.resoudre(seance.activites[i], niveau);
     // barre d'avancement
     const prog = $('progression'); prog.innerHTML = '';
     seance.activites.forEach((a, k) => { const b = document.createElement('i'); if (k < i || moi.reponses[a.id]) b.className = 'faite'; if (k === i) b.className = 'courante'; prog.appendChild(b); });
@@ -245,23 +263,54 @@
     $('b-fini').classList.toggle('active', !!moi.fini);
     // activité : on ne redessine que si quelque chose la concernant a changé
     const valid = (consigne.validations || {})[act.id];
-    const cleNouvelle = [act.id, JSON.stringify(moi.reponses[act.id] || null), valid || '', consigne.grand ? 1 : 0].join('|');
+    const cleNouvelle = [act.id, JSON.stringify(reponseDuNiveau(act.id, niveau)), valid || '', consigne.grand ? 1 : 0, niveau].join('|');
     if (cleNouvelle !== cleAffichee) {
       const nouvelleActivite = cleAffichee.split('|')[0] !== act.id;
       cleAffichee = cleNouvelle;
-      dessinerActivite(act, valid);
+      dessinerActivite(act, valid, niveau);
       if (nouvelleActivite && consigne.audio) lire(act);
     }
     afficherMessages();
   }
 
-  function dessinerActivite(act, validation) {
+  /* [NIVEAUX 04/12/2026] Le niveau vient du professeur (Standard par défaut) ; il n'est jamais affiché à l'élève.
+     Une réponse donnée à un autre niveau n'est pas reprise : l'activité n'a plus la même forme. */
+  function niveauEleve() { return D.NIVEAUX[consigne.niveau] ? consigne.niveau : 'standard'; }
+  function reponseDuNiveau(id, niveau) {
+    const r = moi.reponses[id];
+    const brute = seance.activites.find(x => x.id === id);
+    if (r && brute && !brute.variantes) return r; // même activité à tous les niveaux : la réponse reste
+    return r && (r.n || 'standard') === niveau ? r : null;
+  }
+
+  /* [REPRISE 04/12/2026] Après un changement d'appareil, le travail mis de côté par le professeur revient, une seule fois. */
+  function restaurer() {
+    const sv = consigne.sauvegarde;
+    if (!sv || !moi || (moi.restaureLe || 0) >= (sv.le || 0)) return;
+    const reponses = Object.assign({}, sv.reponses || {});
+    Object.keys(moi.reponses || {}).forEach(k => { if (!reponses[k] || (moi.reponses[k].le || 0) > (reponses[k].le || 0)) reponses[k] = moi.reponses[k]; });
+    const tentatives = Object.assign({}, sv.tentatives || {}, moi.tentatives || {});
+    const lusTous = Array.from(new Set((sv.messagesLus || []).concat(moi.messagesLus || [])));
+    lusTous.forEach(x => lus.add(x));
+    ecrireMoi({ reponses, tentatives, messagesLus: lusTous, position: Math.max(moi.position || 0, sv.position || 0), restaureLe: sv.le || Date.now() });
+  }
+
+  /* [AVATAR DU PROFESSEUR 04/12/2026] Quand le professeur fige les écrans, l'élève voit son avatar : il lui parle. */
+  function prof() { const p = seance.prof || {}; return { avatar: p.avatar || '🧑‍🏫', nom: p.nom || 'Ton professeur' }; }
+  function majVoileProf() {
+    const p = prof();
+    $('fige-avatar').textContent = p.avatar;
+    $('fige-titre').textContent = p.nom + ' te parle';
+    $('fige-texte').textContent = 'Regarde ton professeur et écoute.';
+  }
+
+  function dessinerActivite(act, validation, niveau) {
     const zone = $('activite'); zone.innerHTML = '';
     const type = D.types[act.type];
     if (!type) { zone.textContent = 'Activité inconnue : ' + act.type; return; }
     zone.appendChild(el('div', { classe: 'act-aide', texte: type.nom }));
-    type.afficher(act, zone, { reponse: moi.reponses[act.id], validation }, rep => {
-      const reponses = Object.assign({}, moi.reponses, { [act.id]: Object.assign({ le: Date.now() }, rep) });
+    type.afficher(act, zone, { reponse: reponseDuNiveau(act.id, niveau), validation }, rep => {
+      const reponses = Object.assign({}, moi.reponses, { [act.id]: Object.assign({ le: Date.now() }, rep, { n: niveau }) });
       const tentatives = Object.assign({}, moi.tentatives || {});
       // un essai = une réponse donnée ou une vérification, pas chaque étiquette déplacée
       if (!(rep.placements && !rep.verifie)) tentatives[act.id] = (tentatives[act.id] || 0) + 1;
@@ -275,12 +324,12 @@
     (consigne.messages || []).forEach(m => {
       if (lus.has(m.id) || boite.querySelector('[data-id="' + m.id + '"]')) return;
       const carte = el('div', { classe: 'message' + (m.genre === 'bravo' ? ' bravo' : ''), 'data-id': m.id }, [
-        el('div', { classe: 'de', texte: m.genre === 'bravo' ? 'Bravo de ton professeur' : 'Message de ton professeur' }),
+        el('div', { classe: 'de' }, [el('span', { classe: 'prof-avatar', 'aria-hidden': 'true', texte: prof().avatar }), ' ' + (m.genre === 'bravo' ? 'Bravo de ' : 'Message de ') + (seance.prof && seance.prof.nom ? seance.prof.nom : 'ton professeur')]),
         el('div', { texte: m.texte }),
         el('button', { type: 'button', texte: 'J’ai compris', onclick: () => { lus.add(m.id); carte.remove(); agir({ messagesLus: Array.from(lus) }); } })
       ]);
       boite.appendChild(carte);
-      if (consigne.audio) parler(m.texte);
+      if (consigne.audio) D.parler(m.texte);
     });
   }
 
@@ -289,15 +338,9 @@
   $('b-fini').addEventListener('click', () => { agir({ fini: !moi.fini }); rafraichir(); });
   $('b-prec').addEventListener('click', () => { agir({ position: Math.max(0, indexCourant() - 1) }); rafraichir(); });
   $('b-suiv').addEventListener('click', () => { agir({ position: indexCourant() + 1 }); rafraichir(); });
-  $('b-ecouter').addEventListener('click', () => lire(seance.activites[indexCourant()]));
+  $('b-ecouter').addEventListener('click', () => lire(D.resoudre(seance.activites[indexCourant()], niveauEleve())));
 
-  function lire(act) { const t = D.types[act.type]; if (t) parler(t.texteALire(act)); }
-  function parler(texte) {
-    if (!('speechSynthesis' in window) || !texte) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-FR'; u.rate = 0.92;
-    speechSynthesis.speak(u);
-  }
+  function lire(act) { const t = D.types[act.type]; if (t) D.parler(t.texteALire(act)); }
 
   /* ---------- Reprise après une coupure ---------- */
   (async () => {

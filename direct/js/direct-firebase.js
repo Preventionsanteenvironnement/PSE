@@ -259,10 +259,20 @@
       const messages = (c.messages || []).concat([{ id: nouvelId(), texte, genre: genre || 'aide', le: Date.now() }]);
       return moteurFirebase.majConsigne(id, code, { messages: messages.slice(-20) });
     },
-    libererPlace(id, code) {
+    /* [REPRISE 04/12/2026] Libérer la place ne perd rien : le travail de l'élève est d'abord mis de côté
+       dans sa consigne (sauvegarde), puis il le retrouve sur le nouvel appareil. */
+    async libererPlace(id, code) {
       code = normaliserCode(code);
+      const f = await pret;
+      try {
+        let e = cacheEleves[id] && cacheEleves[id][code];
+        if (!e) { const s = await f.getDoc(refEleve(f, id, code)); e = s.exists() ? s.data() : null; }
+        const sv = D.sauvegardeDe(e);
+        if (sv) await f.setDoc(refConsigne(f, id, code), { sauvegarde: sv, majLe: Date.now() }, { mergeFields: ['sauvegarde', 'majLe'] });
+        if (sv) { cacheConsignes[id] = cacheConsignes[id] || {}; cacheConsignes[id][code] = Object.assign({}, cacheConsignes[id][code] || {}, { sauvegarde: sv }); }
+      } catch (e) { signaler('La sauvegarde du travail de ' + code + ' n’est pas passée : place non libérée (' + (e.code || e.message) + ').', e); return; }
       if (cacheEleves[id]) delete cacheEleves[id][code];
-      return pret.then(f => f.deleteDoc(refEleve(f, id, code)))
+      return f.deleteDoc(refEleve(f, id, code))
         .catch(e => signaler('Impossible de libérer la place de ' + code + ' (' + (e.code || e.message) + ').', e));
     },
     ecouterEleves(id, rappel) {

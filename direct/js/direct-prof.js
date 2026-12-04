@@ -51,7 +51,7 @@
     sauverNoms();
     $('b-lancer').disabled = true;
     try {
-      const s = await store.creerSeance({ titre: modele.titre, modele: modele.id, classe: $('p-classe').value.trim() || 'Classe', codesAutorises: Array.from(new Set(codes)), ajouts: {}, activites: modele.activites });
+      const s = await store.creerSeance({ titre: modele.titre, modele: modele.id, classe: $('p-classe').value.trim() || 'Toutes classes', codesAutorises: Array.from(new Set(codes)), ajouts: {}, activites: modele.activites, prof: monProf() });
       ouvrir(s.id);
     } catch (e) {
       console.error(e);
@@ -59,11 +59,34 @@
     } finally { $('b-lancer').disabled = false; }
   });
 
+  /* ================= Mon avatar (vu par les élèves quand je leur parle) ================= */
+  const PROF = 'mapse-direct-prof';
+  const AVATARS_PROF = ['🧑‍🏫', '👨‍🏫', '👩‍🏫', '🦉', '🦁', '🐻', '🦊', '🐼', '🐯', '🦅', '🐬', '🐢', '⭐', '🚀'];
+  function monProf() { let p = {}; try { p = JSON.parse(localStorage.getItem(PROF) || '{}'); } catch (e) {} return { avatar: p.avatar || '🧑‍🏫', nom: String(p.nom || '').slice(0, 24) }; }
+  function changerProf(patch) {
+    const p = Object.assign(monProf(), patch);
+    try { localStorage.setItem(PROF, JSON.stringify(p)); } catch (e) {}
+    if (seance && seance.ouverte) maj({ prof: p });
+    dessinerAvatarsProf();
+  }
+  function dessinerAvatarsProf() {
+    const p = (seance && seance.prof) || monProf();
+    [['prof-avatars-prep', 'prof-nom-prep'], ['prof-avatars', 'prof-nom']].forEach(([zid, nid]) => {
+      const z = $(zid); if (!z) return;
+      z.innerHTML = '';
+      AVATARS_PROF.forEach(a => z.appendChild(el('button', { type: 'button', classe: 'avatar-choix' + (a === p.avatar ? ' pris' : ''), 'aria-label': 'Mon avatar ' + a, onclick: () => changerProf({ avatar: a }) }, [a])));
+      const n = $(nid); if (n && document.activeElement !== n) n.value = p.nom || '';
+    });
+  }
+  ['prof-nom-prep', 'prof-nom'].forEach(nid => $(nid).addEventListener('change', ev => changerProf({ nom: ev.target.value.replace(/[<>]/g, '').trim().slice(0, 24) })));
+  dessinerAvatarsProf();
+
   /* ================= Séance ouverte ================= */
   function ouvrir(id) {
     $('vue-preparer').classList.add('cache');
     $('vue-seance').classList.remove('cache');
-    store.ecouterSeance(id, s => { seance = s; dessiner(); });
+    let premiere = true;
+    store.ecouterSeance(id, s => { seance = s; if (premiere && s) { premiere = false; dessinerAvatarsProf(); } dessiner(); });
     store.ecouterEleves(id, e => { eleves = e; dessiner(); });
     store.ecouterConsignes(id, c => { consignes = c; dessiner(); });
     try { history.replaceState(null, '', '?seance=' + id); } catch (e) {}
@@ -79,7 +102,23 @@
     const rep = e && e.reponses && e.reponses[a.id];
     if (!rep) return null;
     const v = ((consignes[e.code] || {}).validations || {})[a.id];
-    return D.types[a.type].corriger(a, rep, v);
+    return D.statut(a, rep, v);
+  }
+  /* [NIVEAUX 04/12/2026] Le niveau de chaque élève est choisi ici (Standard par défaut) ; l'élève ne le voit jamais. */
+  const niveauDe = code => { const n = (consignes[code] || {}).niveau; return D.NIVEAUX[n] ? n : 'standard'; };
+  const lettreNiveau = n => ({ standard: 'S', adapte: 'A', essentiel: 'E' })[n] || 'S';
+  // Réponse à lire et valider par le professeur (réponse rédigée, tableau à remplir)
+  const aLire = (a, rep) => !!rep && D.aValider(D.resoudre(a, rep.n));
+  function boutonsValidation(code, a) {
+    return el('span', { classe: 'actions' }, [
+      el('button', { type: 'button', classe: 'petit vert', title: 'Valider', onclick: () => valider(code, a.id, 'ok') }, ['✔ Valider']),
+      el('button', { type: 'button', classe: 'petit orange', title: 'À compléter', onclick: () => valider(code, a.id, 'refaire') }, ['↺ À compléter'])]);
+  }
+  // Ce que le professeur attend (pour lire vite les réponses écrites)
+  function attenduDe(a) {
+    if (a.attendu) return a.attendu;
+    if (a.type === 'tableau') return (a.lignes || []).map(l => l.map(c => typeof c === 'string' ? c : c.attendu || (c.options ? c.options[c.bonne] : '')).join(' · ')).join(' / ');
+    return '';
   }
   function listeCodes() {
     const set = new Set(seance.codesAutorises || []);
@@ -124,7 +163,7 @@
     $('c-prec').disabled = etape() === 0;
     $('c-suiv').disabled = etape() >= n - 1;
     $('c-fige').classList.toggle('on', !!seance.fige);
-    $('c-fige').textContent = seance.fige ? '▶ Libérer les écrans' : '⏸ Figer les écrans';
+    $('c-fige').textContent = seance.fige ? '▶ J’ai fini de parler' : '📢 Je vous parle';
     $('c-mode').classList.toggle('on', seance.mode !== 'pilote');
     $('c-mode').textContent = seance.mode === 'pilote' ? '🚶 Rythme libre' : '🎯 Revenir au mode piloté';
     $('c-arret').classList.toggle('on', seance.arret != null);
@@ -203,7 +242,7 @@
         identite(code, e),
         el('div', { classe: 'ligne', texte: k != null ? 'Étape ' + (k + 1) + (k !== etape() && seance.mode === 'pilote' && !am.libere ? ' (en retard)' : '') : '' }),
         el('div', { classe: 'etat', texte: etat }),
-        el('div', { classe: 'ligne', texte: [am.libere ? '🚶 libre' : '', am.grand ? '🔠' : '', am.audio ? '🔊' : ''].filter(Boolean).join(' ') })
+        el('div', { classe: 'ligne', texte: [D.NIVEAUX[niveauDe(code)], am.libere ? '🚶 libre' : '', am.grand ? '🔠' : '', am.audio ? '🔊' : ''].filter(Boolean).join(' · ') })
       ]));
     });
     zone.appendChild(grille);
@@ -241,24 +280,34 @@
   }
 
   function dessinerQuestion(zone, a, codes) {
-    zone.appendChild(el('h3', { texte: (a.titre || '') + (a.question ? ' — ' + a.question : '') }));
+    zone.appendChild(el('h3', { texte: (a.titre || '') + (a.question ? ' — ' + D.plat(a.question) : '') }));
     const reps = codes.map(c => ({ code: c, e: eleves[c] })).filter(x => x.e && x.e.reponses && x.e.reponses[a.id]);
     zone.appendChild(el('p', { classe: 'aide-clavier', texte: reps.length + ' réponse(s)' }));
-    zone.appendChild(resultatsAnonymes(a, reps.map(x => x.e.reponses[a.id])));
-    if (a.type === 'courte') {
+    // Les barres comptent seulement les réponses du niveau Standard quand la question change de forme selon le niveau
+    zone.appendChild(resultatsAnonymes(a, reps.map(x => x.e.reponses[a.id]).filter(r => !a.variantes || (r.n || 'standard') === 'standard')));
+    // Réponses écrites (à lire et valider) ; les autres niveaux sont montrés à part, sous leur forme.
+    const ecrits = reps.filter(x => aLire(a, x.e.reponses[a.id]));
+    if (ecrits.length) {
       const liste = el('div', { classe: 'reponses-courtes' });
-      reps.forEach(x => {
+      const att = attenduDe(D.resoudre(a, 'standard'));
+      if (att) liste.appendChild(el('p', { classe: 'attendu-prof', texte: 'Réponse attendue : ' + att }));
+      ecrits.forEach(x => {
+        const r = x.e.reponses[a.id];
         const v = ((consignes[x.code] || {}).validations || {})[a.id];
         liste.appendChild(el('div', { classe: 'rep-courte' }, [
-          identite(x.code, x.e), el('span', { classe: 'aide-clavier', texte: v === 'ok' ? '✔ validée' : v === 'refaire' ? '↺ à compléter' : 'à lire' }),
-          el('div', { classe: 'rep-texte', texte: x.e.reponses[a.id].texte }),
-          el('div', { classe: 'actions' }, [
-            el('button', { type: 'button', classe: 'petit vert', onclick: () => valider(x.code, a.id, 'ok') }, ['✔ Valider']),
-            el('button', { type: 'button', classe: 'petit orange', onclick: () => valider(x.code, a.id, 'refaire') }, ['↺ À compléter'])
-          ])
+          identite(x.code, x.e), el('span', { classe: 'aide-clavier', texte: lettreNiveau(r.n) + ' · ' + (v === 'ok' ? '✔ validée' : v === 'refaire' ? '↺ à compléter' : 'à lire') }),
+          el('div', { classe: 'rep-texte', texte: D.resumer(a, r) }),
+          boutonsValidation(x.code, a)
         ]));
       });
       zone.appendChild(liste);
+    }
+    const autres = reps.filter(x => !aLire(a, x.e.reponses[a.id]) && a.variantes);
+    if (autres.length) {
+      const l2 = el('div', { classe: 'reponses-courtes' });
+      autres.forEach(x => { const r = x.e.reponses[a.id], st = statutPour(x.e, a);
+        l2.appendChild(el('div', { classe: 'rep-courte' }, [identite(x.code, x.e), el('span', { classe: 'aide-clavier', texte: lettreNiveau(r.n) + ' · ' + (st ? LIBELLES[st.statut] || st.statut : '') }), el('div', { classe: 'rep-texte', texte: D.resumer(a, r) })])); });
+      zone.appendChild(l2);
     }
   }
 
@@ -272,7 +321,8 @@
       a.items.forEach(it => bloc.appendChild(ligne(it.texte + ' → ' + (a.cases.find(c => c.id === it.case) || {}).nom, reps.filter(r => r.placements && r.placements[it.id] === it.case).length, reps.length, true)));
       bloc.appendChild(el('p', { classe: 'aide-clavier', texte: 'Barre = nombre d’élèves qui ont bien placé l’étiquette.' }));
     } else if (a.type === 'etape') bloc.appendChild(el('p', { texte: reps.length + ' élève(s) ont ouvert cette étape.' }));
-    else if (a.type === 'courte') bloc.appendChild(el('p', { classe: 'aide-clavier', texte: 'Réponses rédigées : à lire ci-dessous.' }));
+    else if (a.type === 'cocher') a.items.forEach(it => bloc.appendChild(ligne(D.plat(it.texte), reps.filter(r => r.coches && r.coches.indexOf(a.items.indexOf(it)) >= 0).length, reps.length, !!it.juste)));
+    else if (a.type === 'courte' || a.type === 'tableau' || a.type === 'trous') bloc.appendChild(el('p', { classe: 'aide-clavier', texte: 'Les réponses sont ci-dessous.' }));
     return bloc;
   }
 
@@ -287,7 +337,7 @@
     items.slice(0, 80).forEach(x => fil.appendChild(el('div', { classe: 'entree-fil' }, [
       el('span', { classe: 'aide-clavier', texte: new Date(x.le).toLocaleTimeString('fr-FR') + ' ' }),
       el('span', { texte: (x.e.avatar || '') + ' ' }), el('b', { texte: x.e.code }), nomDe(x.e.code) ? ' (' + nomDe(x.e.code) + ')' : '',
-      ' · ' + (x.a.titre || '') + ' : ' + String(D.types[x.a.type].resumer(x.a, x.r)).slice(0, 90) + (x.st && x.st.statut !== 'fait' ? '  [' + x.st.statut.replace('_', ' ') + ']' : '')
+      ' · ' + (x.a.titre || '') + ' : ' + String(D.resumer(x.a, x.r)).slice(0, 90) + (x.st && x.st.statut !== 'fait' ? '  [' + x.st.statut.replace('_', ' ') + ']' : '')
     ])));
     if (!items.length) fil.appendChild(el('p', { classe: 'aide-clavier', texte: 'Les réponses apparaîtront ici, une par une, dès qu’elles arrivent.' }));
     zone.appendChild(fil);
@@ -306,8 +356,8 @@
     seance.activites.forEach((a, k) => {
       const rep = e.reponses && e.reponses[a.id], st = statutPour(e, a);
       det.appendChild(el('div', { classe: 'ligne-act' }, [el('span', { texte: rep ? ICONES[st.statut] || '·' : '·' }),
-        el('span', { texte: (k + 1) + '. ' + (a.titre || D.types[a.type].nom) + (rep ? ' — ' + String(D.types[a.type].resumer(a, rep)).slice(0, 120) : '') + ((e.tentatives || {})[a.id] > 1 ? ' (' + e.tentatives[a.id] + ' essais)' : '') }),
-        a.type === 'courte' && rep ? el('span', {}, [el('button', { type: 'button', classe: 'petit vert', onclick: () => valider(code, a.id, 'ok') }, ['✔']), el('button', { type: 'button', classe: 'petit orange', onclick: () => valider(code, a.id, 'refaire') }, ['↺'])]) : el('span')]));
+        el('span', { texte: (k + 1) + '. ' + (a.titre || D.types[a.type].nom) + (rep ? ' — ' + String(D.resumer(a, rep)).slice(0, 160) : '') + ((e.tentatives || {})[a.id] > 1 ? ' (' + e.tentatives[a.id] + ' essais)' : '') }),
+        aLire(a, rep) ? el('span', {}, [el('button', { type: 'button', classe: 'petit vert', title: 'Valider', onclick: () => valider(code, a.id, 'ok') }, ['✔']), el('button', { type: 'button', classe: 'petit orange', title: 'À compléter', onclick: () => valider(code, a.id, 'refaire') }, ['↺'])]) : el('span')]));
     });
     p.appendChild(det);
     p.appendChild(el('h3', { texte: 'Lui écrire', style: 'margin-top:14px' }));
@@ -318,6 +368,11 @@
       el('button', { type: 'button', onclick: () => store.ajouterMessage(seance.id, code, 'Bravo, continue comme ça !', 'bravo') }, ['👏 Bravo']),
       e.main ? el('button', { type: 'button', onclick: () => jArrive(code) }, ['✋ J’arrive']) : null
     ]));
+    p.appendChild(el('h3', { texte: 'Son niveau', style: 'margin-top:14px' }));
+    const nv = niveauDe(code);
+    p.appendChild(el('div', { classe: 'commandes choix-niveau', role: 'radiogroup', 'aria-label': 'Niveau de l’élève' }, Object.keys(D.NIVEAUX).map(k =>
+      el('button', { type: 'button', classe: 'petit' + (k === nv ? ' on' : ''), 'aria-pressed': String(k === nv), onclick: () => store.majConsigne(seance.id, code, { niveau: k }) }, [D.NIVEAUX[k]]))));
+    p.appendChild(el('p', { classe: 'aide-clavier', texte: 'Standard : il écrit. Adapté : texte à trous, mots ou aides. Essentiel : il choisit et écoute chaque proposition (🔊). L’élève ne voit jamais son niveau.' }));
     p.appendChild(el('h3', { texte: 'Pour lui seul', style: 'margin-top:14px' }));
     const inter = el('div', { classe: 'interrupteurs' });
     [['libere', '🚶 Le laisser avancer à son rythme'], ['grand', '🔠 Texte agrandi'], ['audio', '🔊 Lecture automatique des consignes']].forEach(([cle, txt]) => {
@@ -328,8 +383,8 @@
     p.appendChild(inter);
     p.appendChild(el('div', { classe: 'commandes', style: 'margin-top:8px' }, [
       el('button', { type: 'button', classe: 'petit', onclick: () => { store.majConsigne(seance.id, code, { repseudo: Date.now() }); } }, ['🔁 Lui demander un autre pseudo']),
-      el('button', { type: 'button', classe: 'petit', title: 'Si son code est bloqué sur un autre appareil (ordinateur changé, autre navigateur) : il pourra se reconnecter. Ses réponses de cette séance sont effacées.', onclick: () => {
-        if (confirm('Libérer la place de ' + code + ' ? Il pourra se reconnecter depuis un autre appareil ; ses réponses de cette séance seront effacées.')) store.libererPlace(seance.id, code);
+      el('button', { type: 'button', classe: 'petit', title: 'Si son code est bloqué sur un autre appareil (ordinateur changé, autre navigateur) : il pourra se reconnecter. Ses réponses sont gardées.', onclick: () => {
+        if (confirm('Libérer la place de ' + code + ' ? Il pourra se reconnecter depuis un autre ordinateur. Ses réponses sont gardées : il les retrouve en se reconnectant.')) store.libererPlace(seance.id, code);
       } }, ['🔓 Libérer sa place'])
     ]));
   }
@@ -376,6 +431,8 @@
     const c = D.normaliserCode($('aj-code').value);
     if (c.length !== 4) return retour('Le code doit avoir 4 caractères.');
     if ((seance.codesAutorises || []).indexOf(c) >= 0) return retour(c + ' fait déjà partie de la séance.');
+    // Séance ouverte à tous les codes : ne pas la restreindre en ajoutant quelqu'un
+    if (!(seance.codesAutorises || []).length) return retour('La séance est ouverte à tous les codes : ' + c + ' peut déjà entrer.');
     // En ligne, le code sera vérifié dans la liste des codes du lycée (BDD_ELEVES)
     maj({ codesAutorises: (seance.codesAutorises || []).concat([c]), ajouts: Object.assign({}, seance.ajouts, { [c]: 'eleve' }) });
     $('aj-code').value = ''; retour('✔ ' + c + ' peut entrer dans la séance.');
@@ -387,7 +444,8 @@
     if (!c) return retour('Trop d’invités.');
     const nom = $('aj-invite').value.trim();
     if (nom) { noms[c] = nom; sauverNoms(); }
-    maj({ codesAutorises: (seance.codesAutorises || []).concat([c]), ajouts: Object.assign({}, seance.ajouts, { [c]: 'invite' }) });
+    const ouverteATous = !(seance.codesAutorises || []).length;
+    maj(ouverteATous ? { ajouts: Object.assign({}, seance.ajouts, { [c]: 'invite' }) } : { codesAutorises: (seance.codesAutorises || []).concat([c]), ajouts: Object.assign({}, seance.ajouts, { [c]: 'invite' }) });
     $('aj-invite').value = ''; retour('✔ Code d’invité : ' + c + ' — à lui donner avec le code de séance.');
   };
 
@@ -426,10 +484,10 @@
 
   /* ================= Bilan pour l'Atelier ================= */
   function telechargerBilan() {
-    const lignes = [['code', 'pseudo', 'type', 'connecte_a', 'etape'].concat(seance.activites.map((a, k) => (k + 1) + '. ' + (a.titre || a.type)))];
+    const lignes = [['code', 'pseudo', 'niveau', 'type', 'connecte_a', 'etape'].concat(seance.activites.map((a, k) => (k + 1) + '. ' + (a.titre || a.type)))];
     listeCodes().forEach(code => {
       const e = eleves[code] || {};
-      lignes.push([code, e.pseudo || '', typeAjout(code) || 'classe', e.arriveLe ? new Date(e.arriveLe).toLocaleTimeString('fr-FR') : 'absent', e.actuelle != null ? e.actuelle + 1 : '']
+      lignes.push([code, e.pseudo || '', D.NIVEAUX[niveauDe(code)], typeAjout(code) || 'classe', e.arriveLe ? new Date(e.arriveLe).toLocaleTimeString('fr-FR') : 'absent', e.actuelle != null ? e.actuelle + 1 : '']
         .concat(seance.activites.map(a => { const r = e.reponses && e.reponses[a.id]; if (!r) return ''; const st = statutPour(e, a); return st.statut + (st.total > 1 ? ' ' + st.bonnes + '/' + st.total : ''); })));
     });
     const csv = '﻿' + lignes.map(l => l.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\n');
@@ -447,6 +505,7 @@
     if (s && s.ouverte) ouvrir(id);
   }
   dessinerCatalogue();
+  if (D.moteur !== 'firebase' && !$('p-codes').value) $('p-codes').value = 'TEST AB12 CD34 EF56 GH78 JK90 LM13 NP24'; // essai : codes fictifs
   if (D.moteur === 'firebase') {
     // En ligne : pas d'élèves fictifs (seuls de vrais appareils peuvent écrire une case d'élève).
     $('bloc-demo').classList.add('cache');

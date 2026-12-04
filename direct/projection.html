@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaPSE Direct — Écran projeté</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/direct.css?v=20261118c">
+<link rel="stylesheet" href="css/direct.css?v=20261204a">
 </head>
 <body class="projection">
 <main class="page" style="max-width:1300px">
@@ -16,9 +16,9 @@
   <div class="carte" id="contenu"></div>
   <p style="opacity:.6;font-size:.6rem">Aucun nom ni code d’élève n’apparaît sur cet écran.</p>
 </main>
-<script src="js/direct-store.js?v=20261118c"></script>
-<script src="js/direct-firebase.js?v=20261118c"></script>
-<script src="js/direct-activites.js?v=20261118c"></script>
+<script src="js/direct-store.js?v=20261204a"></script>
+<script src="js/direct-firebase.js?v=20261204a"></script>
+<script src="js/direct-activites.js?v=20261204a"></script>
 <script>
 (function () {
   'use strict';
@@ -38,7 +38,8 @@
       el('b', { texte: String(nb) })]);
     if (a.type === 'qcm' || a.type === 'sondage') a.choix.forEach((c, i) => bloc.appendChild(ligne((a.type === 'qcm' ? String.fromCharCode(65 + i) + '. ' : '') + c, reps.filter(r => r.choix === i).length, reps.length, a.type === 'qcm' && i === a.bonne)));
     else if (a.type === 'classer' || a.type === 'processus') a.items.forEach(it => bloc.appendChild(ligne(it.texte + ' → ' + a.cases.find(c => c.id === it.case).nom, reps.filter(r => r.placements && r.placements[it.id] === it.case).length, reps.length, true)));
-    else if (a.type === 'courte') reps.slice(-6).forEach(r => bloc.appendChild(el('div', { classe: 'carte', style: 'margin:0;font-size:.8rem', texte: '« ' + r.texte + ' »' })));
+    else if (a.type === 'cocher') a.items.forEach((it, i) => bloc.appendChild(ligne(D.plat(it.texte), reps.filter(r => r.coches && r.coches.indexOf(i) >= 0).length, reps.length, !!it.juste)));
+    else if (a.type === 'courte') reps.filter(r => r.texte).slice(-6).forEach(r => bloc.appendChild(el('div', { classe: 'carte', style: 'margin:0;font-size:.8rem', texte: '« ' + r.texte + ' »' })));
     return bloc;
   }
 
@@ -51,11 +52,13 @@
     const presents = Object.values(eleves).filter(e => e.vu && Date.now() - e.vu < D.PRESENCE_MS);
     zone.appendChild(el('div', { style: 'opacity:.7;font-size:.7rem', texte: 'Étape ' + ((seance.etape || 0) + 1) + ' / ' + seance.activites.length + ' · ' + presents.length + ' élève(s) connecté(s)' }));
     zone.appendChild(el('h1', { texte: a.titre || '' }));
-    if (a.texte) a.texte.split('\n').forEach(p => zone.appendChild(el('p', { texte: p })));
-    if (a.question) zone.appendChild(el('p', { style: 'font-weight:700', texte: a.question }));
-    if (a.consigne) zone.appendChild(el('p', { style: 'font-weight:700', texte: a.consigne }));
+    if (a.texte) a.texte.split('\n').forEach(p => zone.appendChild(el('p', { texte: D.plat(p) })));
+    if (a.image && a.grande) zone.appendChild(el('img', { src: a.image, alt: a.imageAlt || '', style: 'max-width:100%;max-height:60vh;background:#fff;border-radius:8px' }));
+    if (a.question) zone.appendChild(el('p', { style: 'font-weight:700', texte: D.plat(a.question) }));
+    if (a.consigne) zone.appendChild(el('p', { style: 'font-weight:700', texte: D.plat(a.consigne) }));
     if (seance.projeter === a.id) {
-      const reps = presents.concat(Object.values(eleves)).filter((e, i, t) => t.indexOf(e) === i).map(e => e.reponses && e.reponses[a.id]).filter(Boolean);
+      const reps = presents.concat(Object.values(eleves)).filter((e, i, t) => t.indexOf(e) === i).map(e => e.reponses && e.reponses[a.id]).filter(Boolean)
+        .filter(r => !a.variantes || (r.n || 'standard') === 'standard'); // les autres niveaux ont une autre forme
       zone.appendChild(el('p', { style: 'opacity:.75', texte: reps.length + ' réponse(s)' }));
       zone.appendChild(barres(a, reps));
     } else if (a.type !== 'etape') {

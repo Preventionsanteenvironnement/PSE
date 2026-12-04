@@ -94,7 +94,12 @@
     },
     mesSeances() { return lire('mes-seances') || []; },
     mesSeancesOuvertes() { return (lire('mes-seances') || []).map(x => lire('seances/' + x.id)).filter(s => s && s.ouverte); },
-    libererPlace(id, code) { try { localStorage.removeItem(cle('seances/' + id + '/eleves/' + normaliserCode(code))); } catch (e) {} diffuserLocal('seances/' + id + '/eleves/'); },
+    libererPlace(id, code) {
+      const chemin = 'seances/' + id + '/eleves/' + normaliserCode(code);
+      const sv = sauvegardeDe(lire(chemin));
+      if (sv) fusionner('seances/' + id + '/consignes/' + normaliserCode(code), { sauvegarde: sv });
+      try { localStorage.removeItem(cle(chemin)); } catch (e) {} diffuserLocal('seances/' + id + '/eleves/');
+    },
     majSeance(id, patch) { return fusionner('seances/' + id, patch); },
     fermerSeance(id) {
       const s = fusionner('seances/' + id, { ouverte: false, fermeeLe: Date.now() });
@@ -144,8 +149,16 @@
     }
   };
 
+  /* [REPRISE 04/12/2026] Ce qu'on garde du travail d'un élève quand sa place est libérée (changement d'appareil). */
+  function sauvegardeDe(e) {
+    if (!e) return null;
+    const sv = { le: Date.now() };
+    ['reponses', 'tentatives', 'pseudo', 'avatar', 'pseudoLe', 'position', 'messagesLus'].forEach(k => { if (e[k] !== undefined) sv[k] = e[k]; });
+    return Object.keys(sv).length > 1 ? sv : null;
+  }
   global.MapseDirect = global.MapseDirect || {};
   global.MapseDirect.store = moteurLocal;
   global.MapseDirect.normaliserCode = normaliserCode;
+  global.MapseDirect.sauvegardeDe = sauvegardeDe;
   global.MapseDirect.PRESENCE_MS = 15000; // un élève est « connecté » s'il a donné signe de vie depuis moins de 15 s
 })(window);

@@ -74,7 +74,7 @@
         if (!coince && maintenant - s.actuelleLe > attendu) {
           let changer = !dejaRep;
           if (dejaRep) {
-            const st = D.types[a.type].corriger(a, dejaRep);
+            const st = D.statut(a, dejaRep);
             if ((st.statut === 'faux' || st.statut === 'partiel') && Math.random() < 0.15 && (s.tentatives[a.id] || 0) < 3) changer = true;
           }
           if (changer) {

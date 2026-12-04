@@ -77,3 +77,18 @@ cd ~/Documents/GitHub/PSE-direct && python3 -m http.server 8080
 ## Contenus
 
 La séance B4 reprend la situation de l'escape game (Camille, 92 dB(A), 8 h). Les seuils viennent de l'évaluation contrôlée : 85 dB(A) = « à partir de », contrôle du port des protecteurs. **Relecture de M. Mecheri nécessaire avant tout usage en classe.** Les pictogrammes sont ARASAAC (CC BY-NC-SA, Sergio Palao) : citer la licence sur la page avant publication.
+
+## 04/12/2026 — Cours C2 complet, trois niveaux, reprise d'un jour à l'autre, avatar du professeur
+
+À la demande de M. Mecheri (élèves sur ordinateur, dont une élève qui ne sait pas écrire le français et écoute tout au casque).
+
+- **Séance « C2, tout le cours »** (`seances/c2-complet.js`, en tête du catalogue, 52 activités) : les séances 1, 2 et 3 du cours de l'Atelier PSE (Enzo, aide-maçon), texte repris tel quel, avec situation, documents et images, questions et « Je vérifie mes acquis ». Fichier fabriqué depuis la bibliothèque CAP de l'Atelier par un programme (`construire.py`, gardé hors du site) : ne pas réécrire le contenu à la main.
+- **Trois niveaux sur la même question.** Le professeur choisit le niveau de chaque élève dans son panneau (« Son niveau » : Standard par défaut, Adapté, Essentiel). L'élève ne voit jamais son niveau. Standard : il écrit. Adapté : texte à trous ou aide. Essentiel : il choisit (cases, mots proposés, tableaux à choix).
+- **🔊 devant chaque proposition**, chaque mot proposé, chaque étiquette et chaque case : l'élève écoute seule, avec son casque. Le bouton « 🔊 Écouter » lit aussi la description des images des documents.
+- **Nouveaux types d'activités** : `cocher` (plusieurs bonnes réponses), `trous` (écrit, ou avec mots proposés), `tableau` (cellules à écrire, validées par le professeur, ou à choisir). Après deux essais, « 👁 Voir la réponse » : l'élève n'est jamais bloqué.
+- **Le professeur valide** les réponses écrites (questions rédigées, tableaux) dans « Par question » ou dans le panneau de l'élève, avec la réponse attendue affichée pour lui.
+- **Reprise un autre jour** : la séance reste ouverte tant qu'on ne clique pas « Terminer ». Fermer la page suffit ; « Reprendre une séance » la rouvre avec le même code, et tout est enregistré.
+- **Changement d'ordinateur** : « 🔓 Libérer sa place » ne perd plus rien. Le travail de l'élève (réponses, pseudo, avatar, position) est mis de côté dans sa consigne (`sauvegarde`), puis il le retrouve en se reconnectant avec son code. Aucun changement des règles Firebase.
+- **Avatar du professeur** : choisi au lancement ou pendant la séance (« Mon avatar », avec un nom facultatif), gardé sur l'ordinateur pour les séances suivantes. Le bouton « 📢 Je vous parle » (ancien « Figer les écrans ») montre aux élèves l'avatar en grand : « M. … te parle ». Il figure aussi sur les messages.
+- **Codes des élèves facultatifs** : liste vide = tout élève avec un code peut entrer. La classe est facultative.
+- Essai complet en local, mode essai : trois niveaux, tableau à choix, trous avec mots proposés, cases, validation, avatar, libération puis retour sur un « autre appareil » (réponses, pseudo et validation retrouvés), 156 affichages (52 activités × 3 niveaux) sans erreur.

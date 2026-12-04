@@ -1,13 +1,19 @@
-/* MaPSE Direct — les types d'activités (prototype)
+/* MaPSE Direct — les types d'activités
  *
  * Chaque type d'activité est construit UNE fois et sert pour tous les modules.
  * Un type fournit :
  *   afficher(act, zone, etat, envoyer)  → dessine l'activité chez l'élève ; envoyer(reponse) la transmet
- *   corriger(act, reponse)              → { statut: 'juste' | 'partiel' | 'faux' | 'a_valider' | 'fait', bonnes, total }
+ *   corriger(act, reponse, validation)  → { statut: 'juste' | 'partiel' | 'faux' | 'en_cours' | 'a_valider' | 'fait', bonnes, total }
  *   resumer(act, reponse)               → texte court de la réponse, pour le tableau de bord
  *   texteALire(act)                     → ce que lit le bouton « Écouter »
  *
- * Types du prototype : etape, qcm, courte, classer (tri), processus (apparition du dommage), sondage.
+ * Types : etape, qcm, sondage, courte, classer (tri), processus (apparition du dommage),
+ *         cocher (plusieurs cases), trous (texte à trous, écrit ou avec des mots proposés), tableau (à compléter).
+ *
+ * [NIVEAUX 04/12/2026] Une activité peut porter des variantes : { variantes: { adapte: {...}, essentiel: {...} } }.
+ * Le niveau de l'élève (Standard, Adapté, Essentiel) est choisi par le professeur dans son tableau de bord ;
+ * l'élève ne le voit jamais. Chaque réponse garde le niveau auquel elle a été donnée (champ n).
+ * [ÉCOUTE 04/12/2026] Chaque proposition, étiquette ou mot proposé a son propre 🔊 : l'élève l'écoute seul.
  */
 (function (global) {
   'use strict';
@@ -15,6 +21,7 @@
   function el(tag, attrs, enfants) {
     const n = document.createElement(tag);
     if (attrs) Object.keys(attrs).forEach(k => {
+      if (attrs[k] == null) return;
       if (k === 'texte') n.textContent = attrs[k];
       else if (k === 'classe') n.className = attrs[k];
       else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), attrs[k]);
@@ -24,17 +31,72 @@
     return n;
   }
 
+  /* Texte avec **gras** (comme dans l'Atelier) ; plat() l'enlève pour la lecture à voix haute. */
+  function riche(tag, attrs, texte) {
+    const n = el(tag, attrs);
+    String(texte == null ? '' : texte).split('**').forEach((m, i) => { if (m) n.appendChild(i % 2 ? el('strong', { texte: m }) : document.createTextNode(m)); });
+    return n;
+  }
+  const plat = t => String(t == null ? '' : t).replace(/\*\*/g, '').replace(/\[\[([^\]]*)\]\]/g, ' blanc ');
+
+  function parler(texte) {
+    if (!('speechSynthesis' in global) || !texte) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(plat(texte)); u.lang = 'fr-FR'; u.rate = 0.92;
+    speechSynthesis.speak(u);
+  }
+  // Petit 🔊 posé devant une proposition : l'élève l'écoute seule, sans la choisir.
+  function ecoute(texte) {
+    return el('button', { type: 'button', classe: 'ecoute-mini', title: 'Écouter', 'aria-label': 'Écouter : ' + plat(texte),
+      onclick: ev => { ev.stopPropagation(); ev.preventDefault(); parler(texte); } }, ['🔊']);
+  }
+
+  const ARASAAC = 'Pictogramme : ARASAAC (Sergio Palao), licence CC BY-NC-SA';
   function entete(act) {
-    const bloc = el('div', { classe: 'act-entete' });
-    if (act.image) bloc.appendChild(el('img', { src: act.image, alt: act.imageAlt || '', classe: 'act-image' }));
+    const bloc = el('div', { classe: 'act-entete' + (act.grande ? ' act-entete-doc' : '') });
+    const credit = act.credit !== undefined ? act.credit : ARASAAC;
+    if (act.image && !act.grande) bloc.appendChild(el('img', { src: act.image, alt: act.imageAlt || '', classe: 'act-image' }));
     const txt = el('div', { classe: 'act-textes' });
     if (act.titre) txt.appendChild(el('h2', { texte: act.titre }));
-    if (act.texte) String(act.texte).split('\n').forEach(p => txt.appendChild(el('p', { texte: p })));
-    if (act.consigne) txt.appendChild(el('p', { classe: 'act-consigne', texte: act.consigne }));
-    if (act.image) txt.appendChild(el('p', { classe: 'act-credit', texte: act.credit || 'Pictogramme : ARASAAC (Sergio Palao), licence CC BY-NC-SA' }));
+    if (act.texte) String(act.texte).split('\n').forEach(p => txt.appendChild(riche('p', {}, p)));
+    if (act.image && act.grande) txt.appendChild(el('img', { src: act.image, alt: act.imageAlt || '', classe: 'act-image-grande' }));
+    if (act.tableau) {
+      const t = el('table', { classe: 'act-tableau-doc' });
+      act.tableau.forEach((l, k) => t.appendChild(el('tr', {}, l.map(c => riche(k === 0 ? 'th' : 'td', {}, c)))));
+      txt.appendChild(t);
+    }
+    if (act.source) txt.appendChild(el('p', { classe: 'act-credit', texte: act.source }));
+    if (act.consigne) String(act.consigne).split('\n').forEach((p, i) => txt.appendChild(riche('p', { classe: i ? 'act-consigne-suite' : 'act-consigne' }, p)));
+    if (act.indice) txt.appendChild(riche('p', { classe: 'act-indice' }, '💡 ' + act.indice));
+    if (act.image && credit) txt.appendChild(el('p', { classe: 'act-credit', texte: credit }));
     bloc.appendChild(txt);
     return bloc;
   }
+  const lectureEntete = act => [act.titre, act.texte, act.audio, (act.tableau || []).map(l => l.join(' : ')).join('. '), act.consigne, act.indice].filter(Boolean).map(plat);
+
+  // Retour « essaie encore » ; après deux essais, « Voir la réponse » : l'élève n'est jamais bloqué.
+  function retourCorrection(zone, juste, texteJuste, texteFaux, rep, envoyer) {
+    zone.appendChild(el('p', { classe: 'act-retour ' + (juste ? 'ok' : 'ko'), texte: juste ? texteJuste : texteFaux }));
+    if (!juste && rep && !rep.vu && (rep.essais || 0) >= 2) {
+      zone.appendChild(el('div', { classe: 'act-ligne' }, [el('button', { type: 'button', classe: 'bouton-second', onclick: () => envoyer(Object.assign({}, rep, { vu: true })) }, ['👁 Voir la réponse'])]));
+    }
+  }
+
+  // Mélange stable (le même à chaque affichage) : les mots ne sont jamais dans l'ordre des trous.
+  function melanger(liste, graine) {
+    let h = 0; String(graine).split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) >>> 0; });
+    const t = liste.slice();
+    for (let i = t.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [t[i], t[j]] = [t[j], t[i]]; }
+    if (t.length > 1 && t.every((x, i) => x === liste[i])) t.push(t.shift());
+    return t;
+  }
+
+  // Comparaison souple d'une réponse écrite : majuscules, accents, espaces, ponctuation finale, € et % ne comptent pas.
+  function canon(s) {
+    return plat(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'")
+      .replace(/[.,;:!?]+$/g, '').replace(/[\s  €%]+/g, '').trim();
+  }
+  const pareil = (donne, attendu) => String(attendu).split('|').some(a => canon(a) === canon(donne)) && canon(donne) !== '';
 
   const TYPES = {};
 
@@ -43,12 +105,12 @@
     nom: 'Étape de cours',
     afficher(act, zone, etat, envoyer) {
       zone.appendChild(entete(act));
-      if (act.points) zone.appendChild(el('ul', { classe: 'act-points' }, act.points.map(p => el('li', { texte: p }))));
+      if (act.points) zone.appendChild(el('ul', { classe: 'act-points' }, act.points.map(p => riche('li', {}, p))));
       if (!etat.reponse) envoyer({ vu: true });
     },
     corriger() { return { statut: 'fait' }; },
     resumer() { return 'lu'; },
-    texteALire(act) { return [act.titre, act.texte, (act.points || []).join('. ')].filter(Boolean).join('. '); }
+    texteALire(act) { return lectureEntete(act).concat((act.points || []).map(plat)).join('. '); }
   };
 
   /* --- QCM : une seule bonne réponse --- */
@@ -56,7 +118,7 @@
     nom: 'Question à choix',
     afficher(act, zone, etat, envoyer) {
       zone.appendChild(entete(act));
-      zone.appendChild(el('p', { classe: 'act-question', texte: act.question }));
+      if (act.question) zone.appendChild(riche('p', { classe: 'act-question' }, act.question));
       const rep = etat.reponse;
       const corr = rep ? TYPES.qcm.corriger(act, rep) : null;
       const liste = el('div', { classe: 'act-choix' });
@@ -64,17 +126,17 @@
         let classe = 'choix';
         if (rep && rep.choix === i) classe += corr.statut === 'juste' ? ' choix-juste' : ' choix-faux';
         const b = el('button', { classe, type: 'button', onclick: () => envoyer({ choix: i }) }, [
-          el('span', { classe: 'choix-lettre', texte: String.fromCharCode(65 + i) }), el('span', { texte: c })
+          el('span', { classe: 'choix-lettre', texte: String.fromCharCode(65 + i) }), riche('span', {}, c)
         ]);
-        liste.appendChild(b);
+        liste.appendChild(el('div', { classe: 'choix-ligne' }, [ecoute(c), b]));
       });
       zone.appendChild(liste);
       if (rep) zone.appendChild(el('p', { classe: 'act-retour ' + (corr.statut === 'juste' ? 'ok' : 'ko'),
         texte: corr.statut === 'juste' ? 'Bravo, c’est juste.' + (act.explication ? ' ' + act.explication : '') : 'Pas tout à fait. Relis et choisis une autre réponse.' }));
     },
     corriger(act, rep) { return rep && rep.choix === act.bonne ? { statut: 'juste', bonnes: 1, total: 1 } : { statut: 'faux', bonnes: 0, total: 1 }; },
-    resumer(act, rep) { return rep ? String.fromCharCode(65 + rep.choix) : '—'; },
-    texteALire(act) { return [act.titre, act.texte, act.question].concat(act.choix.map((c, i) => 'Réponse ' + String.fromCharCode(65 + i) + ' : ' + c)).filter(Boolean).join('. '); }
+    resumer(act, rep) { return rep && act.choix[rep.choix] != null ? String.fromCharCode(65 + rep.choix) + '. ' + plat(act.choix[rep.choix]) : '—'; },
+    texteALire(act) { return lectureEntete(act).concat([plat(act.question)], act.choix.map((c, i) => 'Réponse ' + String.fromCharCode(65 + i) + ' : ' + plat(c))).filter(Boolean).join('. '); }
   };
 
   /* --- Sondage : pas de bonne réponse, résultats anonymes --- */
@@ -82,27 +144,28 @@
     nom: 'Sondage',
     afficher(act, zone, etat, envoyer) {
       zone.appendChild(entete(act));
-      zone.appendChild(el('p', { classe: 'act-question', texte: act.question }));
+      zone.appendChild(riche('p', { classe: 'act-question' }, act.question));
       const liste = el('div', { classe: 'act-choix' });
       act.choix.forEach((c, i) => {
         const choisi = etat.reponse && etat.reponse.choix === i;
-        liste.appendChild(el('button', { classe: 'choix' + (choisi ? ' choix-pris' : ''), type: 'button', onclick: () => envoyer({ choix: i }) }, [el('span', { texte: c })]));
+        liste.appendChild(el('div', { classe: 'choix-ligne' }, [ecoute(c), el('button', { classe: 'choix' + (choisi ? ' choix-pris' : ''), type: 'button', onclick: () => envoyer({ choix: i }) }, [el('span', { texte: c })])]));
       });
       zone.appendChild(liste);
       if (etat.reponse) zone.appendChild(el('p', { classe: 'act-retour ok', texte: 'Merci, ta réponse est envoyée. Tu peux la changer.' }));
     },
     corriger() { return { statut: 'fait' }; },
     resumer(act, rep) { return rep ? act.choix[rep.choix] : '—'; },
-    texteALire(act) { return [act.question].concat(act.choix).join('. '); }
+    texteALire(act) { return [plat(act.question)].concat(act.choix.map(plat)).join('. '); }
   };
 
-  /* --- Réponse courte : le professeur valide --- */
+  /* --- Réponse rédigée : le professeur valide --- */
   TYPES.courte = {
     nom: 'Réponse rédigée',
+    aValider: () => true,
     afficher(act, zone, etat, envoyer) {
       zone.appendChild(entete(act));
-      zone.appendChild(el('p', { classe: 'act-question', texte: act.question }));
-      const ta = el('textarea', { classe: 'act-texte', rows: '4', 'aria-label': 'Ta réponse', placeholder: 'Écris ta réponse ici…' });
+      if (act.question) String(act.question).split('\n').forEach((p, i) => zone.appendChild(riche('p', { classe: i ? 'act-consigne-suite' : 'act-question' }, p)));
+      const ta = el('textarea', { classe: 'act-texte', rows: String(act.lignes || 4), 'aria-label': 'Ta réponse', placeholder: 'Écris ta réponse ici…' });
       ta.value = etat.reponse ? etat.reponse.texte : '';
       zone.appendChild(ta);
       const ligne = el('div', { classe: 'act-ligne' });
@@ -111,10 +174,7 @@
         ligne.appendChild(el('button', { classe: 'bouton-second', type: 'button', onclick: () => dicter(ta) }, ['🎤 Je dicte']));
       }
       zone.appendChild(ligne);
-      const v = etat.validation;
-      if (v === 'ok') zone.appendChild(el('p', { classe: 'act-retour ok', texte: 'Ton professeur a validé ta réponse. Bravo !' }));
-      else if (v === 'refaire') zone.appendChild(el('p', { classe: 'act-retour ko', texte: 'Ton professeur te demande de compléter ta réponse.' }));
-      else if (etat.reponse) zone.appendChild(el('p', { classe: 'act-retour attente', texte: 'Réponse envoyée. Ton professeur va la lire.' }));
+      retourValidation(zone, etat);
     },
     corriger(act, rep, validation) {
       if (!rep) return { statut: 'faux' };
@@ -123,8 +183,14 @@
       return { statut: 'a_valider' };
     },
     resumer(act, rep) { return rep ? rep.texte : '—'; },
-    texteALire(act) { return [act.titre, act.texte, act.question].filter(Boolean).join('. '); }
+    texteALire(act) { return lectureEntete(act).concat([plat(act.question)]).filter(Boolean).join('. '); }
   };
+  function retourValidation(zone, etat) {
+    const v = etat.validation;
+    if (v === 'ok') zone.appendChild(el('p', { classe: 'act-retour ok', texte: 'Ton professeur a validé ta réponse. Bravo !' }));
+    else if (v === 'refaire') zone.appendChild(el('p', { classe: 'act-retour ko', texte: 'Ton professeur te demande de compléter ta réponse.' }));
+    else if (etat.reponse) zone.appendChild(el('p', { classe: 'act-retour attente', texte: 'Réponse envoyée. Ton professeur va la lire.' }));
+  }
 
   function dicter(ta) {
     const R = global.SpeechRecognition || global.webkitSpeechRecognition;
@@ -132,6 +198,205 @@
     r.onresult = e => { ta.value = (ta.value ? ta.value + ' ' : '') + e.results[0][0].transcript; };
     r.start();
   }
+
+  /* --- Cocher : plusieurs bonnes réponses --- */
+  TYPES.cocher = {
+    nom: 'Cases à cocher',
+    afficher(act, zone, etat, envoyer) {
+      zone.appendChild(entete(act));
+      if (act.question) zone.appendChild(riche('p', { classe: 'act-question' }, act.question));
+      const rep = etat.reponse, verifie = !!(rep && rep.verifie);
+      const coches = new Set((rep && rep.coches) || []);
+      const liste = el('div', { classe: 'act-choix' });
+      act.items.forEach((it, i) => {
+        const b = el('button', { type: 'button', classe: 'choix coche' + (coches.has(i) ? ' choix-pris' : ''), 'aria-pressed': coches.has(i) ? 'true' : 'false' },
+          [el('span', { classe: 'case-coche', texte: coches.has(i) ? '✔' : '' }), riche('span', {}, it.texte)]);
+        if (verifie && coches.has(i)) b.classList.add(it.juste ? 'choix-juste' : 'choix-faux');
+        if (rep && rep.vu && it.juste && !coches.has(i)) b.classList.add('choix-manque');
+        b.onclick = () => {
+          if (coches.has(i)) coches.delete(i); else coches.add(i);
+          b.classList.toggle('choix-pris', coches.has(i)); b.setAttribute('aria-pressed', coches.has(i) ? 'true' : 'false');
+          b.firstChild.textContent = coches.has(i) ? '✔' : ''; b.classList.remove('choix-juste', 'choix-faux');
+        };
+        liste.appendChild(el('div', { classe: 'choix-ligne' }, [ecoute(it.texte), b]));
+      });
+      zone.appendChild(liste);
+      zone.appendChild(el('div', { classe: 'act-ligne' }, [el('button', { classe: 'bouton-principal', type: 'button',
+        onclick: () => envoyer({ coches: Array.from(coches).sort((a, b) => a - b), verifie: true, essais: ((rep && rep.essais) || 0) + 1 }) }, ['Je vérifie'])]));
+      if (verifie) {
+        const c = TYPES.cocher.corriger(act, rep);
+        retourCorrection(zone, c.statut === 'juste', 'Bravo, c’est juste !' + (act.explication ? ' ' + act.explication : ''),
+          rep.vu ? 'Les bonnes réponses sont entourées en vert.' : 'Pas encore : une case est en trop ou il en manque. Change tes cases, puis vérifie encore.', rep, envoyer);
+      }
+    },
+    corriger(act, rep) {
+      if (!rep) return { statut: 'faux' };
+      if (!rep.verifie) return { statut: 'en_cours' };
+      const c = rep.coches || [];
+      let bonnes = 0;
+      act.items.forEach((it, i) => { if (!!it.juste === (c.indexOf(i) >= 0)) bonnes++; });
+      const total = act.items.length;
+      return { statut: bonnes === total ? 'juste' : bonnes > 0 ? 'partiel' : 'faux', bonnes, total };
+    },
+    resumer(act, rep) { return rep ? (rep.coches || []).map(i => plat((act.items[i] || {}).texte)).join(' ; ') || 'rien coché' : '—'; },
+    texteALire(act) { return lectureEntete(act).concat([plat(act.question)], act.items.map(it => plat(it.texte))).filter(Boolean).join('. '); }
+  };
+
+  /* --- Texte à trous : écrit au clavier, ou avec des mots proposés (banque) --- */
+  const trousDe = act => { const t = []; String(act.trous).replace(/\[\[([^\]]*)\]\]/g, (m, a) => { t.push(a); return m; }); return t; };
+  TYPES.trous = {
+    nom: 'Texte à trous',
+    afficher(act, zone, etat, envoyer) {
+      zone.appendChild(entete(act));
+      const rep = etat.reponse, verifie = !!(rep && rep.verifie);
+      const attendus = trousDe(act);
+      const mots = (rep && rep.mots ? rep.mots.slice() : attendus.map(() => ''));
+      const banque = act.banque ? melanger(act.banque, act.id) : null;
+      let choisi = mots.findIndex(m => !m); if (choisi < 0) choisi = 0;
+      const texte = el('div', { classe: 'trous-texte' });
+      const cases = [];
+      const corr = k => verifie ? (pareil(mots[k], attendus[k]) ? ' trou-juste' : ' trou-faux') : '';
+      function dessinerTexte() {
+        texte.innerHTML = ''; cases.length = 0;
+        let k = 0;
+        String(act.trous).split('\n').forEach(ligne => {
+          const p = el('p');
+          ligne.split(/(\[\[[^\]]*\]\])/).forEach(m => {
+            if (!/^\[\[/.test(m)) { if (m) String(m).split('**').forEach((x, i) => { if (x) p.appendChild(i % 2 ? el('strong', { texte: x }) : document.createTextNode(x)); }); return; }
+            const j = k++;
+            if (banque) {
+              const b = el('button', { type: 'button', classe: 'trou' + (j === choisi ? ' trou-choisi' : '') + (mots[j] ? ' trou-plein' : '') + corr(j), 'aria-label': 'Trou ' + (j + 1) + (mots[j] ? ' : ' + mots[j] : ', vide') },
+                [mots[j] || '……']);
+              b.onclick = () => { if (j === choisi && mots[j]) mots[j] = ''; choisi = j; dessinerTexte(); dessinerBanque(); };
+              cases.push(b); p.appendChild(b);
+            } else {
+              const inp = el('input', { type: 'text', classe: 'trou-saisie' + corr(j), size: String(Math.max(6, attendus[j].length + 2)), 'aria-label': 'Trou ' + (j + 1), autocomplete: 'off', spellcheck: 'false' });
+              inp.value = mots[j] || '';
+              inp.oninput = () => { mots[j] = inp.value; inp.classList.remove('trou-juste', 'trou-faux'); };
+              cases.push(inp); p.appendChild(inp);
+            }
+          });
+          texte.appendChild(p);
+        });
+      }
+      const zoneBanque = el('div', { classe: 'trous-banque' });
+      function dessinerBanque() {
+        if (!banque) return;
+        zoneBanque.innerHTML = '';
+        zoneBanque.appendChild(el('div', { classe: 'act-aide', texte: 'Mots proposés : touche un trou, puis touche un mot.' }));
+        const ligne = el('div', { classe: 'trous-mots' });
+        banque.forEach(m => {
+          const utilise = mots.indexOf(m) >= 0;
+          ligne.appendChild(el('span', { classe: 'mot-ligne' }, [ecoute(m), el('button', { type: 'button', classe: 'mot' + (utilise ? ' mot-utilise' : ''), onclick: () => {
+            mots[choisi] = m;
+            const suivant = mots.findIndex(x => !x); if (suivant >= 0) choisi = suivant;
+            dessinerTexte(); dessinerBanque();
+          } }, [m])]));
+        });
+        zoneBanque.appendChild(ligne);
+      }
+      dessinerTexte();
+      zone.appendChild(texte);
+      if (banque) { dessinerBanque(); zone.appendChild(zoneBanque); }
+      zone.appendChild(el('div', { classe: 'act-ligne' }, [el('button', { classe: 'bouton-principal', type: 'button', onclick: () => {
+        if (!mots.some(m => String(m || '').trim())) return;
+        envoyer({ mots: mots.map(m => String(m || '').trim()), verifie: true, essais: ((rep && rep.essais) || 0) + 1 });
+      } }, ['Je vérifie'])]));
+      if (verifie) {
+        const c = TYPES.trous.corriger(act, rep);
+        retourCorrection(zone, c.statut === 'juste', 'Bravo, c’est juste !' + (act.explication ? ' ' + act.explication : ''),
+          c.bonnes + ' sur ' + c.total + ' juste(s). Corrige les cases orange, puis vérifie encore.', rep, envoyer);
+        if (rep.vu && c.statut !== 'juste') zone.appendChild(el('p', { classe: 'act-retour ok', texte: 'La réponse : ' + plat(String(act.trous).replace(/\[\[([^\]]*)\]\]/g, (m, a) => a.split('|')[0])).replace(/\n/g, ' ') }));
+      }
+    },
+    corriger(act, rep) {
+      if (!rep) return { statut: 'faux' };
+      if (!rep.verifie) return { statut: 'en_cours' };
+      const att = trousDe(act), m = rep.mots || [];
+      let bonnes = 0; att.forEach((a, k) => { if (pareil(m[k] || '', a)) bonnes++; });
+      return { statut: bonnes === att.length ? 'juste' : bonnes > 0 ? 'partiel' : 'faux', bonnes, total: att.length };
+    },
+    resumer(act, rep) { return rep ? (rep.mots || []).map(m => m || '…').join(' / ') : '—'; },
+    texteALire(act) { return lectureEntete(act).concat([plat(act.trous)], act.banque ? ['Mots proposés : ' + melanger(act.banque, act.id).join(', ')] : []).filter(Boolean).join('. '); }
+  };
+
+  /* --- Tableau à compléter : cases données, cases à écrire (le professeur valide), cases à choisir --- */
+  // act.colonnes : en-têtes ; act.lignes : [cellule, ...] ; cellule = texte donné | { attendu } (à écrire) | { options, bonne } (à choisir)
+  const libres = act => { const t = []; act.lignes.forEach((l, i) => l.forEach((c, j) => { if (c && typeof c === 'object' && !c.options) t.push(i + '-' + j); })); return t; };
+  const aChoisir = act => { const t = []; act.lignes.forEach((l, i) => l.forEach((c, j) => { if (c && typeof c === 'object' && c.options) t.push(i + '-' + j); })); return t; };
+  const celluleDe = (act, cle) => { const p = cle.split('-'); return act.lignes[+p[0]][+p[1]]; };
+  TYPES.tableau = {
+    nom: 'Tableau à compléter',
+    aValider: act => libres(act).length > 0,
+    afficher(act, zone, etat, envoyer) {
+      zone.appendChild(entete(act));
+      const rep = etat.reponse, verifie = !!(rep && rep.verifie);
+      const valeurs = Object.assign({}, (rep && rep.cellules) || {});
+      const t = el('table', { classe: 'act-tableau' });
+      if (act.colonnes) t.appendChild(el('tr', {}, act.colonnes.map(h => riche('th', {}, h))));
+      act.lignes.forEach((l, i) => {
+        const tr = el('tr');
+        l.forEach((c, j) => {
+          const cle = i + '-' + j;
+          if (c == null || typeof c !== 'object') { tr.appendChild(riche(j === 0 ? 'th' : 'td', { classe: j === 0 ? 'ligne-titre' : 'donne' }, c == null ? '' : c)); return; }
+          const td = el('td', { classe: 'a-remplir' });
+          if (c.options) {
+            const liste = el('div', { classe: 'act-choix serre' });
+            c.options.forEach(o => {
+              const pris = valeurs[cle] === o;
+              let classe = 'choix petit-choix' + (pris ? ' choix-pris' : '');
+              if (verifie && pris) classe += o === c.bonne ? ' choix-juste' : ' choix-faux';
+              if (rep && rep.vu && o === c.bonne && !pris) classe += ' choix-manque';
+              const b = el('button', { type: 'button', classe }, [riche('span', {}, o)]);
+              b.onclick = () => { valeurs[cle] = o; liste.querySelectorAll('.choix').forEach(x => x.classList.remove('choix-pris', 'choix-juste', 'choix-faux')); b.classList.add('choix-pris'); };
+              liste.appendChild(el('div', { classe: 'choix-ligne' }, [ecoute(o), b]));
+            });
+            td.appendChild(liste);
+          } else {
+            const ta = el('textarea', { classe: 'act-texte cellule', rows: '2', 'aria-label': (act.colonnes ? plat(act.colonnes[j]) + ' : ' : '') + plat(l[0]) });
+            ta.value = valeurs[cle] || '';
+            ta.oninput = () => { valeurs[cle] = ta.value; };
+            td.appendChild(ta);
+          }
+          tr.appendChild(td);
+        });
+        t.appendChild(tr);
+      });
+      zone.appendChild(el('div', { classe: 'act-tableau-cadre' }, [t]));
+      const ecrire = libres(act).length > 0;
+      zone.appendChild(el('div', { classe: 'act-ligne' }, [el('button', { classe: 'bouton-principal', type: 'button', onclick: () => {
+        const propre = {}; Object.keys(valeurs).forEach(k => { const v = String(valeurs[k] || '').trim(); if (v) propre[k] = v; });
+        if (!Object.keys(propre).length) return;
+        envoyer({ cellules: propre, verifie: true, essais: ((rep && rep.essais) || 0) + 1 });
+      } }, [ecrire ? 'J’envoie mon tableau' : 'Je vérifie'])]));
+      if (verifie) {
+        const c = TYPES.tableau.corriger(act, rep, etat.validation);
+        if (ecrire) retourValidation(zone, etat);
+        else retourCorrection(zone, c.statut === 'juste', 'Bravo, tout est juste !', rep.vu ? 'Les bonnes réponses sont entourées en vert.' : c.bonnes + ' sur ' + c.total + ' juste(s). Change les cases orange, puis vérifie encore.', rep, envoyer);
+      }
+    },
+    corriger(act, rep, validation) {
+      if (!rep) return { statut: 'faux' };
+      const ch = aChoisir(act), lib = libres(act), v = rep.cellules || {};
+      let bonnes = 0; ch.forEach(k => { if (v[k] === celluleDe(act, k).bonne) bonnes++; });
+      if (lib.length) {
+        if (validation === 'ok') return { statut: bonnes === ch.length ? 'juste' : 'partiel' };
+        if (validation === 'refaire') return { statut: 'partiel' };
+        return { statut: 'a_valider' };
+      }
+      if (!rep.verifie) return { statut: 'en_cours' };
+      return { statut: bonnes === ch.length ? 'juste' : bonnes > 0 ? 'partiel' : 'faux', bonnes, total: ch.length };
+    },
+    resumer(act, rep) {
+      if (!rep) return '—';
+      const v = rep.cellules || {};
+      return act.lignes.map((l, i) => l.map((c, j) => (c && typeof c === 'object') ? (v[i + '-' + j] || '…') : null).filter(x => x != null).join(' · ')).filter(Boolean).join(' | ');
+    },
+    texteALire(act) {
+      const lignes = act.lignes.map(l => l.map(c => c == null ? '' : typeof c !== 'object' ? plat(c) : c.options ? 'au choix : ' + c.options.map(plat).join(', ou ') : 'à compléter').join(' : '));
+      return lectureEntete(act).concat(act.colonnes ? ['Colonnes : ' + act.colonnes.map(plat).join(', ')] : [], lignes).filter(Boolean).join('. ');
+    }
+  };
 
   /* --- Classer : glisser chaque étiquette dans la bonne case (tri, processus) --- */
   function afficherClasser(act, zone, etat, envoyer, enChaine) {
@@ -149,7 +414,7 @@
     act.cases.forEach((c, i) => {
       if (enChaine && i > 0) cases.appendChild(el('div', { classe: 'chaine-fleche', 'aria-hidden': 'true', texte: c.lien || '→' }));
       const z = el('div', { classe: 'classer-case', 'data-case': c.id, style: c.couleur ? '--case:' + c.couleur : '' }, [
-        el('div', { classe: 'case-titre', texte: c.nom })
+        el('div', { classe: 'case-titre' }, [ecoute(c.nom), ' ', c.nom])
       ]);
       if (c.aide) z.appendChild(el('div', { classe: 'case-aide', texte: c.aide }));
       z.appendChild(el('div', { classe: 'case-contenu' }));
@@ -162,13 +427,14 @@
     function etiquette(item) {
       const b = el('button', { classe: 'etiquette', type: 'button', 'data-item': item.id }, [item.texte]);
       if (verifie && placements[item.id]) b.classList.add(placements[item.id] === item.case ? 'etiquette-juste' : 'etiquette-fausse');
+      if (choisi === item.id) b.classList.add('etiquette-choisie');
       b.addEventListener('click', ev => {
         ev.stopPropagation();
         if (choisi === item.id) { choisi = null; } else { choisi = item.id; }
         dessiner();
       });
       activerGlisser(b, item.id);
-      return b;
+      return el('span', { classe: 'etiquette-ligne' }, [ecoute(item.texte), b]);
     }
 
     function activerGlisser(b, itemId) {
@@ -225,7 +491,6 @@
       Object.values(zonesParId).forEach(z => { z.querySelector('.case-contenu').innerHTML = ''; });
       act.items.forEach(item => {
         const e = etiquette(item);
-        if (choisi === item.id) e.classList.add('etiquette-choisie');
         const ou = placements[item.id];
         if (ou && zonesParId[ou]) zonesParId[ou].querySelector('.case-contenu').appendChild(e);
         else reserve.appendChild(e);
@@ -240,7 +505,7 @@
 
     const nbPlaces = Object.keys(placements).length;
     const ligne = el('div', { classe: 'act-ligne' });
-    ligne.appendChild(el('button', { classe: 'bouton-principal', type: 'button', disabled: nbPlaces < act.items.length ? 'disabled' : null,
+    ligne.appendChild(el('button', { classe: 'bouton-principal', type: 'button',
       onclick: () => envoyer({ placements: Object.assign({}, placements), verifie: true }) }, ['Je vérifie']));
     if (nbPlaces < act.items.length) ligne.lastChild.setAttribute('disabled', 'disabled'); else ligne.lastChild.removeAttribute('disabled');
     zone.appendChild(ligne);
@@ -270,7 +535,7 @@
     afficher(act, zone, etat, envoyer) { afficherClasser(act, zone, etat, envoyer, false); },
     corriger: corrigerClasser,
     resumer(act, rep) { const c = corrigerClasser(act, rep); return c.bonnes + '/' + c.total; },
-    texteALire(act) { return [act.titre, act.texte, act.consigne, 'Les cases : ' + act.cases.map(c => c.nom).join(', '), 'Les étiquettes : ' + act.items.map(i => i.texte).join('. ')].filter(Boolean).join('. '); }
+    texteALire(act) { return lectureEntete(act).concat(['Les cases : ' + act.cases.map(c => c.nom).join(', '), 'Les étiquettes : ' + act.items.map(i => i.texte).join('. ')]).filter(Boolean).join('. '); }
   };
 
   /* --- Processus d'apparition du dommage : même moteur, cases en chaîne --- */
@@ -282,7 +547,28 @@
     texteALire: (act) => TYPES.classer.texteALire(act)
   };
 
+  /* ---------- Niveaux ---------- */
+  const NIVEAUX = { standard: 'Standard', adapte: 'Adapté', essentiel: 'Essentiel' };
+  // L'activité vue à un niveau : la variante du niveau (l'Essentiel reprend l'Adapté s'il n'a pas la sienne).
+  function resoudre(act, niveau) {
+    if (!act || !act.variantes) return act;
+    const v = act.variantes[niveau] || (niveau === 'essentiel' ? act.variantes.adapte : null);
+    const r = Object.assign({}, act, v || {});
+    delete r.variantes; r.id = act.id;
+    return r;
+  }
+  // Statut et résumé d'une réponse, au niveau où elle a été donnée.
+  function statut(act, rep, validation) {
+    const a = resoudre(act, rep && rep.n);
+    const t = TYPES[a.type];
+    try { return t ? t.corriger(a, rep, validation) : { statut: 'fait' }; } catch (e) { return { statut: 'faux' }; }
+  }
+  function resumer(act, rep) {
+    const a = resoudre(act, rep && rep.n);
+    try { return TYPES[a.type].resumer(a, rep); } catch (e) { return '—'; }
+  }
+  const aValider = a => !!(TYPES[a.type] && TYPES[a.type].aValider && TYPES[a.type].aValider(a));
+
   global.MapseDirect = global.MapseDirect || {};
-  global.MapseDirect.types = TYPES;
-  global.MapseDirect.el = el;
+  Object.assign(global.MapseDirect, { types: TYPES, el, riche, plat, parler, NIVEAUX, resoudre, statut, resumer, aValider });
 })(window);
