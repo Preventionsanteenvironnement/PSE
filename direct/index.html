@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaPSE Direct</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/direct.css?v=20261204k">
+<link rel="stylesheet" href="css/direct.css?v=20261204m">
 </head>
 <body>
 <header class="barre">
@@ -49,10 +49,10 @@
   <button type="button" class="nav cache" id="b-suiv">Suivant →</button>
 </nav>
 
-<script src="js/direct-store.js?v=20261204k"></script>
-<script src="js/direct-firebase.js?v=20261204k"></script>
-<script src="js/direct-activites.js?v=20261204k"></script>
-<script src="js/direct-eleve-plus.js?v=20261204k"></script>
+<script src="js/direct-store.js?v=20261204m"></script>
+<script src="js/direct-firebase.js?v=20261204m"></script>
+<script src="js/direct-activites.js?v=20261204m"></script>
+<script src="js/direct-eleve-plus.js?v=20261204m"></script>
 <script>
 (function () {
   'use strict';
@@ -65,7 +65,9 @@
   const SESSION = 'mapse-direct-eleve';
 
   let code = null, seance = null, consigne = {}, moi = null;
-  let consigneRecue = false; // tant que les réglages de l'élève ne sont pas arrivés, on n'écrit pas sa position (sinon un rechargement le ramène au début)
+  // Tant que les réglages de l'élève (sa consigne) ne sont pas réellement arrivés, on n'écrit ni sa position ni son activité :
+  // sinon un rechargement sur une liaison lente le ramènerait à l'étape de la classe. Après 4 s, on affiche quand même, sans rien écrire.
+  let consigneRecue = false, affichageForce = false;
   let cleAffichee = '', lus = new Set(), dernierTexte = '';
 
   /* ---------- Entrée en deux temps : code élève, puis code de séance ---------- */
@@ -128,6 +130,7 @@
   const NOMS = ['Renard', 'Panda', 'Tigre', 'Lion', 'Hibou', 'Dauphin', 'Koala', 'Loup', 'Aigle', 'Tortue', 'Comète', 'Éclair'];
   const QUALITES = ['rapide', 'malin', 'calme', 'curieux', 'courageux', 'joyeux', 'agile', 'brillant'];
   const PROFIL = 'mapse-direct-profil'; // souvenir sur cet appareil, pour les séances suivantes
+  function pseudoPermis(p) { const m = String(p || '').split(' '); return m.length === 2 && NOMS.indexOf(m[0]) >= 0 && QUALITES.indexOf(m[1]) >= 0; }
   function nettoyerPseudo(p) { return String(p || '').replace(/[^A-Za-zÀ-ÖØ-öø-ÿ0-9 '\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); }
   function choisirProfil(id, refaire) {
     let memo = {}; try { memo = JSON.parse(localStorage.getItem(PROFIL + ':' + code) || '{}'); } catch (e) {}
@@ -136,7 +139,7 @@
     carte.innerHTML = '';
     carte.appendChild(el('div', { classe: 'etape-num', texte: refaire ? 'Ton professeur te demande un autre pseudo' : 'Dernière étape' }));
     carte.appendChild(el('h1', { texte: 'Choisis ton pseudo et ton avatar' }));
-    carte.appendChild(el('p', { texte: 'Les autres verront seulement ton pseudo et ton avatar. Ton professeur sait que c’est toi grâce à ton code.' }));
+    carte.appendChild(el('p', { texte: 'Ton pseudo est tiré au sort : touche « Un autre » pour en changer. Les autres verront seulement ton pseudo et ton avatar ; ton professeur sait que c’est toi grâce à ton code.' }));
     const grille = el('div', { classe: 'avatars', role: 'radiogroup', 'aria-label': 'Avatar' });
     function dessinerAvatars() {
       grille.innerHTML = '';
@@ -144,15 +147,17 @@
     }
     dessinerAvatars();
     carte.appendChild(grille);
-    const champ = el('input', { classe: 'champ champ-pseudo', maxlength: '16', 'aria-label': 'Pseudo', placeholder: 'Ton pseudo' });
-    champ.value = refaire ? '' : (memo.pseudo || '');
+    // [04/12/2026] Pseudo tiré au sort seulement (animal + qualité) : un vrai nom ne peut pas partir en ligne.
+    const auHasard = () => NOMS[Math.floor(Math.random() * NOMS.length)] + ' ' + QUALITES[Math.floor(Math.random() * QUALITES.length)];
+    const champ = el('input', { classe: 'champ champ-pseudo', maxlength: '16', 'aria-label': 'Pseudo', readonly: 'readonly' });
+    champ.value = (!refaire && pseudoPermis(memo.pseudo)) ? memo.pseudo : auHasard();
     const err = el('div', { classe: 'erreur', role: 'alert' });
     carte.appendChild(el('div', { classe: 'ligne-pseudo' }, [champ, el('button', { type: 'button', classe: 'bouton-second', onclick: () => {
-      champ.value = NOMS[Math.floor(Math.random() * NOMS.length)] + ' ' + QUALITES[Math.floor(Math.random() * QUALITES.length)]; } }, ['🎲 Au hasard'])]));
+      let p; do { p = auHasard(); } while (p === champ.value); champ.value = p; } }, ['🎲 Un autre'])]));
     carte.appendChild(err);
     carte.appendChild(el('button', { type: 'button', classe: 'bouton-principal', onclick: () => {
       const p = nettoyerPseudo(champ.value);
-      if (p.length < 2) { err.textContent = 'Écris un pseudo d’au moins 2 lettres, ou touche « Au hasard ».'; return; }
+      if (!pseudoPermis(p)) { champ.value = auHasard(); return; }
       if (p.toUpperCase().replace(/\s/g, '') === code) { err.textContent = 'Ne mets pas ton code comme pseudo : il doit rester secret.'; return; }
       try { localStorage.setItem(PROFIL + ':' + code, JSON.stringify({ pseudo: p, avatar })); } catch (e) {}
       store.majEleve(id, code, { code, pseudo: p, avatar, pseudoLe: Date.now() });
@@ -174,8 +179,8 @@
     carte.innerHTML = '';
     carte.appendChild(el('div', { classe: 'etape-num', texte: 'Un instant' }));
     const c = e && e.code;
-    carte.appendChild(el('h1', { texte: c === 'place-prise' ? 'Ton code est déjà connecté' : c === 'place-liberee' ? 'Tu continues sur un autre appareil' : 'Connexion impossible' }));
-    carte.appendChild(el('p', { texte: c === 'place-prise'
+    carte.appendChild(el('h1', { texte: c === 'place-prise' ? 'Ton code est déjà connecté' : c === 'place-liberee' ? 'Tu continues sur un autre appareil' : c === 'autre-onglet' ? 'Ton cours est ouvert dans un autre onglet' : 'Connexion impossible' }));
+    carte.appendChild(el('p', { texte: c === 'autre-onglet' ? 'Continue dans l’autre onglet et ferme celui-ci. Ton travail est gardé.' : c === 'place-prise'
       ? 'Ton code est déjà utilisé sur un autre appareil pour cette séance. Lève la main : ton professeur peut libérer ta place, puis touche « Réessayer ».'
       : c === 'place-liberee'
         ? 'Ton professeur a libéré ta place : cette page s’arrête ici. Continue sur l’autre appareil, ou touche « Réessayer » pour revenir sur celui-ci.'
@@ -214,13 +219,20 @@
     $('dock').classList.remove('cache');
     majEntete();
     if (!D.elevePlus.branche) { D.elevePlus.branche = true; D.elevePlus.brancher({ seance: () => seance, consigne: () => consigne, moi: () => moi, ecrire: p => ecrireMoi(p), pret: () => !!(moi && seance && !termine) }); }
-    consigneRecue = false;
-    setTimeout(() => { if (!consigneRecue) { consigneRecue = true; rafraichir(); } }, 4000); // liaison lente : on affiche quand même
+    consigneRecue = false; affichageForce = false;
+    setTimeout(() => { if (!consigneRecue) { affichageForce = true; rafraichir(); } }, 4000); // liaison lente : on affiche, sans écrire
     ecoutes.push(store.ecouterSeance(id, s => { seance = s; rafraichir(); }));
     ecoutes.push(store.ecouterConsigne(id, code, c => { consigne = c || {}; consigneRecue = true; rafraichir(); }));
-    battement = setInterval(() => ecrireMoi({ vu: Date.now() }), D.BATTEMENT_MS || 5000);
+    battement = setInterval(() => ecrireMoi(Object.assign({ vu: Date.now() }, D.elevePlus.paquet())), D.BATTEMENT_MS || 5000);
+    // [04/12/2026] Un seul onglet par élève : si le cours s'ouvre dans un autre onglet de cet appareil, celui-ci s'arrête
+    // (deux onglets s'écraseraient leurs réponses).
+    try {
+      const canal = new BroadcastChannel('mapse-direct:' + id + ':' + code), moiOnglet = Math.random().toString(36).slice(2);
+      canal.onmessage = ev => { if (ev.data && ev.data.onglet !== moiOnglet && !termine) { arreter(); bloquer({ code: 'autre-onglet' }); canal.close(); } };
+      canal.postMessage({ onglet: moiOnglet });
+    } catch (e) {}
     document.addEventListener('visibilitychange', () => { if (!termine && document.visibilityState === 'visible') ecrireMoi({ vu: Date.now(), connecte: true }); });
-    window.addEventListener('beforeunload', () => { if (!termine) ecrireMoi({ connecte: false, vu: Date.now() - D.PRESENCE_MS }); });
+    window.addEventListener('beforeunload', () => { if (!termine) ecrireMoi(Object.assign({ connecte: false, vu: Date.now() - D.PRESENCE_MS }, D.elevePlus.paquet())); });
     // Le professeur a libéré la place (changement d'appareil) : cet appareil s'arrête et le dit.
     store.surPlacePerdue = () => { arreter(); bloquer({ code: 'place-liberee' }); };
   }
@@ -243,23 +255,24 @@
   function rafraichir() {
     if (!seance) return;
     if (!seance.ouverte) { arreter(); $('voile-fin').classList.remove('cache'); return; }
-    if (!consigneRecue) return;
-    document.body.classList.toggle('grand', !!consigne.grand);
+    if (!consigneRecue && !affichageForce) return;
+    const peutEcrire = consigneRecue;
+    document.documentElement.classList.toggle('grand', !!consigne.grand);
     // Le professeur parle à toute la classe (seance.fige) ou à cet élève seul (consigne.fige)
     $('voile-fige').classList.toggle('cache', !(seance.fige || consigne.fige));
     if (seance.fige || consigne.fige) majVoileProf(!seance.fige);
     D.elevePlus.maj();
     // Le professeur emmène cet élève à une activité précise
-    if (consigne.allerA && consigne.allerA.le > (moi.allerALe || 0)) ecrireMoi({ position: consigne.allerA.i, allerALe: consigne.allerA.le });
-    restaurer();
+    if (peutEcrire && consigne.allerA && consigne.allerA.le > (moi.allerALe || 0)) ecrireMoi({ position: consigne.allerA.i, allerALe: consigne.allerA.le });
+    if (peutEcrire) restaurer();
     // le professeur a refusé le pseudo : on en redemande un
     if (consigne.repseudo && consigne.repseudo > (moi.pseudoLe || 0) && $('vue-entree').classList.contains('cache')) { choisirProfil(seance.id, true); return; }
     // la main est baissée par le professeur (« J'arrive »)
     if (moi.main && consigne.baisserMain && consigne.baisserMain > (moi.mainLe || 0)) agir({ main: false });
     const i = indexCourant();
-    if (moi.actuelle !== i) agir({ actuelle: i, actuelleLe: Date.now(), fini: false });
+    if (peutEcrire && moi.actuelle !== i) agir({ actuelle: i, actuelleLe: Date.now(), fini: false });
     // en mode piloté, la position suit le professeur : si la classe passe en rythme libre, l'élève repart d'ici
-    if (seance.mode === 'pilote' && !consigne.libere && moi.position !== i) ecrireMoi({ position: i });
+    if (peutEcrire && seance.mode === 'pilote' && !consigne.libere && moi.position !== i) ecrireMoi({ position: i });
     const niveau = niveauEleve();
     const act = D.resoudre(seance.activites[i], niveau);
     // barre d'avancement
@@ -276,7 +289,7 @@
     $('b-main').classList.toggle('active', !!moi.main);
     $('b-fini').classList.toggle('active', !!moi.fini);
     // activité : on ne redessine que si quelque chose la concernant a changé
-    const valid = (consigne.validations || {})[act.id];
+    const valid = D.validationPour(consigne.validations, act.id, reponseDuNiveau(act.id, niveau));
     const devoile = !!(consigne.devoile || {})[act.id];
     const corrClasse = !!(seance.corrections || {})[act.id];
     const cleNouvelle = [act.id, JSON.stringify(reponseDuNiveau(act.id, niveau)), valid || '', consigne.grand ? 1 : 0, niveau, devoile ? 1 : 0, corrClasse ? 1 : 0].join('|');
@@ -309,7 +322,14 @@
     const tentatives = Object.assign({}, sv.tentatives || {}, moi.tentatives || {});
     const lusTous = Array.from(new Set((sv.messagesLus || []).concat(moi.messagesLus || [])));
     lusTous.forEach(x => lus.add(x));
-    ecrireMoi({ reponses, tentatives, messagesLus: lusTous, position: Math.max(moi.position || 0, sv.position || 0), restaureLe: sv.le || Date.now() });
+    // temps, jours, sorties, travail du jour : on garde le plus complet des deux
+    const fusion = (a, b, f) => { const r = Object.assign({}, a || {}); Object.keys(b || {}).forEach(k => { r[k] = k in r ? f(r[k], b[k]) : b[k]; }); return r; };
+    const temps = fusion(sv.temps, moi.temps, (x, y) => Math.max(Number(x) || 0, Number(y) || 0));
+    const jours = fusion(sv.jours, moi.jours, (x, y) => ({ de: Math.min(x.de || y.de, y.de || x.de), a: Math.max(x.a || 0, y.a || 0) }));
+    const travail = fusion(sv.travail, moi.travail, (x, y) => Array.from(new Set([].concat(x || [], y || []))));
+    const sorties = (Array.isArray(sv.sorties) ? sv.sorties : []).concat(Array.isArray(moi.sorties) ? moi.sorties : []).slice(-60);
+    ecrireMoi({ reponses, tentatives, messagesLus: lusTous, position: Math.max(moi.position || 0, sv.position || 0), temps, jours, travail, sorties, restaureLe: sv.le || Date.now() });
+    D.elevePlus.oublier();
   }
 
   /* [AVATAR DU PROFESSEUR 04/12/2026] Quand le professeur fige les écrans, l'élève voit son avatar : il lui parle. */
@@ -321,10 +341,18 @@
     $('fige-texte').textContent = seul ? 'Regarde ton professeur : il vient te voir.' : 'Regarde ton professeur et écoute.';
   }
 
-  let brouillonMinuteur = null;
+  let brouillonMinuteur = null, brouillonTexte = null;
   const aCorriger = a => ['courte', 'tableau', 'trous', 'cocher', 'classer', 'processus'].indexOf(a.type) >= 0;
+  let dessinPrecedent = '';
   function dessinerActivite(act, validation, niveau, devoile) {
-    const zone = $('activite'); zone.innerHTML = '';
+    const zone = $('activite');
+    // [04/12/2026] Même activité, même niveau (correction montrée, validation…) : ce que l'élève tapait sans l'envoyer reste, et le focus aussi.
+    const meme = dessinPrecedent === act.id + '|' + niveau;
+    dessinPrecedent = act.id + '|' + niveau;
+    const saisies = meme ? Array.from(zone.querySelectorAll('textarea, input[type=text], select')).map(x => x.value) : null;
+    const actif = document.activeElement && zone.contains(document.activeElement) ? document.activeElement : null;
+    const reperer = actif && (actif.dataset.item ? '[data-item="' + actif.dataset.item + '"]' : actif.dataset.case ? '.classer-case[data-case="' + actif.dataset.case + '"]' : null);
+    zone.innerHTML = '';
     const type = D.types[act.type];
     if (!type) { zone.textContent = 'Activité inconnue : ' + act.type; return; }
     zone.appendChild(el('div', { classe: 'act-aide', texte: type.nom }));
@@ -332,13 +360,18 @@
     // Le professeur autorise à voir la réponse : « Voir la réponse » apparaît dès le premier essai
     if (devoile && rep0) rep0 = Object.assign({}, rep0, { essais: Math.max(2, rep0.essais || 0) });
     // Ce que l'élève tape est montré au professeur en direct (toutes les 3 secondes au plus)
-    const brouillon = texte => { clearTimeout(brouillonMinuteur); brouillonMinuteur = setTimeout(() => ecrireMoi({ brouillon: { id: act.id, texte: String(texte).slice(0, 600), le: Date.now() } }), 3000); };
+    // (au plus une écriture toutes les 8 s, pour économiser les écritures en ligne)
+    const brouillon = texte => { brouillonTexte = { id: act.id, texte: String(texte).slice(0, 600) }; if (brouillonMinuteur) return;
+      brouillonMinuteur = setTimeout(() => { brouillonMinuteur = null; if (brouillonTexte) ecrireMoi({ brouillon: Object.assign({ le: Date.now() }, brouillonTexte) }); brouillonTexte = null; }, 8000); };
     type.afficher(act, zone, { reponse: rep0, validation, brouillon }, rep => {
       const reponses = Object.assign({}, moi.reponses, { [act.id]: Object.assign({ le: Date.now() }, rep, { n: niveau }) });
       const tentatives = Object.assign({}, moi.tentatives || {});
       // un essai = une réponse donnée ou une vérification, pas chaque étiquette déplacée
       if (!(rep.placements && !rep.verifie)) tentatives[act.id] = (tentatives[act.id] || 0) + 1;
-      agir({ reponses, tentatives });
+      const j = new Date(), jour = j.getFullYear() + '-' + String(j.getMonth() + 1).padStart(2, '0') + '-' + String(j.getDate()).padStart(2, '0');
+      const travail = Object.assign({}, moi.travail || {});
+      if ((travail[jour] || []).indexOf(act.id) < 0) travail[jour] = (travail[jour] || []).concat([act.id]);
+      agir({ reponses, tentatives, travail });
       rafraichir();
     });
     // [CORRECTION 04/12/2026] Le professeur montre la correction (à la classe ou à cet élève) : l'élève la lit, l'écoute,
@@ -352,6 +385,13 @@
       ]);
       zone.appendChild(bloc);
     }
+    if (saisies) {
+      const champs = Array.from(zone.querySelectorAll('textarea, input[type=text], select'));
+      if (champs.length === saisies.length) champs.forEach((x, k) => {
+        if (saisies[k] && x.value !== saisies[k]) { x.value = saisies[k]; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
+    }
+    if (reperer) { const f = zone.querySelector(reperer); if (f) f.focus(); }
     D.elevePlus.apresDessin();
   }
 

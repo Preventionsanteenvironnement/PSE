@@ -71,8 +71,12 @@
       u.lang = 'fr-FR'; u.rate = lecteur.vitesse || 0.92; if (voix) u.voice = voix;
       u.onend = () => { if (mon !== jeton || etat !== 'lecture') return; k++; dire(); };
       u.onerror = e => { if (mon !== jeton) return; if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; k++; dire(); };
+      let parti = false;
+      u.onstart = () => { parti = true; };
       speechSynthesis.speak(u);
       if (speechSynthesis.paused) speechSynthesis.resume(); // iOS : file parfois restée en pause
+      // [04/12/2026] iPhone/iPad : sans geste de l'élève, la voix peut refuser de partir sans le dire ; on revient alors à « Écouter »
+      setTimeout(() => { if (mon === jeton && etat === 'lecture' && !parti && !speechSynthesis.speaking) { etat = 'arret'; k = 0; prevenir(); } }, 2500);
     }
     function demarrer() {
       jeton++;
@@ -489,6 +493,9 @@
       if (c.aide) z.appendChild(el('div', { classe: 'case-aide', texte: c.aide }));
       z.appendChild(el('div', { classe: 'case-contenu' }));
       z.addEventListener('click', () => { if (choisi) { deposer(choisi, c.id); } });
+      // [04/12/2026] au clavier : Tab jusqu'à la case, Entrée ou Espace pose l'étiquette choisie
+      z.tabIndex = 0; z.setAttribute('role', 'button'); z.setAttribute('aria-label', 'Case ' + c.nom + ' : y poser l’étiquette choisie');
+      z.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === z) { ev.preventDefault(); if (choisi) { deposer(choisi, c.id); z.focus(); } } });
       zonesParId[c.id] = z;
       cases.appendChild(z);
     });
@@ -502,6 +509,7 @@
         ev.stopPropagation();
         if (choisi === item.id) { choisi = null; } else { choisi = item.id; }
         dessiner();
+        const meme = zone.querySelector('[data-item="' + item.id + '"]'); if (meme) meme.focus();
       });
       activerGlisser(b, item.id);
       return el('span', { classe: 'etiquette-ligne' }, [ecoute(item.texte), b]);
@@ -651,8 +659,16 @@
       default: return '';
     }
   }
+  // [04/12/2026] Une validation du professeur ne vaut que pour la réponse qu'il a lue : {v, le} ; une réponse renvoyée repasse « à lire ».
+  // (ancienne forme : simple texte « ok » / « refaire », gardée telle quelle)
+  function validationPour(validations, id, rep) {
+    const v = (validations || {})[id];
+    if (!v) return undefined;
+    if (typeof v === 'string') return v;
+    return rep && v.le === rep.le ? v.v : undefined;
+  }
   const aValider = a => !!(TYPES[a.type] && TYPES[a.type].aValider && TYPES[a.type].aValider(a));
 
   global.MapseDirect = global.MapseDirect || {};
-  Object.assign(global.MapseDirect, { types: TYPES, el, riche, plat, parler, lecteur, correction, ecoute, NIVEAUX, resoudre, statut, resumer, aValider });
+  Object.assign(global.MapseDirect, { types: TYPES, el, riche, plat, parler, lecteur, correction, ecoute, NIVEAUX, resoudre, statut, resumer, aValider, validationPour });
 })(window);

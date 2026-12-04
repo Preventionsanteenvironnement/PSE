@@ -85,12 +85,31 @@
   dessinerAvatarsProf();
 
   /* ================= Séance ouverte ================= */
+  /* [04/12/2026, relecture Codex] Les fiches viennent des appareils des élèves : on remet chaque champ au bon type
+     avant de les afficher (une fiche abîmée ou trafiquée ne doit jamais bloquer le tableau de bord). */
+  function eleveSurs(tous) {
+    const objet = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    const texte = v => (typeof v === 'string' ? v : '');
+    const res = {};
+    Object.keys(objet(tous)).forEach(code => {
+      const e = Object.assign({}, objet(tous[code]));
+      ['reponses', 'tentatives', 'temps', 'jours', 'travail'].forEach(k => { e[k] = objet(e[k]); });
+      const reps = {}; Object.keys(e.reponses).forEach(id => { if (e.reponses[id] && typeof e.reponses[id] === 'object') reps[id] = e.reponses[id]; }); e.reponses = reps;
+      e.sorties = Array.isArray(e.sorties) ? e.sorties.filter(x => x && typeof x === 'object') : [];
+      e.messagesLus = Array.isArray(e.messagesLus) ? e.messagesLus : [];
+      e.pseudo = texte(e.pseudo).slice(0, 24); e.avatar = texte(e.avatar).slice(0, 8); e.dehorsType = texte(e.dehorsType).slice(0, 40);
+      ['vu', 'actuelle', 'actuelleLe', 'arriveLe', 'dehorsLe', 'position', 'mainLe'].forEach(k => { if (e[k] != null && !isFinite(Number(e[k]))) delete e[k]; else if (e[k] != null) e[k] = Number(e[k]); });
+      if (e.brouillon && (typeof e.brouillon !== 'object' || typeof e.brouillon.texte !== 'string')) delete e.brouillon;
+      res[code] = e;
+    });
+    return res;
+  }
   function ouvrir(id) {
     $('vue-preparer').classList.add('cache');
     $('vue-seance').classList.remove('cache');
     let premiere = true;
     store.ecouterSeance(id, s => { seance = s; if (premiere && s) { premiere = false; dessinerAvatarsProf(); } dessiner(); });
-    store.ecouterEleves(id, e => { eleves = e; dessiner(); });
+    store.ecouterEleves(id, e => { eleves = eleveSurs(e); dessiner(); });
     store.ecouterConsignes(id, c => { consignes = c; dessiner(); });
     try { history.replaceState(null, '', '?seance=' + id); } catch (e) {}
     setInterval(dessiner, 2000);
@@ -104,7 +123,7 @@
   function statutPour(e, a) {
     const rep = e && e.reponses && e.reponses[a.id];
     if (!rep) return null;
-    const v = ((consignes[e.code] || {}).validations || {})[a.id];
+    const v = D.validationPour((consignes[e.code] || {}).validations, a.id, rep);
     return D.statut(a, rep, v);
   }
   /* [NIVEAUX 04/12/2026] Le niveau de chaque élève est choisi ici (Standard par défaut) ; l'élève ne le voit jamais. */
@@ -309,7 +328,7 @@
       if (att) liste.appendChild(el('p', { classe: 'attendu-prof', texte: 'Réponse attendue : ' + att }));
       ecrits.forEach(x => {
         const r = x.e.reponses[a.id];
-        const v = ((consignes[x.code] || {}).validations || {})[a.id];
+        const v = D.validationPour((consignes[x.code] || {}).validations, a.id, x.reponses && x.reponses[a.id]);
         liste.appendChild(el('div', { classe: 'rep-courte' }, [
           identite(x.code, x.e), el('span', { classe: 'aide-clavier', texte: lettreNiveau(r.n) + ' · ' + (v === 'ok' ? '✔ validée' : v === 'refaire' ? '↺ à compléter' : 'à lire') }),
           el('div', { classe: 'rep-texte', texte: D.resumer(a, r) }),
@@ -371,7 +390,7 @@
   function majChronoProf() {
     const ch = seance && seance.chrono, z = $('chrono-prof');
     if (!ch || !ch.duree) { z.textContent = ''; $('c-chrono').textContent = '⏱ Lancer le chronomètre'; $('c-chrono').classList.remove('on'); return; }
-    if (!chronoDebut[ch.id]) chronoDebut[ch.id] = Date.now();
+    if (!chronoDebut[ch.id]) chronoDebut[ch.id] = ch.debut || Date.now();
     const reste = Math.max(0, ch.duree - (Date.now() - chronoDebut[ch.id])), s = Math.ceil(reste / 1000);
     z.textContent = reste > 0 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : 'Temps écoulé';
     $('c-chrono').textContent = '⏹ Arrêter le chronomètre'; $('c-chrono').classList.add('on');
@@ -384,7 +403,12 @@
     const parEleve = {};
     codes.forEach(c => {
       const e = eleves[c] || {}, r = { present: new Set(Object.keys(e.jours || {})), reponses: {} };
-      Object.keys(e.reponses || {}).forEach(id => { const a = seance.activites.find(x => x.id === id); if (!a || a.type === 'etape') return; const j = jourDe(e.reponses[id].le || 0); r.reponses[j] = (r.reponses[j] || 0) + 1; r.present.add(j); });
+      const travail = e.travail && typeof e.travail === 'object' ? e.travail : {};
+      const question = id => { const a = seance.activites.find(x => x.id === id); return a && a.type !== 'etape'; };
+      Object.keys(travail).forEach(j => { const n = (Array.isArray(travail[j]) ? travail[j] : []).filter(question).length; if (n) { r.reponses[j] = n; r.present.add(j); } });
+      // réponses plus anciennes que le champ « travail » : comptées au jour de leur dernier envoi
+      const dejaComptees = new Set([].concat(...Object.values(travail).filter(Array.isArray)));
+      Object.keys(e.reponses || {}).forEach(id => { if (dejaComptees.has(id) || !question(id)) return; const j = jourDe(e.reponses[id].le || 0); r.reponses[j] = (r.reponses[j] || 0) + 1; r.present.add(j); });
       r.present.forEach(j => jours.add(j));
       parEleve[c] = r;
     });
@@ -433,13 +457,16 @@
     zone.appendChild(el('p', { classe: 'aide-clavier', texte: 'Chaque case = la part réussie des questions faites dans cette compétence (une réponse en partie compte pour moitié). Vert : acquise (75 % et plus) · orange : en cours · rouge : pas encore · « ✎ à lire » : réponses écrites que tu dois encore valider. « Temps » : temps passé le cours à l’écran. « Mots à vérifier » : mots absents du cours dans ses écrits (une faute possible : à relire, ce n’est pas un correcteur). Clique sur un élève pour son rapport.' }));
   }
   function rapportHtml(code) {
-    const e = eleves[code] || {}, r = rapportDe(code), esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
-    let h = '<section class="r"><h2>' + esc((e.avatar || '') + ' ' + (e.pseudo || '') + ' · ' + code) + '</h2>';
+    // [04/12/2026, relecture Codex] TOUT ce qui est inséré est échappé : les données viennent des appareils des élèves.
+    const e = eleves[code] || {}, r = rapportDe(code);
+    const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]);
+    const dur = t => esc(D.rapport.duree(t));
+    let h = '<section class="r"><h2>' + esc((typeof e.avatar === 'string' ? e.avatar : '') + ' ' + (typeof e.pseudo === 'string' ? e.pseudo : '') + ' · ' + code) + '</h2>';
     h += '<p>' + esc(seance.titre || '') + (seance.classe ? ' · ' + esc(seance.classe) : '') + ' · niveau ' + esc(D.NIVEAUX[niveauDe(code)]) + '</p>';
-    h += '<p>Présent les : ' + esc(r.jours.map(jourCourt).join(', ') || '—') + ' · Questions faites : ' + r.faites + ' / ' + r.questions + ' · Temps de travail : ' + D.rapport.duree(r.tempsTotal) + ' · Essais moyens : ' + String(r.essaisMoyens).replace('.', ',') + ' · Sorties de l’écran : ' + r.sorties + '</p>';
+    h += '<p>Présent les : ' + esc(r.jours.map(jourCourt).join(', ') || '—') + ' · Questions faites : ' + esc(r.faites) + ' / ' + esc(r.questions) + ' · Temps de travail : ' + dur(r.tempsTotal) + ' · Essais moyens : ' + esc(String(r.essaisMoyens).replace('.', ',')) + ' · Sorties de l’écran : ' + esc(r.sorties) + '</p>';
     if (r.competences.length) {
       h += '<table><tr><th>Compétence</th><th>Faites</th><th>Réussies</th><th>En partie</th><th>Ratées</th><th>À lire</th><th>Temps</th><th>Bilan</th></tr>';
-      r.competences.forEach(c => { h += '<tr><td><b>' + c.code + '</b> ' + esc(c.nom) + '</td><td>' + c.faites + ' / ' + c.total + '</td><td>' + c.reussies + (c.premierCoup ? ' (' + c.premierCoup + ' du 1er coup)' : '') + '</td><td>' + c.partielles + '</td><td>' + c.ratees + '</td><td>' + c.aLire + '</td><td>' + D.rapport.duree(c.temps) + '</td><td>' + esc(c.avis) + (c.taux != null && c.aLire < c.faites ? ' (' + c.taux + ' %)' : '') + '</td></tr>'; });
+      r.competences.forEach(c => { h += '<tr><td><b>' + esc(c.code) + '</b> ' + esc(c.nom) + '</td><td>' + esc(c.faites) + ' / ' + esc(c.total) + '</td><td>' + esc(c.reussies) + (c.premierCoup ? ' (' + esc(c.premierCoup) + ' du 1er coup)' : '') + '</td><td>' + esc(c.partielles) + '</td><td>' + esc(c.ratees) + '</td><td>' + esc(c.aLire) + '</td><td>' + dur(c.temps) + '</td><td>' + esc(c.avis) + (c.taux != null ? ' — ' + esc(c.taux) + ' %' : '') + '</td></tr>'; });
       h += '</table>';
     }
     if (r.ecrits.length) {
@@ -447,19 +474,22 @@
       r.ecrits.forEach(x => { h += '<div class="ecrit"><b>' + esc(x.titre) + '</b><br>' + esc(x.texte) + (x.mots.length ? '<br><span class="mots">Mots à vérifier : ' + esc(x.mots.join(', ')) + '</span>' : '') + '</div>'; });
     }
     const lents = r.parAct.filter(x => x.t >= 60 && x.a.type !== 'etape').sort((a, b) => b.t - a.t).slice(0, 5);
-    if (lents.length) h += '<h3>Là où il a passé le plus de temps</h3><ul>' + lents.map(x => '<li>' + esc(x.a.titre) + ' : ' + D.rapport.duree(x.t) + (x.essais > 1 ? ' · ' + x.essais + ' essais' : '') + '</li>').join('') + '</ul>';
+    if (lents.length) h += '<h3>Là où il a passé le plus de temps</h3><ul>' + lents.map(x => '<li>' + esc(x.a.titre) + ' : ' + dur(x.t) + (x.essais > 1 ? ' · ' + esc(x.essais) + ' essais' : '') + '</li>').join('') + '</ul>';
     return h + '</section>';
   }
   function imprimerRapports(codes) {
     const w = window.open('', '_blank'); if (!w) { alert('Autorise les fenêtres pour imprimer les rapports.'); return; }
-    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapports — ' + (seance.titre || '') + '</title><style>body{font:14px system-ui,sans-serif;color:#222;margin:20px}section.r{page-break-after:always;margin-bottom:30px}h2{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}.ecrit{border-left:3px solid #2b6cb0;padding:4px 8px;margin:6px 0}.mots{color:#b45309}</style></head><body>' + codes.map(rapportHtml).join('') + '</body></html>');
+    try { w.opener = null; } catch (e) {}
+    w.document.write('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>Rapports</title><style>body{font:14px system-ui,sans-serif;color:#222;margin:20px}section.r{page-break-after:always;margin-bottom:30px}h2{margin:0 0 4px}table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}.ecrit{border-left:3px solid #2b6cb0;padding:4px 8px;margin:6px 0}.mots{color:#b45309}</style></head><body>' + codes.map(rapportHtml).join('') + '</body></html>');
     w.document.close(); setTimeout(() => w.print(), 300);
   }
 
   /* ================= Panneau de droite ================= */
+  const choixActivite = {}; // activité choisie dans « Agir pour lui seul », gardée quand le panneau se redessine
   function dessinerPanneau(codes) {
     const p = $('panneau');
-    if (p.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return; // ne pas effacer un message en cours
+    // ne pas reconstruire le panneau pendant qu'on y écrit un message ou qu'on choisit une activité
+    if (p.contains(document.activeElement) && /^(TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) return;
     p.innerHTML = '';
     if (!choisi) return dessinerAider(p, codes);
     const code = choisi, e = eleves[code] || {}, c = consignes[code] || {};
@@ -490,7 +520,8 @@
     if (e.dehors) p.appendChild(el('p', { classe: 'alerte-texte', texte: '🚪 Sorti de l’écran depuis ' + depuis(e.dehorsLe) + ' (' + (e.dehorsType || '') + ')' }));
     p.appendChild(el('h3', { texte: 'Agir pour lui seul', style: 'margin-top:14px' }));
     const choixAct = el('select', { classe: 'act-texte', 'aria-label': 'Activité où l’emmener' }, seance.activites.map((a, k) => el('option', { value: String(k), texte: (k + 1) + '. ' + (a.titre || '') })));
-    choixAct.value = String(e.actuelle != null ? e.actuelle : etape());
+    choixAct.value = choixActivite[code] != null ? choixActivite[code] : String(e.actuelle != null ? e.actuelle : etape());
+    choixAct.addEventListener('change', () => { choixActivite[code] = choixAct.value; });
     p.appendChild(choixAct);
     const figeSeul = !!c.fige;
     const icId = ici ? ici.id : null, dev = !!(icId && (c.devoile || {})[icId]);
@@ -500,12 +531,13 @@
       icId ? el('button', { type: 'button', classe: dev ? 'on' : '', title: 'La correction de son activité en cours apparaît chez lui seul', onclick: () => store.majConsigne(seance.id, code, { devoile: Object.assign({}, c.devoile || {}, { [icId]: !dev }) }) }, [dev ? '✏️ Cacher sa correction' : '✏️ Lui montrer la correction']) : null
     ]));
     if (seance.chrono && seance.chrono.duree) {
-      const plus = Number(c.chronoPlus || 0);
+      const cp = c.chronoPlus, plus = cp && typeof cp === 'object' && cp.id === seance.chrono.id ? Number(cp.ms) || 0 : 0;
+      const ajouter = ms => store.majConsigne(seance.id, code, { chronoPlus: { id: seance.chrono.id, ms } });
       p.appendChild(el('div', { classe: 'commandes', style: 'margin-top:6px' }, [
         el('span', { classe: 'aide-clavier', texte: '⏱ Temps en plus : ' + Math.round(plus / 60000) + ' min' }),
-        el('button', { type: 'button', classe: 'petit', onclick: () => store.majConsigne(seance.id, code, { chronoPlus: plus + 60000 }) }, ['+1 min']),
-        el('button', { type: 'button', classe: 'petit', onclick: () => store.majConsigne(seance.id, code, { chronoPlus: plus + 5 * 60000 }) }, ['+5 min']),
-        plus ? el('button', { type: 'button', classe: 'petit', onclick: () => store.majConsigne(seance.id, code, { chronoPlus: 0 }) }, ['Remettre à 0']) : null
+        el('button', { type: 'button', classe: 'petit', onclick: () => ajouter(plus + 60000) }, ['+1 min']),
+        el('button', { type: 'button', classe: 'petit', onclick: () => ajouter(plus + 5 * 60000) }, ['+5 min']),
+        plus ? el('button', { type: 'button', classe: 'petit', onclick: () => ajouter(0) }, ['Remettre à 0']) : null
       ]));
     }
     const sorties = e.sorties || [];
@@ -570,7 +602,9 @@
   }
 
   function valider(code, actId, valeur) {
-    const v = Object.assign({}, (consignes[code] || {}).validations || {}, { [actId]: valeur });
+    const r = ((eleves[code] || {}).reponses || {})[actId];
+    // la validation vaut pour CETTE réponse (son heure) : si l'élève la renvoie, elle repasse « à lire »
+    const v = Object.assign({}, (consignes[code] || {}).validations || {}, { [actId]: { v: valeur, le: r ? r.le || 0 : 0 } });
     store.majConsigne(seance.id, code, { validations: v });
     if (valeur === 'ok') store.ajouterMessage(seance.id, code, 'Ta réponse est validée. Bravo !', 'bravo');
   }
@@ -613,7 +647,7 @@
     surveillance() { maj({ surveillance: !seance.surveillance }); },
     chrono() {
       if (seance.chrono && seance.chrono.duree) maj({ chrono: null });
-      else maj({ chrono: { id: 'c' + Date.now().toString(36), duree: Number($('c-chrono-duree').value) * 60000 } });
+      else maj({ chrono: { id: 'c' + Date.now().toString(36), duree: Number($('c-chrono-duree').value) * 60000, debut: Date.now() } });
     }
   };
   D.commandesProf = commandes;
@@ -650,7 +684,9 @@
         Object.keys(e.jours || {}).sort().join(' '), (e.sorties || []).length, (e.sorties || []).reduce((t, x) => t + (x.duree || 0), 0)].concat((r => [Math.round(r.tempsTotal / 60), r.essaisMoyens, r.ecrits.map(x => x.mots.join(' ')).filter(Boolean).join(' | '), r.competences.map(c => c.code + ' ' + (c.taux == null ? '—' : c.taux + '%') + ' ' + c.faites + '/' + c.total).join(' ; ')])(rapportDe(code)))
         .concat(seance.activites.map(a => { const r = e.reponses && e.reponses[a.id]; if (!r) return ''; const st = statutPour(e, a); return st.statut + (st.total > 1 ? ' ' + st.bonnes + '/' + st.total : ''); })));
     });
-    const csv = '﻿' + lignes.map(l => l.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(';')).join('\n');
+    // une cellule qui commence par = + - @ serait lue comme une formule par le tableur : on la neutralise
+    const cellule = v => { let t = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+    const csv = '﻿' + lignes.map(l => l.map(cellule).join(';')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     a.download = 'MaPSE-Direct-' + (seance.classe || 'classe') + '-' + new Date().toISOString().slice(0, 10) + '.csv';

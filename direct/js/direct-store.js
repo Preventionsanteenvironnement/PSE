@@ -153,7 +153,7 @@
   function sauvegardeDe(e) {
     if (!e) return null;
     const sv = { le: Date.now() };
-    ['reponses', 'tentatives', 'pseudo', 'avatar', 'pseudoLe', 'position', 'messagesLus'].forEach(k => { if (e[k] !== undefined) sv[k] = e[k]; });
+    ['reponses', 'tentatives', 'pseudo', 'avatar', 'pseudoLe', 'position', 'messagesLus', 'temps', 'jours', 'sorties', 'travail'].forEach(k => { if (e[k] !== undefined) sv[k] = e[k]; });
     return Object.keys(sv).length > 1 ? sv : null;
   }
   global.MapseDirect = global.MapseDirect || {};

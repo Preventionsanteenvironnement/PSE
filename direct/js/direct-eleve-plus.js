@@ -106,25 +106,34 @@
   }
 
   /* ================= Surveillance de l'écran ================= */
-  let dehorsDepuis = null, dehorsType = '';
+  // [04/12/2026, après relecture Codex] Une sortie n'est notée que si le professeur a mis la surveillance.
+  // Seuls comptent : la page cachée (autre onglet, autre application, écran verrouillé) et le plein écran quitté.
+  // La simple perte de focus (clavier, dictée, sélecteur de l'iPad) n'est pas une sortie.
+  let dehorsDepuis = null, dehorsType = '', pleinRefuse = false;
   const pleinEcranPossible = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
   const enPleinEcran = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  function refusPleinEcran() { pleinRefuse = true; majPleinEcran(); if (ctx && ctx.pret()) ctx.ecrire({ pleinEcranRefuse: Date.now() }); }
   function demanderPleinEcran() {
     const e = document.documentElement;
-    try { (e.requestFullscreen ? e.requestFullscreen() : e.webkitRequestFullscreen && e.webkitRequestFullscreen()); } catch (x) {}
+    try {
+      const r = e.requestFullscreen ? e.requestFullscreen() : (e.webkitRequestFullscreen ? e.webkitRequestFullscreen() : null);
+      if (r && r.catch) r.catch(refusPleinEcran);
+      else setTimeout(() => { if (!enPleinEcran()) refusPleinEcran(); }, 1500);
+    } catch (x) { refusPleinEcran(); }
   }
   const surveille = () => !!(ctx && ctx.seance() && ctx.seance().surveillance);
   function sortir(type) {
-    if (dehorsDepuis || !ctx || !ctx.pret()) return;
+    if (dehorsDepuis || !ctx || !ctx.pret() || !surveille()) return;
     dehorsDepuis = Date.now(); dehorsType = type;
-    ctx.ecrire({ dehors: true, dehorsLe: dehorsDepuis, dehorsType: type });
+    ctx.ecrire(Object.assign({ dehors: true, dehorsLe: dehorsDepuis, dehorsType: type }, paquet()));
   }
   function revenir() {
     if (!dehorsDepuis || !ctx || !ctx.pret()) return;
     const s = { de: dehorsDepuis, a: Date.now(), type: dehorsType };
     s.duree = Math.round((s.a - s.de) / 1000);
     dehorsDepuis = null;
-    const liste = (ctx.moi().sorties || []).concat([s]).slice(-60);
+    const avant = Array.isArray(ctx.moi().sorties) ? ctx.moi().sorties : [];
+    const liste = avant.concat([s]).slice(-60);
     ctx.ecrire({ dehors: false, sorties: liste, vu: Date.now(), connecte: true });
     if (surveille() && s.duree >= 1) montrerRetour(liste.length);
   }
@@ -133,35 +142,49 @@
     v.querySelector('#sortie-n').textContent = n === 1 ? 'C’est ta première sortie.' : 'Tu es sorti ' + n + ' fois.';
     v.classList.remove('cache');
   }
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sortir('onglet ou application'); else revenir(); });
-  let flou = null;
-  global.addEventListener('blur', () => { clearTimeout(flou); flou = setTimeout(() => { if (!document.hasFocus()) sortir('autre fenêtre'); }, 400); });
-  global.addEventListener('focus', () => { clearTimeout(flou); if (document.visibilityState === 'visible') revenir(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') sortir('onglet ou application');
+    else if (dehorsType !== 'plein écran quitté') revenir();
+    else majPleinEcran(); // sorti par le plein écran : il revient en y retournant
+  });
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
-    if (!surveille() || !ctx || !ctx.pret()) return;
-    if (!enPleinEcran()) { const s = { de: Date.now(), a: Date.now(), duree: 0, type: 'plein écran quitté' }; ctx.ecrire({ sorties: (ctx.moi().sorties || []).concat([s]).slice(-60) }); }
+    if (!ctx || !ctx.pret()) return;
+    if (enPleinEcran()) { if (dehorsType === 'plein écran quitté') revenir(); }
+    else if (document.visibilityState === 'visible') sortir('plein écran quitté'); // page cachée : déjà notée par visibilitychange
     majPleinEcran();
   }));
   function majPleinEcran() {
     const v = document.getElementById('voile-plein'); if (!v) return;
-    v.classList.toggle('cache', !(surveille() && pleinEcranPossible() && !enPleinEcran()));
+    const exige = surveille() && pleinEcranPossible() && !pleinRefuse && !enPleinEcran();
+    v.classList.toggle('cache', !exige);
+    if (!exige && dehorsType === 'plein écran quitté' && dehorsDepuis) revenir(); // surveillance arrêtée ou plein écran impossible
+  }
+  // Une page rechargée alors qu'elle était notée « dehors » : l'élève est là, on le remet « dedans ».
+  let reconcilie = false;
+  function reconcilier() {
+    if (reconcilie || !ctx || !ctx.pret()) return;
+    reconcilie = true;
+    if (ctx.moi().dehors && document.visibilityState === 'visible' && !dehorsDepuis) ctx.ecrire({ dehors: false });
   }
 
   /* ================= Chronomètre ================= */
+  // Fin commune à la classe : début donné par le professeur (seance.chrono.debut) + durée + temps en plus de cet élève
+  // (consigne.chronoPlus = {id du chronomètre, ms} : il ne vaut que pour ce chronomètre-là).
   let tic = null;
-  function debutLocal(ch) {
-    // L'horloge de l'élève peut être décalée : le décompte part du moment où cet appareil a reçu le chronomètre.
+  function debutDe(ch) {
+    if (ch.debut && Math.abs(Date.now() - ch.debut) < 6 * 3600000) return ch.debut;
+    // ancien chronomètre sans début, ou horloge très décalée : le décompte part de la réception sur cet appareil
     const k = 'mapse-direct-chrono:' + ch.id;
     let d = null; try { d = Number(sessionStorage.getItem(k)) || null; } catch (e) {}
     if (!d) { d = Date.now(); try { sessionStorage.setItem(k, String(d)); } catch (e) {} }
     return d;
   }
+  function plusDe(ch) { const cp = (ctx.consigne() || {}).chronoPlus; return cp && typeof cp === 'object' && cp.id === ch.id ? Number(cp.ms) || 0 : 0; }
   function majChrono() {
     const z = document.getElementById('chrono-eleve'); if (!z || !ctx || !ctx.seance()) return;
     const ch = ctx.seance().chrono;
     if (!ch || !ch.duree) { z.classList.add('cache'); clearInterval(tic); tic = null; return; }
-    const plus = Number((ctx.consigne() || {}).chronoPlus || 0);
-    const reste = Math.max(0, ch.duree + plus - (Date.now() - debutLocal(ch)));
+    const reste = Math.max(0, ch.duree + plusDe(ch) - (Date.now() - debutDe(ch)));
     const s = Math.ceil(reste / 1000);
     z.textContent = reste > 0 ? '⏱ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : '⏱ Temps écoulé';
     z.classList.remove('cache');
@@ -170,31 +193,38 @@
     if (!tic) tic = setInterval(majChrono, 1000);
   }
 
-  /* ================= Jours de présence ================= */
-  let dernierJour = 0;
+  /* ================= Jours de présence et temps de travail ================= */
+  // Rien n'est envoyé seul : jours et temps partent avec le signe de vie (paquet()), pour économiser les écritures en ligne.
   function jourDe(t) { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function noterJour(force) {
+  let jours = null, temps = null, change = false, dernierJour = 0;
+  function noterJour() {
     if (!ctx || !ctx.pret()) return;
-    const t = Date.now(); if (!force && t - dernierJour < 60000) return;
+    const t = Date.now(); if (t - dernierJour < 60000) return;
     dernierJour = t;
-    const jours = Object.assign({}, ctx.moi().jours || {}), j = jourDe(t);
+    if (!jours) jours = Object.assign({}, ctx.moi().jours || {});
+    const j = jourDe(t);
     jours[j] = { de: (jours[j] && jours[j].de) || t, a: t };
-    ctx.ecrire({ jours });
+    change = true;
   }
-
-  /* ================= Temps passé sur chaque activité (rapport du professeur) ================= */
-  // Compté seulement quand l'élève a le cours à l'écran ; envoyé toutes les 30 s au plus.
-  let temps = null, tempsEnvoye = 0;
   function compterTemps() {
+    noterJour();
     if (!ctx || !ctx.pret() || document.visibilityState !== 'visible' || dehorsDepuis) return;
     const se = ctx.seance(), moi = ctx.moi(); if (!se || !se.ouverte || !se.activites) return;
     if (se.fige || (ctx.consigne() || {}).fige) return;
     const a = se.activites[moi.actuelle || 0]; if (!a) return;
     if (!temps) temps = Object.assign({}, moi.temps || {});
     temps[a.id] = (temps[a.id] || 0) + 5;
-    if (Date.now() - tempsEnvoye > 30000) { tempsEnvoye = Date.now(); ctx.ecrire({ temps: Object.assign({}, temps) }); }
+    change = true;
   }
   setInterval(compterTemps, 5000);
+  function paquet() {
+    if (!change) return {};
+    change = false;
+    const p = {};
+    if (temps) p.temps = Object.assign({}, temps);
+    if (jours) p.jours = Object.assign({}, jours);
+    return p;
+  }
 
   /* ================= Branchement ================= */
   D.elevePlus = {
@@ -223,10 +253,14 @@
         el('button', { type: 'button', classe: 'bouton-principal', onclick: demanderPleinEcran }, ['Passer en plein écran'])])]));
       calculatrice();
       appliquer();
-      noterJour(true);
+      noterJour();
     },
     // à chaque mise à jour de la séance ou de la consigne
-    maj() { majPleinEcran(); majChrono(); noterJour(false); },
+    maj() { reconcilier(); majPleinEcran(); majChrono(); noterJour(); },
+    // ce qui part avec le signe de vie (temps de travail, jours de présence)
+    paquet,
+    // après une reprise de travail (changement d'appareil) : relire temps et jours depuis la fiche fusionnée
+    oublier() { temps = null; jours = null; },
     // après chaque dessin d'activité
     apresDessin() { colorer(); },
     lectureAuto: () => !!reglages.auto

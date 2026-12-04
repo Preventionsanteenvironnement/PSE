@@ -46,14 +46,18 @@
   /* rapport(seance, e, validations, niveau, statutPour) */
   function rapport(seance, e, statutPour) {
     e = e || {};
+    // [04/12/2026] les données viennent de l'appareil de l'élève : on ne fait confiance à aucun type
+    const nombre = v => { const n = Number(v); return isFinite(n) && n > 0 ? n : 0; };
+    const objet = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    const tempsE = objet(e.temps), essaisE = objet(e.tentatives), repsE = objet(e.reponses);
     const noms = Object.assign({}, PAR_DEFAUT, seance.competences || {});
     const comp = {}, ecrits = [], parAct = [];
     let tempsTotal = 0;
     (seance.activites || []).forEach((a, k) => {
-      const t = (e.temps || {})[a.id] || 0; tempsTotal += t;
-      const rep = e.reponses && e.reponses[a.id];
+      const t = nombre(tempsE[a.id]); tempsTotal += t;
+      const rep = repsE[a.id] && typeof repsE[a.id] === 'object' ? repsE[a.id] : null;
       const st = rep ? statutPour(e, a) : null;
-      const essais = (e.tentatives || {})[a.id] || (rep ? 1 : 0);
+      const essais = Math.round(nombre(essaisE[a.id])) || (rep ? 1 : 0);
       parAct.push({ k, a, t, rep, st, essais });
       if (a.competence) {
         const c = comp[a.competence] = comp[a.competence] || { code: a.competence, nom: noms[a.competence] || '', total: 0, faites: 0, reussies: 0, partielles: 0, ratees: 0, aLire: 0, premierCoup: 0, temps: 0 };
@@ -76,8 +80,10 @@
     });
     Object.values(comp).forEach(c => {
       // part réussie sur les questions faites (une réponse partielle compte pour moitié)
-      c.taux = c.faites ? Math.round(100 * (c.reussies + c.partielles / 2) / c.faites) : null;
-      c.avis = c.faites === 0 ? 'pas encore travaillée' : c.aLire === c.faites ? 'réponses à lire' : c.taux >= 75 ? 'acquise' : c.taux >= 50 ? 'en cours d’acquisition' : 'non acquise pour l’instant';
+      // part réussie sur les réponses déjà évaluées : une réponse encore à lire n'est pas un échec
+      c.evaluees = c.faites - c.aLire;
+      c.taux = c.evaluees ? Math.round(100 * (c.reussies + c.partielles / 2) / c.evaluees) : null;
+      c.avis = c.faites === 0 ? 'pas encore travaillée' : !c.evaluees ? 'réponses à lire' : (c.taux >= 75 ? 'acquise' : c.taux >= 50 ? 'en cours d’acquisition' : 'non acquise pour l’instant') + (c.aLire ? ' (+ ' + c.aLire + ' à lire)' : '');
     });
     const questions = parAct.filter(x => x.a.type !== 'etape');
     return {
@@ -86,12 +92,12 @@
       faites: questions.filter(x => x.rep).length, questions: questions.length,
       essaisMoyens: (() => { const f = questions.filter(x => x.rep); return f.length ? Math.round(10 * f.reduce((s, x) => s + x.essais, 0) / f.length) / 10 : 0; })(),
       motsAVerifier: ecrits.reduce((s, x) => s + x.mots.length, 0),
-      sorties: (e.sorties || []).length,
-      jours: Object.keys(e.jours || {}).sort()
+      sorties: Array.isArray(e.sorties) ? e.sorties.length : 0,
+      jours: Object.keys(objet(e.jours)).filter(j => /^\d{4}-\d{2}-\d{2}$/.test(j)).sort()
     };
   }
   function duree(s) { s = Math.round(s || 0); if (s < 60) return s + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); }
-  function classeTaux(c) { return c.taux == null ? 'vide' : c.aLire === c.faites ? 'attente' : c.taux >= 75 ? 'juste' : c.taux >= 50 ? 'partiel' : 'faux'; }
+  function classeTaux(c) { return !c.faites ? 'vide' : !c.evaluees ? 'attente' : c.taux >= 75 ? 'juste' : c.taux >= 50 ? 'partiel' : 'faux'; }
 
   D.rapport = { rapport, motsAVerifier, duree, classeTaux, PAR_DEFAUT };
 })(window);

@@ -280,16 +280,19 @@
     async libererPlace(id, code) {
       code = normaliserCode(code);
       const f = await pret;
+      // [04/12/2026] Lire, mettre de côté et supprimer dans une même transaction : une réponse arrivée entre-temps n'est pas perdue
+      // (si la case change pendant l'opération, Firestore recommence avec la version à jour).
+      let sv = null;
       try {
-        let e = cacheEleves[id] && cacheEleves[id][code];
-        if (!e) { const s = await f.getDoc(refEleve(f, id, code)); e = s.exists() ? s.data() : null; }
-        const sv = D.sauvegardeDe(e);
-        if (sv) await f.setDoc(refConsigne(f, id, code), { sauvegarde: sv, majLe: Date.now() }, { mergeFields: ['sauvegarde', 'majLe'] });
-        if (sv) { cacheConsignes[id] = cacheConsignes[id] || {}; cacheConsignes[id][code] = Object.assign({}, cacheConsignes[id][code] || {}, { sauvegarde: sv }); }
-      } catch (e) { signaler('La sauvegarde du travail de ' + code + ' n’est pas passée : place non libérée (' + (e.code || e.message) + ').', e); return; }
+        await f.runTransaction(f.db, async t => {
+          const s = await t.get(refEleve(f, id, code));
+          sv = D.sauvegardeDe(s.exists() ? s.data() : null);
+          if (sv) t.set(refConsigne(f, id, code), { sauvegarde: sv, majLe: Date.now() }, { mergeFields: ['sauvegarde', 'majLe'] });
+          if (s.exists()) t.delete(refEleve(f, id, code));
+        });
+      } catch (e) { signaler('La place de ' + code + ' n’a pas été libérée : rien n’a été perdu, réessaie (' + (e.code || e.message) + ').', e); return; }
+      if (sv) { cacheConsignes[id] = cacheConsignes[id] || {}; cacheConsignes[id][code] = Object.assign({}, cacheConsignes[id][code] || {}, { sauvegarde: sv }); }
       if (cacheEleves[id]) delete cacheEleves[id][code];
-      return f.deleteDoc(refEleve(f, id, code))
-        .catch(e => signaler('Impossible de libérer la place de ' + code + ' (' + (e.code || e.message) + ').', e));
     },
     ecouterEleves(id, rappel) {
       // La présence est datée à l'heure de CET appareil (à la réception), pas à l'horloge de l'élève, souvent décalée.

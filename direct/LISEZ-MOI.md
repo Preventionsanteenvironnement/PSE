@@ -112,3 +112,24 @@ La séance B4 reprend la situation de l'escape game (Camille, 92 dB(A), 8 h). Le
 **Correctif** : au rechargement de la page, l'élève en rythme libre restait au début (la position s'écrivait avant l'arrivée de ses réglages) ; la page attend désormais ses réglages.
 
 Fabrication de la séance C2 : `construire.py`, puis `syllabes.py`, puis `competences.py` (dans `~/Documents/MaPSE Direct/Fabrication C2/`).
+
+## 04/12/2026 — Corrections après la relecture de Codex (ChatGPT)
+
+Relecture : `scratchpad/relecture-codex/reponse.md` (19 points). Corrigé :
+- Impression des rapports : tout est échappé, fenêtre sans accès à la page du professeur ; fiches élèves remises au bon type à leur arrivée (`eleveSurs`) : une fiche trafiquée ne bloque plus le tableau de bord ; bilan CSV protégé contre les formules.
+- Saisie non envoyée gardée quand l'activité se redessine (correction montrée, validation) ; focus gardé.
+- Position : rien n'est écrit tant que la consigne de l'élève n'est pas arrivée (après 4 s on affiche, sans écrire).
+- Un seul onglet par élève (BroadcastChannel) : l'ancien onglet s'arrête.
+- Libérer une place : transaction (lecture, sauvegarde, suppression) ; la sauvegarde garde aussi temps, jours, sorties, travail.
+- Panneau du professeur : pas reconstruit pendant le choix d'une activité ; activité choisie gardée.
+- Validation liée à la réponse lue (`{v, le}`) : une réponse renvoyée repasse « à lire ».
+- Rapport : taux calculé sur les réponses évaluées ; « à lire » affiché à part.
+- Chronomètre : début commun (`chrono.debut`), temps en plus rattaché au chronomètre (`chronoPlus {id, ms}`).
+- Surveillance : sorties notées seulement surveillance active ; la perte de focus (clavier, dictée) n'est plus une sortie ; plein écran refusé = le voile disparaît (`pleinEcranRefuse`) ; état « dehors » remis à zéro au rechargement.
+- Voix : si l'iPad refuse de lire sans geste, le bouton revient à « Écouter ».
+- Pseudo tiré au sort seulement (animal + qualité) : aucun vrai nom ne peut partir en ligne.
+- Écritures en ligne : temps et jours partent avec le signe de vie ; brouillon au plus toutes les 8 s.
+- Historique : champ `travail {jour: [activités]}`, stable d'une semaine à l'autre.
+- Tri au clavier (cases focusables, Entrée/Espace) ; « Texte agrandi » appliqué à la racine.
+
+Non corrigé (dépend des règles Firebase, à décider par M. Mecheri) : un élève qui connaît la séance peut créer la case d'un autre code autorisé avant lui ; seule une évolution des règles l'empêcherait. Quota : environ 145 signes de vie par élève et par heure ; à surveiller dans la console Firebase (forfait gratuit : 20 000 écritures par jour).
