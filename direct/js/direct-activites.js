@@ -39,12 +39,60 @@
   }
   const plat = t => String(t == null ? '' : t).replace(/\*\*/g, '').replace(/\[\[([^\]]*)\]\]/g, ' blanc ');
 
-  function parler(texte) {
-    if (!('speechSynthesis' in global) || !texte) return;
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(plat(texte)); u.lang = 'fr-FR'; u.rate = 0.92;
-    speechSynthesis.speak(u);
-  }
+  /* [04/12/2026] Lecture à voix haute qui marche aussi sur téléphone (iPhone, Android) :
+     - le texte est lu phrase par phrase (Chrome coupe les textes longs, et la pause devient possible partout) ;
+     - une voix française est choisie quand elle existe ;
+     - après un arrêt, la relance attend un instant (Safari ignore une relance immédiate) ;
+     - pause, reprise et arrêt : lecteur.pause(), lecteur.reprendre(), lecteur.arreter() ; lecteur.surChange(f) prévient l'écran. */
+  const lecteur = (function () {
+    const ok = 'speechSynthesis' in global;
+    let morceaux = [], k = 0, etat = 'arret', jeton = 0, voix = null, ecouteurs = [];
+    function choisirVoix() {
+      if (!ok) return;
+      const v = speechSynthesis.getVoices() || [];
+      voix = v.find(x => /^fr[-_]FR/i.test(x.lang) && x.localService) || v.find(x => /^fr[-_]FR/i.test(x.lang)) || v.find(x => /^fr/i.test(x.lang)) || null;
+    }
+    if (ok) { choisirVoix(); if (speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', choisirVoix); }
+    const prevenir = () => ecouteurs.forEach(f => { try { f(etat); } catch (e) {} });
+    function decouper(t) {
+      const res = [];
+      String(t).replace(/\s+/g, ' ').replace(/([.!?:;])\s+/g, '$1\n').split('\n').forEach(p => {
+        p = p.trim(); if (!p) return;
+        while (p.length > 220) { const c = p.lastIndexOf(',', 220) > 60 ? p.lastIndexOf(',', 220) + 1 : (p.lastIndexOf(' ', 220) > 60 ? p.lastIndexOf(' ', 220) : 220); res.push(p.slice(0, c).trim()); p = p.slice(c).trim(); }
+        if (p) res.push(p);
+      });
+      return res;
+    }
+    function dire() {
+      if (etat !== 'lecture') return;
+      if (k >= morceaux.length) { etat = 'arret'; prevenir(); return; }
+      const mon = jeton;
+      const u = new SpeechSynthesisUtterance(morceaux[k]);
+      u.lang = 'fr-FR'; u.rate = 0.92; if (voix) u.voice = voix;
+      u.onend = () => { if (mon !== jeton || etat !== 'lecture') return; k++; dire(); };
+      u.onerror = e => { if (mon !== jeton) return; if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; k++; dire(); };
+      speechSynthesis.speak(u);
+      if (speechSynthesis.paused) speechSynthesis.resume(); // iOS : file parfois restée en pause
+    }
+    function demarrer() {
+      jeton++;
+      if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); const mon = jeton; setTimeout(() => { if (mon === jeton) dire(); }, 120); }
+      else dire();
+    }
+    return {
+      possible: ok,
+      lire(texte) {
+        if (!ok || !texte) return;
+        morceaux = decouper(plat(texte)); k = 0; etat = 'lecture'; prevenir(); demarrer();
+      },
+      pause() { if (!ok || etat !== 'lecture') return; etat = 'pause'; jeton++; speechSynthesis.cancel(); prevenir(); },
+      reprendre() { if (!ok || etat !== 'pause') return; etat = 'lecture'; prevenir(); demarrer(); },
+      arreter() { if (!ok) return; etat = 'arret'; jeton++; speechSynthesis.cancel(); k = 0; prevenir(); },
+      etat: () => etat,
+      surChange(f) { ecouteurs.push(f); }
+    };
+  })();
+  function parler(texte) { lecteur.lire(texte); }
   // Petit 🔊 posé devant une proposition : l'élève l'écoute seule, sans la choisir.
   function ecoute(texte) {
     return el('button', { type: 'button', classe: 'ecoute-mini', title: 'Écouter', 'aria-label': 'Écouter : ' + plat(texte),
@@ -570,5 +618,5 @@
   const aValider = a => !!(TYPES[a.type] && TYPES[a.type].aValider && TYPES[a.type].aValider(a));
 
   global.MapseDirect = global.MapseDirect || {};
-  Object.assign(global.MapseDirect, { types: TYPES, el, riche, plat, parler, NIVEAUX, resoudre, statut, resumer, aValider });
+  Object.assign(global.MapseDirect, { types: TYPES, el, riche, plat, parler, lecteur, NIVEAUX, resoudre, statut, resumer, aValider });
 })(window);

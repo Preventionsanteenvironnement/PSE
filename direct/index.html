@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MaPSE Direct</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/direct.css?v=20261204c">
+<link rel="stylesheet" href="css/direct.css?v=20261204d">
 </head>
 <body>
 <header class="barre">
@@ -43,14 +43,15 @@
 <nav class="dock cache" id="dock">
   <button type="button" class="nav cache" id="b-prec">← Retour</button>
   <button type="button" id="b-ecouter">🔊 Écouter</button>
+  <button type="button" class="cache" id="b-stop" aria-label="Arrêter la lecture">⏹ Arrêter</button>
   <button type="button" class="main-levee" id="b-main">✋ J’ai besoin d’aide</button>
   <button type="button" class="fini" id="b-fini">✅ J’ai fini</button>
   <button type="button" class="nav cache" id="b-suiv">Suivant →</button>
 </nav>
 
-<script src="js/direct-store.js?v=20261204c"></script>
-<script src="js/direct-firebase.js?v=20261204c"></script>
-<script src="js/direct-activites.js?v=20261204c"></script>
+<script src="js/direct-store.js?v=20261204d"></script>
+<script src="js/direct-firebase.js?v=20261204d"></script>
+<script src="js/direct-activites.js?v=20261204d"></script>
 <script>
 (function () {
   'use strict';
@@ -271,6 +272,7 @@
       const nouvelleActivite = cleAffichee.split('|')[0] !== act.id;
       cleAffichee = cleNouvelle;
       dessinerActivite(act, valid, niveau);
+      if (nouvelleActivite) D.lecteur.arreter(); // on change d'activité : la lecture en cours s'arrête
       if (nouvelleActivite && consigne.audio) lire(act);
     }
     afficherMessages();
@@ -341,7 +343,18 @@
   $('b-fini').addEventListener('click', () => { agir({ fini: !moi.fini }); rafraichir(); });
   $('b-prec').addEventListener('click', () => { agir({ position: Math.max(0, indexCourant() - 1) }); rafraichir(); });
   $('b-suiv').addEventListener('click', () => { agir({ position: indexCourant() + 1 }); rafraichir(); });
-  $('b-ecouter').addEventListener('click', () => lire(D.resoudre(seance.activites[indexCourant()], niveauEleve())));
+  // 🔊 Écouter → ⏸ Pause → ▶ Reprendre ; ⏹ Arrêter pendant la lecture
+  $('b-ecouter').addEventListener('click', () => {
+    const L = D.lecteur, e = L.etat();
+    if (e === 'lecture') L.pause();
+    else if (e === 'pause') L.reprendre();
+    else lire(D.resoudre(seance.activites[indexCourant()], niveauEleve()));
+  });
+  $('b-stop').addEventListener('click', () => D.lecteur.arreter());
+  D.lecteur.surChange(e => {
+    $('b-ecouter').textContent = e === 'lecture' ? '⏸ Pause' : e === 'pause' ? '▶ Reprendre' : '🔊 Écouter';
+    $('b-stop').classList.toggle('cache', e === 'arret');
+  });
 
   function lire(act) { const t = D.types[act.type]; if (t) D.parler(t.texteALire(act)); }
 
