@@ -104,6 +104,10 @@
       } }, ['🔊']);
   }
 
+  // [04/12/2026] Un 🔊 devant chaque texte (paragraphe, consigne, question, ligne de tableau) : l'élève écoute morceau par morceau.
+  function lu(noeud, texte) { return el('div', { classe: 'lu' }, [ecoute(texte), noeud]); }
+  function ecouteDans(cellule, texte) { if (plat(texte).trim()) cellule.insertBefore(ecoute(texte), cellule.firstChild); return cellule; }
+
   const ARASAAC = 'Pictogramme : ARASAAC (Sergio Palao), licence CC BY-NC-SA';
   function entete(act) {
     const bloc = el('div', { classe: 'act-entete' + (act.grande ? ' act-entete-doc' : '') });
@@ -111,16 +115,16 @@
     if (act.image && !act.grande) bloc.appendChild(el('img', { src: act.image, alt: act.imageAlt || '', classe: 'act-image' }));
     const txt = el('div', { classe: 'act-textes' });
     if (act.titre) txt.appendChild(el('h2', { texte: act.titre }));
-    if (act.texte) String(act.texte).split('\n').forEach(p => txt.appendChild(riche('p', {}, p)));
+    if (act.texte) String(act.texte).split('\n').forEach(p => txt.appendChild(p.trim() ? lu(riche('p', {}, p), p) : riche('p', {}, p)));
     if (act.image && act.grande) txt.appendChild(el('img', { src: act.image, alt: act.imageAlt || '', classe: 'act-image-grande' }));
     if (act.tableau) {
       const t = el('table', { classe: 'act-tableau-doc' });
-      act.tableau.forEach((l, k) => t.appendChild(el('tr', {}, l.map(c => riche(k === 0 ? 'th' : 'td', {}, c)))));
+      act.tableau.forEach((l, k) => t.appendChild(el('tr', {}, l.map((c, j) => { const n = riche(k === 0 ? 'th' : 'td', {}, c); return j === 0 ? ecouteDans(n, l.join(' : ')) : n; }))));
       txt.appendChild(t);
     }
     if (act.source) txt.appendChild(el('p', { classe: 'act-credit', texte: act.source }));
-    if (act.consigne) String(act.consigne).split('\n').forEach((p, i) => txt.appendChild(riche('p', { classe: i ? 'act-consigne-suite' : 'act-consigne' }, p)));
-    if (act.indice) txt.appendChild(riche('p', { classe: 'act-indice' }, '💡 ' + act.indice));
+    if (act.consigne) { const b = el('div'); String(act.consigne).split('\n').forEach((p, i) => b.appendChild(riche('p', { classe: i ? 'act-consigne-suite' : 'act-consigne' }, p))); txt.appendChild(lu(b, act.consigne)); }
+    if (act.indice) txt.appendChild(lu(riche('p', { classe: 'act-indice' }, '💡 ' + act.indice), act.indice));
     if (act.image && credit) txt.appendChild(el('p', { classe: 'act-credit', texte: credit }));
     bloc.appendChild(txt);
     return bloc;
@@ -171,7 +175,7 @@
     nom: 'Question à choix',
     afficher(act, zone, etat, envoyer) {
       zone.appendChild(entete(act));
-      if (act.question) zone.appendChild(riche('p', { classe: 'act-question' }, act.question));
+      if (act.question) zone.appendChild(lu(riche('p', { classe: 'act-question' }, act.question), act.question));
       const rep = etat.reponse;
       const corr = rep ? TYPES.qcm.corriger(act, rep) : null;
       const liste = el('div', { classe: 'act-choix' });
@@ -217,7 +221,7 @@
     aValider: () => true,
     afficher(act, zone, etat, envoyer) {
       zone.appendChild(entete(act));
-      if (act.question) String(act.question).split('\n').forEach((p, i) => zone.appendChild(riche('p', { classe: i ? 'act-consigne-suite' : 'act-question' }, p)));
+      if (act.question) { const b = el('div'); String(act.question).split('\n').forEach((p, i) => b.appendChild(riche('p', { classe: i ? 'act-consigne-suite' : 'act-question' }, p))); zone.appendChild(lu(b, act.question)); }
       const ta = el('textarea', { classe: 'act-texte', rows: String(act.lignes || 4), 'aria-label': 'Ta réponse', placeholder: 'Écris ta réponse ici…' });
       ta.value = etat.reponse ? etat.reponse.texte : '';
       zone.appendChild(ta);
@@ -257,7 +261,7 @@
     nom: 'Cases à cocher',
     afficher(act, zone, etat, envoyer) {
       zone.appendChild(entete(act));
-      if (act.question) zone.appendChild(riche('p', { classe: 'act-question' }, act.question));
+      if (act.question) zone.appendChild(lu(riche('p', { classe: 'act-question' }, act.question), act.question));
       const rep = etat.reponse, verifie = !!(rep && rep.verifie);
       const coches = new Set((rep && rep.coches) || []);
       const liste = el('div', { classe: 'act-choix' });
@@ -386,12 +390,12 @@
       const rep = etat.reponse, verifie = !!(rep && rep.verifie);
       const valeurs = Object.assign({}, (rep && rep.cellules) || {});
       const t = el('table', { classe: 'act-tableau' });
-      if (act.colonnes) t.appendChild(el('tr', {}, act.colonnes.map(h => riche('th', {}, h))));
+      if (act.colonnes) t.appendChild(el('tr', { classe: 'tete-colonnes' }, act.colonnes.map(h => riche('th', {}, h))));
       act.lignes.forEach((l, i) => {
         const tr = el('tr');
         l.forEach((c, j) => {
           const cle = i + '-' + j;
-          if (c == null || typeof c !== 'object') { tr.appendChild(riche(j === 0 ? 'th' : 'td', { classe: j === 0 ? 'ligne-titre' : 'donne' }, c == null ? '' : c)); return; }
+          if (c == null || typeof c !== 'object') { tr.appendChild(ecouteDans(riche(j === 0 ? 'th' : 'td', { classe: j === 0 ? 'ligne-titre' : 'donne' }, c == null ? '' : c), c == null ? '' : c)); return; }
           const td = el('td', { classe: 'a-remplir' });
           if (c.options) {
             const liste = el('div', { classe: 'act-choix serre' });
