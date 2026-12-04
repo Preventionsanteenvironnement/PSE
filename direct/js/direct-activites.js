@@ -92,15 +92,25 @@
       surChange(f) { ecouteurs.push(f); }
     };
   })();
-  function parler(texte) { lecteur.texte = null; lecteur.lire(texte); }
+  function parler(texte) { lecteur.bouton = null; lecteur.lire(texte); }
+  // Le 🔊 qui est en train de lire devient 🔇 : un appui dessus arrête la lecture.
+  function majIcones() {
+    document.querySelectorAll('.ecoute-mini').forEach(b => {
+      const actif = b === lecteur.bouton && lecteur.etat() !== 'arret';
+      b.textContent = actif ? '🔇' : '🔊';
+      b.classList.toggle('en-lecture', actif);
+      b.setAttribute('aria-pressed', actif ? 'true' : 'false');
+    });
+  }
+  lecteur.surChange(() => { if (lecteur.etat() === 'arret') lecteur.bouton = null; majIcones(); });
   // Petit 🔊 posé devant une proposition : l'élève l'écoute seule, sans la choisir.
   function ecoute(texte) {
     return el('button', { type: 'button', classe: 'ecoute-mini', title: 'Écouter', 'aria-label': 'Écouter : ' + plat(texte),
       onclick: ev => {
         ev.stopPropagation(); ev.preventDefault();
         // un 2e appui pendant la lecture de ce même texte l'arrête
-        if (lecteur.etat() !== 'arret' && lecteur.texte === texte) { lecteur.arreter(); return; }
-        parler(texte); lecteur.texte = texte;
+        if (lecteur.etat() !== 'arret' && lecteur.bouton === ev.currentTarget) { lecteur.arreter(); return; }
+        parler(texte); lecteur.bouton = ev.currentTarget; majIcones();
       } }, ['🔊']);
   }
 
