@@ -504,6 +504,19 @@
     const s = await store.lireSeance(id);
     if (s && s.ouverte) ouvrir(id);
   }
+  /* [04/12/2026] Les classes et leurs codes viennent de la liste du site (data_eleves.js : codes et classe, aucun nom). */
+  (function listeClasses() {
+    const base = (window.BDD_ELEVES || []).filter(e => e.classe && e.classe !== 'PROF');
+    const parClasse = {};
+    base.forEach(e => { (parClasse[e.classe] = parClasse[e.classe] || []).push(D.normaliserCode(e.userCode)); });
+    const sel = $('p-liste-classes'); if (!sel) return;
+    Object.keys(parClasse).sort().forEach(c => sel.appendChild(el('option', { value: c, texte: c + ' (' + parClasse[c].length + ' élèves)' })));
+    sel.addEventListener('change', () => {
+      const c = sel.value;
+      $('p-classe').value = c;
+      $('p-codes').value = c ? parClasse[c].join(' ') : '';
+    });
+  })();
   dessinerCatalogue();
   if (D.moteur !== 'firebase' && !$('p-codes').value) $('p-codes').value = 'TEST AB12 CD34 EF56 GH78 JK90 LM13 NP24'; // essai : codes fictifs
   if (D.moteur === 'firebase') {
