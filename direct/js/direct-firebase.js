@@ -196,7 +196,21 @@
     }).catch(e => signaler('Connexion impossible.', e));
     return () => { fini = true; if (u) u(); };
   }
-  function avecIdSeance(snap) { return snap.exists() ? Object.assign({ id: snap.id }, snap.data()) : null; }
+  /* [04/12/2026] Firestore refuse les tableaux dans des tableaux (tableaux à compléter, tableaux des documents) :
+     les activités sont rangées en texte JSON (activitesJson), puis rendues telles quelles à la lecture. */
+  function versFirestore(o) {
+    const c = Object.assign({}, o);
+    if (c.activites !== undefined) { c.activitesJson = JSON.stringify(c.activites || []); delete c.activites; }
+    return c;
+  }
+  function depuisFirestore(d) {
+    if (d && typeof d.activitesJson === 'string') {
+      try { d.activites = JSON.parse(d.activitesJson); } catch (e) { d.activites = []; }
+      delete d.activitesJson;
+    }
+    return d;
+  }
+  function avecIdSeance(snap) { return snap.exists() ? depuisFirestore(Object.assign({ id: snap.id }, snap.data())) : null; }
 
   /* ---------- Le moteur ---------- */
   const moteurFirebase = {
@@ -219,7 +233,7 @@
       }, propre(donnees));
       seance.codesAutorises = (seance.codesAutorises || []).map(normaliserCode).filter(Boolean);
       delete seance.id;
-      await f.setDoc(ref, seance);
+      await f.setDoc(ref, versFirestore(seance));
       await f.setDoc(refCode(f, codeSeance), { id: ref.id, creeLe: seance.creeLe });
       cacheSeances[ref.id] = Object.assign({ id: ref.id }, seance);
       return cacheSeances[ref.id];
@@ -233,7 +247,7 @@
     majSeance(id, patch) {
       const p = Object.assign(propre(patch), { majLe: Date.now() });
       cacheSeances[id] = Object.assign({}, cacheSeances[id] || { id }, p);
-      ecrireChamps(f => refSeance(f, id), p, 'Séance');
+      ecrireChamps(f => refSeance(f, id), versFirestore(p), 'Séance');
       return cacheSeances[id];
     },
     fermerSeance(id) {
