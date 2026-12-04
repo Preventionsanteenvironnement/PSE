@@ -92,11 +92,16 @@
       surChange(f) { ecouteurs.push(f); }
     };
   })();
-  function parler(texte) { lecteur.lire(texte); }
+  function parler(texte) { lecteur.texte = null; lecteur.lire(texte); }
   // Petit 🔊 posé devant une proposition : l'élève l'écoute seule, sans la choisir.
   function ecoute(texte) {
     return el('button', { type: 'button', classe: 'ecoute-mini', title: 'Écouter', 'aria-label': 'Écouter : ' + plat(texte),
-      onclick: ev => { ev.stopPropagation(); ev.preventDefault(); parler(texte); } }, ['🔊']);
+      onclick: ev => {
+        ev.stopPropagation(); ev.preventDefault();
+        // un 2e appui pendant la lecture de ce même texte l'arrête
+        if (lecteur.etat() !== 'arret' && lecteur.texte === texte) { lecteur.arreter(); return; }
+        parler(texte); lecteur.texte = texte;
+      } }, ['🔊']);
   }
 
   const ARASAAC = 'Pictogramme : ARASAAC (Sergio Palao), licence CC BY-NC-SA';
