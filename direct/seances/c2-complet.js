@@ -166,7 +166,8 @@
       ]
      ]
     }
-   }
+   },
+   "competence": "C2"
   },
   {
    "id": "c2-4",
@@ -179,7 +180,8 @@
     "Enzo ne sait pas comment porter un sac de ciment sur un chantier.",
     "Enzo veut quitter son entreprise de construction pour un autre métier."
    ],
-   "bonne": 0
+   "bonne": 0,
+   "competence": "C2"
   },
   {
    "id": "c2-5",
@@ -221,7 +223,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C1"
   },
   {
    "id": "c2-7",
@@ -265,7 +268,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C1"
   },
   {
    "id": "c2-8",
@@ -328,7 +332,8 @@
     "essentiel": {
      "indice": "Une blessure ou une douleur touche la santé : c’est un enjeu humain."
     }
-   }
+   },
+   "competence": "C1"
   },
   {
    "id": "c2-10",
@@ -360,7 +365,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C3"
   },
   {
    "id": "c2-11",
@@ -392,7 +398,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C3"
   },
   {
    "id": "c2-12",
@@ -534,7 +541,8 @@
      "texte": "L’événement provoque une lésion",
      "juste": true
     }
-   ]
+   ],
+   "competence": "C1"
   },
   {
    "id": "c2-22",
@@ -589,7 +597,8 @@
     "essentiel": {
      "indice": "Un accident pendant un loisir ou pendant un détour personnel est un accident de droit commun."
     }
-   }
+   },
+   "competence": "C1"
   },
   {
    "id": "c2-23",
@@ -651,7 +660,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C3"
   },
   {
    "id": "c2-25",
@@ -767,7 +777,8 @@
       ]
      ]
     }
-   }
+   },
+   "competence": "C2"
   },
   {
    "id": "c2-26",
@@ -871,7 +882,8 @@
       ]
      ]
     }
-   }
+   },
+   "competence": "C2"
   },
   {
    "id": "c2-27",
@@ -1032,7 +1044,8 @@
     "essentiel": {
      "indice": "Former et informer : c’est le rôle de celui qui dirige l’entreprise."
     }
-   }
+   },
+   "competence": "C1"
   },
   {
    "id": "c2-37",
@@ -1095,7 +1108,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C1"
   },
   {
    "id": "c2-39",
@@ -1127,7 +1141,8 @@
      "texte": "Un avis médical l’y autorise",
      "juste": true
     }
-   ]
+   ],
+   "competence": "C1"
   },
   {
    "id": "c2-40",
@@ -1159,7 +1174,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C3"
   },
   {
    "id": "c2-41",
@@ -1266,7 +1282,8 @@
       ]
      ]
     }
-   }
+   },
+   "competence": "C1"
   },
   {
    "id": "c2-43",
@@ -1299,7 +1316,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C1"
   },
   {
    "id": "c2-45",
@@ -1332,7 +1350,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C5"
   },
   {
    "id": "c2-46",
@@ -1359,7 +1378,8 @@
      "attendu": null,
      "lignes": null
     }
-   }
+   },
+   "competence": "C4"
   },
   {
    "id": "c2-47",
@@ -1444,6 +1464,2813 @@
     "🟢 4 ou 5 réponses exactes sur 5 : les démarches en cas d’accident du travail sont décrites."
    ]
   }
- ]
+ ],
+ "syllabes": {
+  "Séance": [
+   "Séan",
+   "ce"
+  ],
+  "Les": [
+   "Les"
+  ],
+  "enjeux": [
+   "en",
+   "jeux"
+  ],
+  "de": [
+   "de"
+  ],
+  "la": [
+   "la"
+  ],
+  "santé": [
+   "san",
+   "té"
+  ],
+  "et": [
+   "et"
+  ],
+  "sécurité": [
+   "sé",
+   "cu",
+   "ri",
+   "té"
+  ],
+  "au": [
+   "au"
+  ],
+  "travail": [
+   "tra",
+   "vail"
+  ],
+  "Objectif": [
+   "Objec",
+   "tif"
+  ],
+  "Être": [
+   "Être"
+  ],
+  "capable": [
+   "ca",
+   "pa",
+   "ble"
+  ],
+  "identifier": [
+   "i",
+   "den",
+   "ti",
+   "fier"
+  ],
+  "les": [
+   "les"
+  ],
+  "La": [
+   "La"
+  ],
+  "situation": [
+   "si",
+   "tu",
+   "a",
+   "tion"
+  ],
+  "Enzo": [
+   "Enzo"
+  ],
+  "ans": [
+   "ans"
+  ],
+  "est": [
+   "est"
+  ],
+  "aide": [
+   "ai",
+   "de"
+  ],
+  "maçon": [
+   "ma",
+   "çon"
+  ],
+  "depuis": [
+   "de",
+   "puis"
+  ],
+  "trois": [
+   "trois"
+  ],
+  "mois": [
+   "mois"
+  ],
+  "dans": [
+   "dans"
+  ],
+  "une": [
+   "u",
+   "ne"
+  ],
+  "entreprise": [
+   "en",
+   "tre",
+   "pri",
+   "se"
+  ],
+  "construction": [
+   "cons",
+   "truc",
+   "tion"
+  ],
+  "Mardi": [
+   "Mar",
+   "di"
+  ],
+  "vers": [
+   "vers"
+  ],
+  "heures": [
+   "heu",
+   "res"
+  ],
+  "sur": [
+   "sur"
+  ],
+  "un": [
+   "un"
+  ],
+  "chantier": [
+   "chan",
+   "tier"
+  ],
+  "il": [
+   "il"
+  ],
+  "porte": [
+   "por",
+   "te"
+  ],
+  "sac": [
+   "sac"
+  ],
+  "ciment": [
+   "ci",
+   "ment"
+  ],
+  "kg": [
+   "kg"
+  ],
+  "glisse": [
+   "gli",
+   "sse"
+  ],
+  "planche": [
+   "plan",
+   "che"
+  ],
+  "mouillée": [
+   "mou",
+   "illée"
+  ],
+  "tombe": [
+   "tom",
+   "be"
+  ],
+  "se": [
+   "se"
+  ],
+  "tord": [
+   "tord"
+  ],
+  "cheville": [
+   "che",
+   "vi",
+   "lle"
+  ],
+  "Un": [
+   "Un"
+  ],
+  "collègue": [
+   "co",
+   "llè",
+   "gue"
+  ],
+  "accompagne": [
+   "a",
+   "ccom",
+   "pa",
+   "gne"
+  ],
+  "chez": [
+   "chez"
+  ],
+  "médecin": [
+   "mé",
+   "de",
+   "cin"
+  ],
+  "qui": [
+   "qui"
+  ],
+  "constate": [
+   "cons",
+   "ta",
+   "te"
+  ],
+  "entorse": [
+   "en",
+   "tor",
+   "se"
+  ],
+  "lui": [
+   "lui"
+  ],
+  "prescrit": [
+   "pres",
+   "crit"
+  ],
+  "dix": [
+   "dix"
+  ],
+  "jours": [
+   "jours"
+  ],
+  "arrêt": [
+   "a",
+   "rrêt"
+  ],
+  "Pendant": [
+   "Pen",
+   "dant"
+  ],
+  "ce": [
+   "ce"
+  ],
+  "temps": [
+   "temps"
+  ],
+  "doit": [
+   "doit"
+  ],
+  "trouver": [
+   "trou",
+   "ver"
+  ],
+  "quelqu": [
+   "quelqu"
+  ],
+  "pour": [
+   "pour"
+  ],
+  "le": [
+   "le"
+  ],
+  "remplacer": [
+   "rem",
+   "pla",
+   "cer"
+  ],
+  "ne": [
+   "ne"
+  ],
+  "sait": [
+   "sait"
+  ],
+  "pas": [
+   "pas"
+  ],
+  "prévenir": [
+   "pré",
+   "ve",
+   "nir"
+  ],
+  "son": [
+   "son"
+  ],
+  "employeur": [
+   "em",
+   "plo",
+   "yeur"
+  ],
+  "paiera": [
+   "pai",
+   "e",
+   "ra"
+  ],
+  "ses": [
+   "ses"
+  ],
+  "soins": [
+   "soins"
+  ],
+  "ni": [
+   "ni"
+  ],
+  "perdra": [
+   "per",
+   "dra"
+  ],
+  "partie": [
+   "par",
+   "tie"
+  ],
+  "salaire": [
+   "sa",
+   "lai",
+   "re"
+  ],
+  "Il": [
+   "Il"
+  ],
+  "demande": [
+   "de",
+   "man",
+   "de"
+  ],
+  "aussi": [
+   "au",
+   "ssi"
+  ],
+  "comment": [
+   "co",
+   "mment"
+  ],
+  "éviter": [
+   "é",
+   "vi",
+   "ter"
+  ],
+  "que": [
+   "que"
+  ],
+  "cela": [
+   "ce",
+   "la"
+  ],
+  "recommence": [
+   "re",
+   "co",
+   "mmen",
+   "ce"
+  ],
+  "Illustration": [
+   "Illus",
+   "tra",
+   "tion"
+  ],
+  "épaule": [
+   "é",
+   "pau",
+   "le"
+  ],
+  "marche": [
+   "mar",
+   "che"
+  ],
+  "Question": [
+   "Qu",
+   "es",
+   "tion"
+  ],
+  "partir": [
+   "par",
+   "tir"
+  ],
+  "Identifier": [
+   "Iden",
+   "ti",
+   "fier"
+  ],
+  "éléments": [
+   "é",
+   "lé",
+   "ments"
+  ],
+  "en": [
+   "en"
+  ],
+  "complétant": [
+   "com",
+   "plé",
+   "tant"
+  ],
+  "tableau": [
+   "ta",
+   "bleau"
+  ],
+  "Réponses": [
+   "Ré",
+   "pon",
+   "ses"
+  ],
+  "Qui": [
+   "Qui"
+  ],
+  "Quoi": [
+   "Qu",
+   "oi"
+  ],
+  "Une": [
+   "Une"
+  ],
+  "chute": [
+   "chu",
+   "te"
+  ],
+  "Où": [
+   "Où"
+  ],
+  "Sur": [
+   "Sur"
+  ],
+  "Quand": [
+   "Qu",
+   "and"
+  ],
+  "pendant": [
+   "pen",
+   "dant"
+  ],
+  "Comment": [
+   "Co",
+   "mment"
+  ],
+  "Glissade": [
+   "Gli",
+   "ssa",
+   "de"
+  ],
+  "portant": [
+   "por",
+   "tant"
+  ],
+  "Quelles": [
+   "Qu",
+   "e",
+   "lles"
+  ],
+  "conséquences": [
+   "con",
+   "sé",
+   "quen",
+   "ces"
+  ],
+  "coupure": [
+   "cou",
+   "pu",
+   "re"
+  ],
+  "main": [
+   "main"
+  ],
+  "Le": [
+   "Le"
+  ],
+  "dimanche": [
+   "di",
+   "man",
+   "che"
+  ],
+  "match": [
+   "match"
+  ],
+  "football": [
+   "foot",
+   "ball"
+  ],
+  "Aucune": [
+   "Au",
+   "cu",
+   "ne"
+  ],
+  "blessure": [
+   "ble",
+   "ssu",
+   "re"
+  ],
+  "problème": [
+   "pro",
+   "blè",
+   "me"
+  ],
+  "posé": [
+   "po",
+   "sé"
+  ],
+  "cochant": [
+   "co",
+   "chant"
+  ],
+  "proposition": [
+   "pro",
+   "po",
+   "si",
+   "tion"
+  ],
+  "exacte": [
+   "e",
+   "xac",
+   "te"
+  ],
+  "suivant": [
+   "sui",
+   "vant"
+  ],
+  "accident": [
+   "ac",
+   "ci",
+   "dent"
+  ],
+  "connaît": [
+   "co",
+   "nnaît"
+  ],
+  "démarches": [
+   "dé",
+   "mar",
+   "ches"
+  ],
+  "faire": [
+   "fai",
+   "re"
+  ],
+  "droits": [
+   "droits"
+  ],
+  "façon": [
+   "fa",
+   "çon"
+  ],
+  "nouvel": [
+   "nou",
+   "vel"
+  ],
+  "porter": [
+   "por",
+   "ter"
+  ],
+  "veut": [
+   "veut"
+  ],
+  "quitter": [
+   "qui",
+   "tter"
+  ],
+  "autre": [
+   "au",
+   "tre"
+  ],
+  "métier": [
+   "mé",
+   "tier"
+  ],
+  "accidents": [
+   "ac",
+   "ci",
+   "dents"
+  ],
+  "du": [
+   "du"
+  ],
+  "maladies": [
+   "ma",
+   "la",
+   "dies"
+  ],
+  "professionnelles": [
+   "pro",
+   "fe",
+   "ssio",
+   "nne",
+   "lles"
+  ],
+  "Infographie": [
+   "Info",
+   "gra",
+   "phie"
+  ],
+  "trajet": [
+   "tra",
+   "jet"
+  ],
+  "reconnues": [
+   "re",
+   "co",
+   "nnues"
+  ],
+  "décès": [
+   "dé",
+   "cès"
+  ],
+  "par": [
+   "par"
+  ],
+  "millions": [
+   "mi",
+   "llions"
+  ],
+  "salariés": [
+   "sa",
+   "la",
+   "riés"
+  ],
+  "régime": [
+   "ré",
+   "gi",
+   "me"
+  ],
+  "général": [
+   "gé",
+   "né",
+   "ral"
+  ],
+  "journées": [
+   "jour",
+   "nées"
+  ],
+  "perdues": [
+   "per",
+   "dues"
+  ],
+  "deux": [
+   "deux"
+  ],
+  "premières": [
+   "pre",
+   "miè",
+   "res"
+  ],
+  "causes": [
+   "cau",
+   "ses"
+  ],
+  "des": [
+   "des"
+  ],
+  "échelle": [
+   "é",
+   "che",
+   "lle"
+  ],
+  "manutentions": [
+   "ma",
+   "nu",
+   "ten",
+   "tions"
+  ],
+  "manuelles": [
+   "ma",
+   "nu",
+   "e",
+   "lles"
+  ],
+  "environ": [
+   "en",
+   "vi",
+   "ron"
+  ],
+  "chutes": [
+   "chu",
+   "tes"
+  ],
+  "plain": [
+   "plain"
+  ],
+  "pied": [
+   "pied"
+  ],
+  "hauteur": [
+   "hau",
+   "teur"
+  ],
+  "troubles": [
+   "trou",
+   "bles"
+  ],
+  "musculosquelettiques": [
+   "mus",
+   "cu",
+   "los",
+   "que",
+   "le",
+   "tti",
+   "ques"
+  ],
+  "représentent": [
+   "re",
+   "pré",
+   "sen",
+   "tent"
+  ],
+  "Indemnités": [
+   "Indem",
+   "ni",
+   "tés"
+  ],
+  "journalières": [
+   "jour",
+   "na",
+   "liè",
+   "res"
+  ],
+  "versées": [
+   "ver",
+   "sées"
+  ],
+  "milliards": [
+   "mi",
+   "lliards"
+  ],
+  "euros": [
+   "eu",
+   "ros"
+  ],
+  "Source": [
+   "Sour",
+   "ce"
+  ],
+  "Assurance": [
+   "Assu",
+   "ran",
+   "ce"
+  ],
+  "Maladie": [
+   "Ma",
+   "la",
+   "die"
+  ],
+  "Essentiel": [
+   "Essen",
+   "tiel"
+  ],
+  "document": [
+   "do",
+   "cu",
+   "ment"
+  ],
+  "Relever": [
+   "Re",
+   "le",
+   "ver"
+  ],
+  "nombre": [
+   "nom",
+   "bre"
+  ],
+  "Accidents": [
+   "Acci",
+   "dents"
+  ],
+  "Maladies": [
+   "Ma",
+   "la",
+   "dies"
+  ],
+  "Compléter": [
+   "Com",
+   "plé",
+   "ter"
+  ],
+  "avec": [
+   "a",
+   "vec"
+  ],
+  "chiffres": [
+   "chi",
+   "ffres"
+  ],
+  "En": [
+   "En"
+  ],
+  "Citer": [
+   "Ci",
+   "ter"
+  ],
+  "bruit": [
+   "bruit"
+  ],
+  "écran": [
+   "é",
+   "cran"
+  ],
+  "cherche": [
+   "cher",
+   "che"
+  ],
+  "humains": [
+   "hu",
+   "mains"
+  ],
+  "concernent": [
+   "con",
+   "cer",
+   "nent"
+  ],
+  "personne": [
+   "per",
+   "so",
+   "nne"
+  ],
+  "douleur": [
+   "dou",
+   "leur"
+  ],
+  "handicap": [
+   "han",
+   "di",
+   "cap"
+  ],
+  "parfois": [
+   "par",
+   "fois"
+  ],
+  "socio": [
+   "so",
+   "cio"
+  ],
+  "économiques": [
+   "é",
+   "co",
+   "no",
+   "mi",
+   "ques"
+  ],
+  "argent": [
+   "ar",
+   "gent"
+  ],
+  "organisation": [
+   "or",
+   "ga",
+   "ni",
+   "sa",
+   "tion"
+  ],
+  "salarié": [
+   "sa",
+   "la",
+   "rié"
+  ],
+  "perte": [
+   "per",
+   "te"
+  ],
+  "emploi": [
+   "em",
+   "ploi"
+  ],
+  "absent": [
+   "ab",
+   "sent"
+  ],
+  "désorganisé": [
+   "dé",
+   "sor",
+   "ga",
+   "ni",
+   "sé"
+  ],
+  "coûts": [
+   "coûts"
+  ],
+  "société": [
+   "so",
+   "cié",
+   "té"
+  ],
+  "indemnités": [
+   "in",
+   "dem",
+   "ni",
+   "tés"
+  ],
+  "payés": [
+   "pa",
+   "yés"
+  ],
+  "après": [
+   "a",
+   "près"
+  ],
+  "Classer": [
+   "Cla",
+   "sser"
+  ],
+  "chaque": [
+   "cha",
+   "que"
+  ],
+  "conséquence": [
+   "con",
+   "sé",
+   "quen",
+   "ce"
+  ],
+  "écrivant": [
+   "é",
+   "cri",
+   "vant"
+  ],
+  "sa": [
+   "sa"
+  ],
+  "catégorie": [
+   "ca",
+   "té",
+   "go",
+   "rie"
+  ],
+  "Enjeu": [
+   "Enjeu"
+  ],
+  "humain": [
+   "hu",
+   "main"
+  ],
+  "économique": [
+   "é",
+   "co",
+   "no",
+   "mi",
+   "que"
+  ],
+  "dos": [
+   "dos"
+  ],
+  "remplacement": [
+   "rem",
+   "pla",
+   "ce",
+   "ment"
+  ],
+  "Des": [
+   "Des"
+  ],
+  "payées": [
+   "pa",
+   "yées"
+  ],
+  "fracture": [
+   "frac",
+   "tu",
+   "re"
+  ],
+  "Se": [
+   "Se"
+  ],
+  "demander": [
+   "de",
+   "man",
+   "der"
+  ],
+  "touche": [
+   "tou",
+   "che"
+  ],
+  "elle": [
+   "e",
+   "lle"
+  ],
+  "ou": [
+   "ou"
+  ],
+  "enjeu": [
+   "en",
+   "jeu"
+  ],
+  "Expliquer": [
+   "Expli",
+   "quer"
+  ],
+  "intérêt": [
+   "in",
+   "té",
+   "rêt"
+  ],
+  "prévention": [
+   "pré",
+   "ven",
+   "tion"
+  ],
+  "Moins": [
+   "Moins"
+  ],
+  "moins": [
+   "moins"
+  ],
+  "absents": [
+   "ab",
+   "sents"
+  ],
+  "mieux": [
+   "mieux"
+  ],
+  "organisé": [
+   "or",
+   "ga",
+   "ni",
+   "sé"
+  ],
+  "absences": [
+   "ab",
+   "sen",
+   "ces"
+  ],
+  "blessures": [
+   "ble",
+   "ssu",
+   "res"
+  ],
+  "Indiquer": [
+   "Indi",
+   "quer"
+  ],
+  "humaine": [
+   "hu",
+   "mai",
+   "ne"
+  ],
+  "Conséquence": [
+   "Con",
+   "sé",
+   "quen",
+   "ce"
+  ],
+  "absence": [
+   "ab",
+   "sen",
+   "ce"
+  ],
+  "soigner": [
+   "soi",
+   "gner"
+  ],
+  "Je": [
+   "Je"
+  ],
+  "vérifie": [
+   "vé",
+   "ri",
+   "fie"
+  ],
+  "mes": [
+   "mes"
+  ],
+  "acquis": [
+   "ac",
+   "quis"
+  ],
+  "première": [
+   "pre",
+   "miè",
+   "re"
+  ],
+  "cause": [
+   "cau",
+   "se"
+  ],
+  "Vrai": [
+   "Vrai"
+  ],
+  "Faux": [
+   "Faux"
+  ],
+  "réglementaire": [
+   "ré",
+   "gle",
+   "men",
+   "tai",
+   "re"
+  ],
+  "médical": [
+   "mé",
+   "di",
+   "cal"
+  ],
+  "mesurent": [
+   "me",
+   "su",
+   "rent"
+  ],
+  "appellent": [
+   "a",
+   "ppe",
+   "llent"
+  ],
+  "statistiques": [
+   "sta",
+   "tis",
+   "ti",
+   "ques"
+  ],
+  "lésions": [
+   "lé",
+   "sions"
+  ],
+  "consignes": [
+   "con",
+   "si",
+   "gnes"
+  ],
+  "mon": [
+   "mon"
+  ],
+  "bilan": [
+   "bi",
+   "lan"
+  ],
+  "réponses": [
+   "ré",
+   "pon",
+   "ses"
+  ],
+  "exactes": [
+   "e",
+   "xac",
+   "tes"
+  ],
+  "reprendre": [
+   "re",
+   "pren",
+   "dre"
+  ],
+  "documents": [
+   "do",
+   "cu",
+   "ments"
+  ],
+  "revoir": [
+   "re",
+   "voir"
+  ],
+  "sont": [
+   "sont"
+  ],
+  "identifiés": [
+   "i",
+   "den",
+   "ti",
+   "fiés"
+  ],
+  "Accident": [
+   "Acci",
+   "dent"
+  ],
+  "maladie": [
+   "ma",
+   "la",
+   "die"
+  ],
+  "professionnelle": [
+   "pro",
+   "fe",
+   "ssio",
+   "nne",
+   "lle"
+  ],
+  "différencier": [
+   "di",
+   "ffé",
+   "ren",
+   "cier"
+  ],
+  "Rappel": [
+   "Ra",
+   "ppel"
+  ],
+  "droit": [
+   "droit"
+  ],
+  "commun": [
+   "co",
+   "mmun"
+  ],
+  "arrive": [
+   "a",
+   "rri",
+   "ve"
+  ],
+  "fait": [
+   "fait"
+  ],
+  "occasion": [
+   "o",
+   "cca",
+   "sion"
+  ],
+  "événement": [
+   "é",
+   "vé",
+   "ne",
+   "ment"
+  ],
+  "soudain": [
+   "sou",
+   "dain"
+  ],
+  "provoque": [
+   "pro",
+   "vo",
+   "que"
+  ],
+  "lésion": [
+   "lé",
+   "sion"
+  ],
+  "corps": [
+   "corps"
+  ],
+  "atteinte": [
+   "a",
+   "ttein",
+   "te"
+  ],
+  "psychique": [
+   "psy",
+   "chi",
+   "que"
+  ],
+  "mentale": [
+   "men",
+   "ta",
+   "le"
+  ],
+  "habituel": [
+   "ha",
+   "bi",
+   "tu",
+   "el"
+  ],
+  "entre": [
+   "en",
+   "tre"
+  ],
+  "domicile": [
+   "do",
+   "mi",
+   "ci",
+   "le"
+  ],
+  "lieu": [
+   "lieu"
+  ],
+  "repas": [
+   "re",
+   "pas"
+  ],
+  "sans": [
+   "sans"
+  ],
+  "détour": [
+   "dé",
+   "tour"
+  ],
+  "motif": [
+   "mo",
+   "tif"
+  ],
+  "personnel": [
+   "per",
+   "so",
+   "nnel"
+  ],
+  "besoin": [
+   "be",
+   "soin"
+  ],
+  "vie": [
+   "vie"
+  ],
+  "courante": [
+   "cou",
+   "ran",
+   "te"
+  ],
+  "covoiturage": [
+   "co",
+   "voi",
+   "tu",
+   "ra",
+   "ge"
+  ],
+  "régulier": [
+   "ré",
+   "gu",
+   "lier"
+  ],
+  "reste": [
+   "res",
+   "te"
+  ],
+  "permis": [
+   "per",
+   "mis"
+  ],
+  "lien": [
+   "lien"
+  ],
+  "exemple": [
+   "e",
+   "xem",
+   "ple"
+  ],
+  "trajets": [
+   "tra",
+   "jets"
+  ],
+  "protégés": [
+   "pro",
+   "té",
+   "gés"
+  ],
+  "même": [
+   "mê",
+   "me"
+  ],
+  "rue": [
+   "rue"
+  ],
+  "double": [
+   "dou",
+   "ble"
+  ],
+  "flèche": [
+   "flè",
+   "che"
+  ],
+  "Trajet": [
+   "Tra",
+   "jet"
+  ],
+  "relie": [
+   "re",
+   "lie"
+  ],
+  "Code": [
+   "Co",
+   "de"
+  ],
+  "sociale": [
+   "so",
+   "cia",
+   "le"
+  ],
+  "articles": [
+   "ar",
+   "ti",
+   "cles"
+  ],
+  "Cocher": [
+   "Co",
+   "cher"
+  ],
+  "quatre": [
+   "qua",
+   "tre"
+  ],
+  "critères": [
+   "cri",
+   "tè",
+   "res"
+  ],
+  "victime": [
+   "vic",
+   "ti",
+   "me"
+  ],
+  "salariée": [
+   "sa",
+   "la",
+   "riée"
+  ],
+  "plus": [
+   "plus"
+  ],
+  "hospitalisée": [
+   "hos",
+   "pi",
+   "ta",
+   "li",
+   "sée"
+  ],
+  "serveuse": [
+   "ser",
+   "veu",
+   "se"
+  ],
+  "brûle": [
+   "brû",
+   "le"
+  ],
+  "casserole": [
+   "ca",
+   "sse",
+   "ro",
+   "le"
+  ],
+  "service": [
+   "ser",
+   "vi",
+   "ce"
+  ],
+  "cuisinier": [
+   "cui",
+   "si",
+   "nier"
+  ],
+  "trottoir": [
+   "tro",
+   "ttoir"
+  ],
+  "allant": [
+   "a",
+   "llant"
+  ],
+  "restaurant": [
+   "res",
+   "tau",
+   "rant"
+  ],
+  "mécanicien": [
+   "mé",
+   "ca",
+   "ni",
+   "cien"
+  ],
+  "coiffeuse": [
+   "coi",
+   "ffeu",
+   "se"
+  ],
+  "coupe": [
+   "cou",
+   "pe"
+  ],
+  "ciseaux": [
+   "ci",
+   "seaux"
+  ],
+  "coupant": [
+   "cou",
+   "pant"
+  ],
+  "cheveux": [
+   "che",
+   "veux"
+  ],
+  "cliente": [
+   "clien",
+   "te"
+  ],
+  "livreur": [
+   "li",
+   "vreur"
+  ],
+  "vélo": [
+   "vé",
+   "lo"
+  ],
+  "rendre": [
+   "ren",
+   "dre"
+  ],
+  "visite": [
+   "vi",
+   "si",
+   "te"
+  ],
+  "ami": [
+   "a",
+   "mi"
+  ],
+  "Pour": [
+   "Pour"
+  ],
+  "chercher": [
+   "cher",
+   "cher"
+  ],
+  "dehors": [
+   "deh",
+   "ors"
+  ],
+  "loisir": [
+   "loi",
+   "sir"
+  ],
+  "exposition": [
+   "ex",
+   "po",
+   "si",
+   "tion"
+  ],
+  "risque": [
+   "ris",
+   "que"
+  ],
+  "souvent": [
+   "sou",
+   "vent"
+  ],
+  "cette": [
+   "ce",
+   "tte"
+  ],
+  "chronique": [
+   "chro",
+   "ni",
+   "que"
+  ],
+  "répète": [
+   "ré",
+   "pè",
+   "te"
+  ],
+  "dure": [
+   "du",
+   "re"
+  ],
+  "années": [
+   "a",
+   "nnées"
+  ],
+  "apparaît": [
+   "a",
+   "ppa",
+   "raît"
+  ],
+  "alors": [
+   "a",
+   "lors"
+  ],
+  "lentement": [
+   "len",
+   "te",
+   "ment"
+  ],
+  "fin": [
+   "fin"
+  ],
+  "activité": [
+   "ac",
+   "ti",
+   "vi",
+   "té"
+  ],
+  "figure": [
+   "fi",
+   "gu",
+   "re"
+  ],
+  "conditions": [
+   "con",
+   "di",
+   "tions"
+  ],
+  "remplies": [
+   "rem",
+   "plies"
+  ],
+  "reconnue": [
+   "re",
+   "co",
+   "nnue"
+  ],
+  "comme": [
+   "co",
+   "mme"
+  ],
+  "preuve": [
+   "preu",
+   "ve"
+  ],
+  "apporter": [
+   "a",
+   "ppor",
+   "ter"
+  ],
+  "autres": [
+   "au",
+   "tres"
+  ],
+  "peuvent": [
+   "peu",
+   "vent"
+  ],
+  "être": [
+   "ê",
+   "tre"
+  ],
+  "étudiées": [
+   "é",
+   "tu",
+   "diées"
+  ],
+  "cas": [
+   "cas"
+  ],
+  "caisse": [
+   "cai",
+   "sse"
+  ],
+  "ci": [
+   "ci"
+  ],
+  "dessous": [
+   "de",
+   "ssous"
+  ],
+  "simplifié": [
+   "sim",
+   "pli",
+   "fié"
+  ],
+  "diagnostic": [
+   "dia",
+   "gnos",
+   "tic"
+  ],
+  "précis": [
+   "pré",
+   "cis"
+  ],
+  "délai": [
+   "dé",
+   "lai"
+  ],
+  "prise": [
+   "pri",
+   "se"
+  ],
+  "charge": [
+   "char",
+   "ge"
+  ],
+  "Exemple": [
+   "Exem",
+   "ple"
+  ],
+  "déménageur": [
+   "dé",
+   "mé",
+   "na",
+   "geur"
+  ],
+  "meubles": [
+   "meu",
+   "bles"
+  ],
+  "cartons": [
+   "car",
+   "tons"
+  ],
+  "lourds": [
+   "lourds"
+  ],
+  "douze": [
+   "dou",
+   "ze"
+  ],
+  "Son": [
+   "Son"
+  ],
+  "sciatique": [
+   "scia",
+   "ti",
+   "que"
+  ],
+  "hernie": [
+   "her",
+   "nie"
+  ],
+  "discale": [
+   "dis",
+   "ca",
+   "le"
+  ],
+  "port": [
+   "port"
+  ],
+  "répété": [
+   "ré",
+   "pé",
+   "té"
+  ],
+  "charges": [
+   "char",
+   "ges"
+  ],
+  "redresse": [
+   "re",
+   "dre",
+   "sse"
+  ],
+  "difficulté": [
+   "di",
+   "ffi",
+   "cul",
+   "té"
+  ],
+  "bas": [
+   "bas"
+  ],
+  "devant": [
+   "de",
+   "vant"
+  ],
+  "camion": [
+   "ca",
+   "mion"
+  ],
+  "déménagement": [
+   "dé",
+   "mé",
+   "na",
+   "ge",
+   "ment"
+  ],
+  "Tableau": [
+   "Ta",
+   "bleau"
+  ],
+  "Ce": [
+   "Ce"
+  ],
+  "dit": [
+   "dit"
+  ],
+  "mal": [
+   "mal"
+  ],
+  "descend": [
+   "des",
+   "cend"
+  ],
+  "jambe": [
+   "jam",
+   "be"
+  ],
+  "travaux": [
+   "tra",
+   "vaux"
+  ],
+  "provoquer": [
+   "pro",
+   "vo",
+   "quer"
+  ],
+  "manutention": [
+   "ma",
+   "nu",
+   "ten",
+   "tion"
+  ],
+  "manuelle": [
+   "ma",
+   "nu",
+   "e",
+   "lle"
+  ],
+  "habituelle": [
+   "ha",
+   "bi",
+   "tu",
+   "e",
+   "lle"
+  ],
+  "lourdes": [
+   "lour",
+   "des"
+  ],
+  "bâtiment": [
+   "bâ",
+   "ti",
+   "ment"
+  ],
+  "ramassage": [
+   "ra",
+   "ma",
+   "ssa",
+   "ge"
+  ],
+  "ordures": [
+   "or",
+   "du",
+   "res"
+  ],
+  "durée": [
+   "du",
+   "rée"
+  ],
+  "Au": [
+   "Au"
+  ],
+  "pourquoi": [
+   "pour",
+   "quoi"
+  ],
+  "donné": [
+   "do",
+   "nné"
+  ],
+  "non": [
+   "non"
+  ],
+  "vient": [
+   "vient"
+  ],
+  "dû": [
+   "dû"
+  ],
+  "rapide": [
+   "ra",
+   "pi",
+   "de"
+  ],
+  "si": [
+   "si"
+  ],
+  "remplit": [
+   "rem",
+   "plit"
+  ],
+  "condition": [
+   "con",
+   "di",
+   "tion"
+  ],
+  "Dans": [
+   "Dans"
+  ],
+  "Condition": [
+   "Con",
+   "di",
+   "tion"
+  ],
+  "remplie": [
+   "rem",
+   "plie"
+  ],
+  "Sciatique": [
+   "Scia",
+   "ti",
+   "que"
+  ],
+  "inscrite": [
+   "ins",
+   "cri",
+   "te"
+  ],
+  "Remplie": [
+   "Rem",
+   "plie"
+  ],
+  "Port": [
+   "Port"
+  ],
+  "inscrits": [
+   "ins",
+   "crits"
+  ],
+  "Douze": [
+   "Dou",
+   "ze"
+  ],
+  "soit": [
+   "soit"
+  ],
+  "Non": [
+   "Non"
+  ],
+  "Deux": [
+   "Deux"
+  ],
+  "critère": [
+   "cri",
+   "tè",
+   "re"
+  ],
+  "lent": [
+   "lent"
+  ],
+  "prévu": [
+   "pré",
+   "vu"
+  ],
+  "soudaine": [
+   "sou",
+   "dai",
+   "ne"
+  ],
+  "occasionnelle": [
+   "o",
+   "cca",
+   "sio",
+   "nne",
+   "lle"
+  ],
+  "appelle": [
+   "a",
+   "ppe",
+   "lle"
+  ],
+  "indemnité": [
+   "in",
+   "dem",
+   "ni",
+   "té"
+  ],
+  "due": [
+   "due"
+  ],
+  "contagieuse": [
+   "con",
+   "ta",
+   "gieu",
+   "se"
+  ],
+  "différenciés": [
+   "di",
+   "ffé",
+   "ren",
+   "ciés"
+  ],
+  "Réglementation": [
+   "Ré",
+   "gle",
+   "men",
+   "ta",
+   "tion"
+  ],
+  "décrire": [
+   "dé",
+   "cri",
+   "re"
+  ],
+  "cadre": [
+   "ca",
+   "dre"
+  ],
+  "obligations": [
+   "o",
+   "bli",
+   "ga",
+   "tions"
+  ],
+  "fixe": [
+   "fi",
+   "xe"
+  ],
+  "responsable": [
+   "res",
+   "pon",
+   "sa",
+   "ble"
+  ],
+  "prend": [
+   "prend"
+  ],
+  "mesures": [
+   "me",
+   "su",
+   "res"
+  ],
+  "assurer": [
+   "a",
+   "ssu",
+   "rer"
+  ],
+  "leur": [
+   "leur"
+  ],
+  "protéger": [
+   "pro",
+   "té",
+   "ger"
+  ],
+  "actions": [
+   "ac",
+   "tions"
+  ],
+  "information": [
+   "in",
+   "for",
+   "ma",
+   "tion"
+  ],
+  "formation": [
+   "for",
+   "ma",
+   "tion"
+  ],
+  "soin": [
+   "soin"
+  ],
+  "celles": [
+   "ce",
+   "lles"
+  ],
+  "personnes": [
+   "per",
+   "so",
+   "nnes"
+  ],
+  "concernées": [
+   "con",
+   "cer",
+   "nées"
+  ],
+  "selon": [
+   "se",
+   "lon"
+  ],
+  "alerte": [
+   "a",
+   "ler",
+   "te"
+  ],
+  "retrait": [
+   "re",
+   "trait"
+  ],
+  "pense": [
+   "pen",
+   "se"
+  ],
+  "raisonnable": [
+   "rai",
+   "so",
+   "nna",
+   "ble"
+  ],
+  "qu": [
+   "qu"
+  ],
+  "présente": [
+   "pré",
+   "sen",
+   "te"
+  ],
+  "danger": [
+   "dan",
+   "ger"
+  ],
+  "grave": [
+   "gra",
+   "ve"
+  ],
+  "imminent": [
+   "i",
+   "mmi",
+   "nent"
+  ],
+  "prévient": [
+   "pré",
+   "vient"
+  ],
+  "peut": [
+   "peut"
+  ],
+  "retirer": [
+   "re",
+   "ti",
+   "rer"
+  ],
+  "sanction": [
+   "sanc",
+   "tion"
+  ],
+  "mettre": [
+   "me",
+   "ttre"
+  ],
+  "action": [
+   "ac",
+   "tion"
+  ],
+  "Former": [
+   "For",
+   "mer"
+  ],
+  "Respecter": [
+   "Res",
+   "pec",
+   "ter"
+  ],
+  "Prendre": [
+   "Pren",
+   "dre"
+  ],
+  "Informer": [
+   "Infor",
+   "mer"
+  ],
+  "risques": [
+   "ris",
+   "ques"
+  ],
+  "Prévenir": [
+   "Pré",
+   "ve",
+   "nir"
+  ],
+  "Chercher": [
+   "Cher",
+   "cher"
+  ],
+  "point": [
+   "point"
+  ],
+  "points": [
+   "points"
+  ],
+  "informer": [
+   "in",
+   "for",
+   "mer"
+  ],
+  "rôle": [
+   "rô",
+   "le"
+  ],
+  "celui": [
+   "ce",
+   "lui"
+  ],
+  "dirige": [
+   "di",
+   "ri",
+   "ge"
+  ],
+  "embauché": [
+   "em",
+   "bau",
+   "ché"
+  ],
+  "jeune": [
+   "jeu",
+   "ne"
+  ],
+  "travailleur": [
+   "tra",
+   "va",
+   "illeur"
+  ],
+  "Tout": [
+   "Tout"
+  ],
+  "reçoit": [
+   "re",
+   "çoit"
+  ],
+  "pratique": [
+   "pra",
+   "ti",
+   "que"
+  ],
+  "poste": [
+   "pos",
+   "te"
+  ],
+  "équipements": [
+   "é",
+   "qui",
+   "pe",
+   "ments"
+  ],
+  "protection": [
+   "pro",
+   "tec",
+   "tion"
+  ],
+  "conduite": [
+   "con",
+   "dui",
+   "te"
+  ],
+  "tenir": [
+   "te",
+   "nir"
+  ],
+  "Certains": [
+   "Cer",
+   "tains"
+  ],
+  "interdits": [
+   "in",
+   "ter",
+   "dits"
+  ],
+  "aux": [
+   "aux"
+  ],
+  "jeunes": [
+   "jeu",
+   "nes"
+  ],
+  "travailleurs": [
+   "tra",
+   "va",
+   "illeurs"
+  ],
+  "car": [
+   "car"
+  ],
+  "ils": [
+   "ils"
+  ],
+  "trop": [
+   "trop"
+  ],
+  "dangereux": [
+   "dan",
+   "ge",
+   "reux"
+  ],
+  "restent": [
+   "res",
+   "tent"
+  ],
+  "toujours": [
+   "tou",
+   "jours"
+  ],
+  "réglementés": [
+   "ré",
+   "gle",
+   "men",
+   "tés"
+  ],
+  "utiliser": [
+   "u",
+   "ti",
+   "li",
+   "ser"
+  ],
+  "certaines": [
+   "cer",
+   "tai",
+   "nes"
+  ],
+  "machines": [
+   "ma",
+   "chi",
+   "nes"
+  ],
+  "monter": [
+   "mon",
+   "ter"
+  ],
+  "échafaudage": [
+   "é",
+   "cha",
+   "fau",
+   "da",
+   "ge"
+  ],
+  "seulement": [
+   "seu",
+   "le",
+   "ment"
+  ],
+  "déclaré": [
+   "dé",
+   "cla",
+   "ré"
+  ],
+  "dérogation": [
+   "dé",
+   "ro",
+   "ga",
+   "tion"
+  ],
+  "évalué": [
+   "é",
+   "va",
+   "lu",
+   "é"
+  ],
+  "forme": [
+   "for",
+   "me"
+  ],
+  "encadre": [
+   "en",
+   "ca",
+   "dre"
+  ],
+  "avis": [
+   "a",
+   "vis"
+  ],
+  "autorise": [
+   "au",
+   "to",
+   "ri",
+   "se"
+  ],
+  "accueille": [
+   "a",
+   "ccue",
+   "ille"
+  ],
+  "employé": [
+   "em",
+   "plo",
+   "yé"
+  ],
+  "réserve": [
+   "ré",
+   "ser",
+   "ve"
+  ],
+  "supermarché": [
+   "su",
+   "per",
+   "mar",
+   "ché"
+  ],
+  "remet": [
+   "re",
+   "met"
+  ],
+  "gants": [
+   "gants"
+  ],
+  "montre": [
+   "mon",
+   "tre"
+  ],
+  "pictogrammes": [
+   "pic",
+   "to",
+   "gram",
+   "mes"
+  ],
+  "article": [
+   "ar",
+   "ti",
+   "cle"
+  ],
+  "Service": [
+   "Ser",
+   "vi",
+   "ce"
+  ],
+  "Public": [
+   "Pu",
+   "blic"
+  ],
+  "Trois": [
+   "Trois"
+  ],
+  "parmi": [
+   "par",
+   "mi"
+  ],
+  "Sélectionner": [
+   "Sé",
+   "lec",
+   "tio",
+   "nner"
+  ],
+  "prix": [
+   "prix"
+  ],
+  "matériaux": [
+   "ma",
+   "té",
+   "riaux"
+  ],
+  "horaires": [
+   "ho",
+   "rai",
+   "res"
+  ],
+  "entreprises": [
+   "en",
+   "tre",
+   "pri",
+   "ses"
+  ],
+  "permettent": [
+   "per",
+   "me",
+   "ttent"
+  ],
+  "réglementé": [
+   "ré",
+   "gle",
+   "men",
+   "té"
+  ],
+  "accord": [
+   "a",
+   "ccord"
+  ],
+  "amis": [
+   "a",
+   "mis"
+  ],
+  "élevé": [
+   "é",
+   "le",
+   "vé"
+  ],
+  "Établir": [
+   "Éta",
+   "blir"
+  ],
+  "Formé": [
+   "For",
+   "mé"
+  ],
+  "applique": [
+   "a",
+   "ppli",
+   "que"
+  ],
+  "avoir": [
+   "a",
+   "voir"
+  ],
+  "salaires": [
+   "sa",
+   "lai",
+   "res"
+  ],
+  "Déclarer": [
+   "Dé",
+   "cla",
+   "rer"
+  ],
+  "Dès": [
+   "Dès"
+  ],
+  "informé": [
+   "in",
+   "for",
+   "mé"
+  ],
+  "déclare": [
+   "dé",
+   "cla",
+   "re"
+  ],
+  "compte": [
+   "comp",
+   "te"
+  ],
+  "dimanches": [
+   "di",
+   "man",
+   "ches"
+  ],
+  "fériés": [
+   "fé",
+   "riés"
+  ],
+  "Schéma": [
+   "Sché",
+   "ma"
+  ],
+  "informe": [
+   "in",
+   "for",
+   "me"
+  ],
+  "journée": [
+   "jour",
+   "née"
+  ],
+  "tard": [
+   "tard"
+  ],
+  "consulte": [
+   "con",
+   "sul",
+   "te"
+  ],
+  "branches": [
+   "bran",
+   "ches"
+  ],
+  "parallèle": [
+   "pa",
+   "ra",
+   "llè",
+   "le"
+  ],
+  "établit": [
+   "é",
+   "ta",
+   "blit"
+  ],
+  "certificat": [
+   "cer",
+   "ti",
+   "fi",
+   "cat"
+  ],
+  "initial": [
+   "i",
+   "ni",
+   "tial"
+  ],
+  "envoie": [
+   "en",
+   "voie"
+  ],
+  "dès": [
+   "dès"
+  ],
+  "hors": [
+   "hors"
+  ],
+  "feuille": [
+   "feu",
+   "ille"
+  ],
+  "attestation": [
+   "a",
+   "ttes",
+   "ta",
+   "tion"
+  ],
+  "déclaration": [
+   "dé",
+   "cla",
+   "ra",
+   "tion"
+  ],
+  "pharmacien": [
+   "phar",
+   "ma",
+   "cien"
+  ],
+  "kinésithérapeute": [
+   "ki",
+   "né",
+   "si",
+   "thé",
+   "ra",
+   "peu",
+   "te"
+  ],
+  "liés": [
+   "liés"
+  ],
+  "pris": [
+   "pris"
+  ],
+  "tarif": [
+   "ta",
+   "rif"
+  ],
+  "base": [
+   "ba",
+   "se"
+  ],
+  "avance": [
+   "a",
+   "van",
+   "ce"
+  ],
+  "frais": [
+   "frais"
+  ],
+  "Que": [
+   "Que"
+  ],
+  "quel": [
+   "quel"
+  ],
+  "suit": [
+   "suit"
+  ],
+  "paie": [
+   "paie"
+  ],
+  "indemnisation": [
+   "in",
+   "dem",
+   "ni",
+   "sa",
+   "tion"
+  ],
+  "médicaments": [
+   "mé",
+   "di",
+   "ca",
+   "ments"
+  ],
+  "radiographie": [
+   "ra",
+   "dio",
+   "gra",
+   "phie"
+  ],
+  "kinésithérapie": [
+   "ki",
+   "né",
+   "si",
+   "thé",
+   "ra",
+   "pie"
+  ],
+  "limite": [
+   "li",
+   "mi",
+   "te"
+  ],
+  "tarifs": [
+   "ta",
+   "rifs"
+  ],
+  "grâce": [
+   "grâ",
+   "ce"
+  ],
+  "jour": [
+   "jour"
+  ],
+  "payé": [
+   "pa",
+   "yé"
+  ],
+  "lendemain": [
+   "len",
+   "de",
+   "main"
+  ],
+  "carence": [
+   "ca",
+   "ren",
+   "ce"
+  ],
+  "er": [
+   "er"
+  ],
+  "journalier": [
+   "jour",
+   "na",
+   "lier"
+  ],
+  "garde": [
+   "gar",
+   "de"
+  ],
+  "séquelles": [
+   "sé",
+   "que",
+   "lles"
+  ],
+  "problèmes": [
+   "pro",
+   "blè",
+   "mes"
+  ],
+  "recevoir": [
+   "re",
+   "ce",
+   "voir"
+  ],
+  "rente": [
+   "ren",
+   "te"
+  ],
+  "somme": [
+   "so",
+   "mme"
+  ],
+  "versée": [
+   "ver",
+   "sée"
+  ],
+  "régulièrement": [
+   "ré",
+   "gu",
+   "liè",
+   "re",
+   "ment"
+  ],
+  "indemnisés": [
+   "in",
+   "dem",
+   "ni",
+   "sés"
+  ],
+  "ameli": [
+   "a",
+   "me",
+   "li"
+  ],
+  "fr": [
+   "fr"
+  ],
+  "Calculer": [
+   "Cal",
+   "cu",
+   "ler"
+  ],
+  "Calcul": [
+   "Cal",
+   "cul"
+  ],
+  "Résultat": [
+   "Ré",
+   "sul",
+   "tat"
+  ],
+  "Indemnité": [
+   "Indem",
+   "ni",
+   "té"
+  ],
+  "Justifier": [
+   "Jus",
+   "ti",
+   "fier"
+  ],
+  "auprès": [
+   "au",
+   "près"
+  ],
+  "rapidement": [
+   "ra",
+   "pi",
+   "de",
+   "ment"
+  ],
+  "Prévenu": [
+   "Pré",
+   "ve",
+   "nu"
+  ],
+  "sous": [
+   "sous"
+  ],
+  "remboursés": [
+   "rem",
+   "bour",
+   "sés"
+  ],
+  "Proposer": [
+   "Pro",
+   "po",
+   "ser"
+  ],
+  "travaille": [
+   "tra",
+   "va",
+   "ille"
+  ],
+  "Lui": [
+   "Lui"
+  ],
+  "former": [
+   "for",
+   "mer"
+  ],
+  "Action": [
+   "Action"
+  ],
+  "accélérer": [
+   "ac",
+   "cé",
+   "lé",
+   "rer"
+  ],
+  "obligation": [
+   "o",
+   "bli",
+   "ga",
+   "tion"
+  ],
+  "versé": [
+   "ver",
+   "sé"
+  ],
+  "mensuelles": [
+   "men",
+   "su",
+   "e",
+   "lles"
+  ],
+  "annuelles": [
+   "a",
+   "nnu",
+   "e",
+   "lles"
+  ],
+  "décrites": [
+   "dé",
+   "cri",
+   "tes"
+  ]
+ },
+ "competences": {
+  "C1": "Traiter une information",
+  "C2": "Appliquer une démarche d’analyse",
+  "C3": "Expliquer un phénomène, un enjeu, une disposition réglementaire",
+  "C4": "Proposer une solution pour résoudre un problème",
+  "C5": "Argumenter un choix"
+ }
 };
 })(window);

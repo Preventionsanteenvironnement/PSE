@@ -68,7 +68,7 @@
       if (k >= morceaux.length) { etat = 'arret'; prevenir(); return; }
       const mon = jeton;
       const u = new SpeechSynthesisUtterance(morceaux[k]);
-      u.lang = 'fr-FR'; u.rate = 0.92; if (voix) u.voice = voix;
+      u.lang = 'fr-FR'; u.rate = lecteur.vitesse || 0.92; if (voix) u.voice = voix;
       u.onend = () => { if (mon !== jeton || etat !== 'lecture') return; k++; dire(); };
       u.onerror = e => { if (mon !== jeton) return; if (e && (e.error === 'interrupted' || e.error === 'canceled')) return; k++; dire(); };
       speechSynthesis.speak(u);
@@ -172,7 +172,7 @@
     nom: 'Étape de cours',
     afficher(act, zone, etat, envoyer) {
       zone.appendChild(entete(act));
-      if (act.points) zone.appendChild(el('ul', { classe: 'act-points' }, act.points.map(p => riche('li', {}, p))));
+      if (act.points) zone.appendChild(el('ul', { classe: 'act-points' }, act.points.map(p => ecouteDans(riche('li', {}, p), p))));
       if (!etat.reponse) envoyer({ vu: true });
     },
     corriger() { return { statut: 'fait' }; },
@@ -234,6 +234,7 @@
       if (act.question) { const b = el('div'); String(act.question).split('\n').forEach((p, i) => b.appendChild(riche('p', { classe: i ? 'act-consigne-suite' : 'act-question' }, p))); zone.appendChild(lu(b, act.question)); }
       const ta = el('textarea', { classe: 'act-texte', rows: String(act.lignes || 4), 'aria-label': 'Ta réponse', placeholder: 'Écris ta réponse ici…' });
       ta.value = etat.reponse ? etat.reponse.texte : '';
+      if (etat.brouillon) ta.addEventListener('input', () => etat.brouillon(ta.value));
       zone.appendChild(ta);
       const ligne = el('div', { classe: 'act-ligne' });
       ligne.appendChild(el('button', { classe: 'bouton-principal', type: 'button', onclick: () => { if (ta.value.trim()) envoyer({ texte: ta.value.trim() }); } }, ['J’envoie ma réponse']));
@@ -328,9 +329,11 @@
         let k = 0;
         String(act.trous).split('\n').forEach(ligne => {
           const p = el('p');
+          let aLire = '';   // [04/12/2026] la ligne à écouter : le texte, avec les mots déjà mis (ou « blanc »)
           ligne.split(/(\[\[[^\]]*\]\])/).forEach(m => {
-            if (!/^\[\[/.test(m)) { if (m) String(m).split('**').forEach((x, i) => { if (x) p.appendChild(i % 2 ? el('strong', { texte: x }) : document.createTextNode(x)); }); return; }
+            if (!/^\[\[/.test(m)) { if (m) { aLire += m.replace(/\*\*/g, ''); String(m).split('**').forEach((x, i) => { if (x) p.appendChild(i % 2 ? el('strong', { texte: x }) : document.createTextNode(x)); }); } return; }
             const j = k++;
+            aLire += ' ' + (mots[j] || 'blanc') + ' ';
             if (banque) {
               const b = el('button', { type: 'button', classe: 'trou' + (j === choisi ? ' trou-choisi' : '') + (mots[j] ? ' trou-plein' : '') + corr(j), 'aria-label': 'Trou ' + (j + 1) + (mots[j] ? ' : ' + mots[j] : ', vide') },
                 [mots[j] || '……']);
@@ -339,11 +342,11 @@
             } else {
               const inp = el('input', { type: 'text', classe: 'trou-saisie' + corr(j), size: String(Math.max(6, attendus[j].length + 2)), 'aria-label': 'Trou ' + (j + 1), autocomplete: 'off', spellcheck: 'false' });
               inp.value = mots[j] || '';
-              inp.oninput = () => { mots[j] = inp.value; inp.classList.remove('trou-juste', 'trou-faux'); };
+              inp.oninput = () => { mots[j] = inp.value; inp.classList.remove('trou-juste', 'trou-faux'); if (etat.brouillon) etat.brouillon(mots.map(m => m || '…').join(' / ')); };
               cases.push(inp); p.appendChild(inp);
             }
           });
-          texte.appendChild(p);
+          texte.appendChild(aLire.replace(/[–—\-:\s.…]/g, '') ? lu(p, aLire) : p);
         });
       }
       const zoneBanque = el('div', { classe: 'trous-banque' });
@@ -422,7 +425,7 @@
           } else {
             const ta = el('textarea', { classe: 'act-texte cellule', rows: '2', 'aria-label': (act.colonnes ? plat(act.colonnes[j]) + ' : ' : '') + plat(l[0]) });
             ta.value = valeurs[cle] || '';
-            ta.oninput = () => { valeurs[cle] = ta.value; };
+            ta.oninput = () => { valeurs[cle] = ta.value; if (etat.brouillon) etat.brouillon(Object.keys(valeurs).map(k => valeurs[k]).filter(Boolean).join(' · ')); };
             td.appendChild(ta);
           }
           tr.appendChild(td);
@@ -634,8 +637,22 @@
     const a = resoudre(act, rep && rep.n);
     try { return TYPES[a.type].resumer(a, rep); } catch (e) { return '—'; }
   }
+  // [04/12/2026] La correction d'une activité, au niveau de l'élève (le professeur la fait apparaître).
+  function correction(a) {
+    if (!a) return '';
+    const sansCrochets = t => plat(String(t).replace(/\[\[([^\]]*)\]\]/g, (m, x) => x.split('|')[0]));
+    switch (a.type) {
+      case 'courte': return a.attendu || '';
+      case 'qcm': return a.choix && a.choix[a.bonne] != null ? plat(a.choix[a.bonne]) : '';
+      case 'cocher': return (a.items || []).filter(i => i.juste).map(i => plat(i.texte)).join(' ; ');
+      case 'trous': return sansCrochets(a.trous);
+      case 'tableau': return (a.lignes || []).map(l => l.map(c => c == null ? '' : typeof c === 'string' ? plat(c) : c.attendu || c.bonne || '').filter(Boolean).join(' : ')).join('\n');
+      case 'classer': case 'processus': return (a.cases || []).map(c => c.nom + ' : ' + (a.items || []).filter(i => i.case === c.id).map(i => i.texte).join(' ; ')).join('\n');
+      default: return '';
+    }
+  }
   const aValider = a => !!(TYPES[a.type] && TYPES[a.type].aValider && TYPES[a.type].aValider(a));
 
   global.MapseDirect = global.MapseDirect || {};
-  Object.assign(global.MapseDirect, { types: TYPES, el, riche, plat, parler, lecteur, NIVEAUX, resoudre, statut, resumer, aValider });
+  Object.assign(global.MapseDirect, { types: TYPES, el, riche, plat, parler, lecteur, correction, ecoute, NIVEAUX, resoudre, statut, resumer, aValider });
 })(window);

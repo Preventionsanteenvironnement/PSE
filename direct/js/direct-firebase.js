@@ -201,6 +201,7 @@
   function versFirestore(o) {
     const c = Object.assign({}, o);
     if (c.activites !== undefined) { c.activitesJson = JSON.stringify(c.activites || []); delete c.activites; }
+    if (c.syllabes !== undefined) { c.syllabesJson = JSON.stringify(c.syllabes || {}); delete c.syllabes; }
     return c;
   }
   function depuisFirestore(d) {
@@ -208,6 +209,7 @@
       try { d.activites = JSON.parse(d.activitesJson); } catch (e) { d.activites = []; }
       delete d.activitesJson;
     }
+    if (d && typeof d.syllabesJson === 'string') { try { d.syllabes = JSON.parse(d.syllabesJson); } catch (e) { d.syllabes = null; } delete d.syllabesJson; }
     return d;
   }
   function avecIdSeance(snap) { return snap.exists() ? depuisFirestore(Object.assign({ id: snap.id }, snap.data())) : null; }

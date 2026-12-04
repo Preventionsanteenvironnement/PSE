@@ -92,3 +92,23 @@ La séance B4 reprend la situation de l'escape game (Camille, 92 dB(A), 8 h). Le
 - **Avatar du professeur** : choisi au lancement ou pendant la séance (« Mon avatar », avec un nom facultatif), gardé sur l'ordinateur pour les séances suivantes. Le bouton « 📢 Je vous parle » (ancien « Figer les écrans ») montre aux élèves l'avatar en grand : « M. … te parle ». Il figure aussi sur les messages.
 - **Codes des élèves facultatifs** : liste vide = tout élève avec un code peut entrer. La classe est facultative.
 - Essai complet en local, mode essai : trois niveaux, tableau à choix, trous avec mots proposés, cases, validation, avatar, libération puis retour sur un « autre appareil » (réponses, pseudo et validation retrouvés), 156 affichages (52 activités × 3 niveaux) sans erreur.
+
+## 04/12/2026 (suite) — Entrée du professeur, accessibilité, surveillance, rapport par compétence
+
+**Entrée du professeur** : `mapse.fr/prof` (redirige vers `direct/prof.html`), lien « 👨‍🏫 Espace professeur » sous MaPSE Direct et en bas de l'entrée élève ; le code **Pse2026** (majuscules indifférentes) tapé dans l'entrée élève ouvre aussi le tableau de bord. Liste des classes en menu déroulant (codes et classes de `data_eleves.js`, jamais de noms en ligne). Liste de codes vide = « toutes classes » : `ouverteATous` et `codesAutorises` = tous les codes du lycée (la règle en ligne exige une liste) ; un élève arrivé après le 12/09 s'ajoute avec « + Élève ».
+
+**Lecture à voix haute** : un 🔊 devant chaque texte (paragraphes, consignes, questions, propositions, cellules, lignes des textes à trous, points du bilan) ; contrôlé sur les 52 activités × 3 niveaux. Le 🔊 qui lit devient 🔇 : un appui l'arrête. Barre du bas : 🔊 Écouter ⇄ ⏸ Pause ⇄ ▶ Reprendre, ⏹ Arrêter. Sur iPhone, le bouton silence coupe le son.
+
+**Accessibilité de l'élève** (`js/direct-eleve-plus.js`, bouton discret « Aa » en haut, réglages gardés sur l'appareil) : taille du texte, fond sombre, LireCouleur (syllabes calculées par le moteur de l'Atelier, `syllabesJson`), police OpenDyslexic ou Luciole, lecture automatique, vitesse de la voix, calculatrice (bouton 🧮 qui n'apparaît que si l'élève l'a choisie ; fenêtre fermée par défaut). Le panneau se ferme dès qu'on touche ailleurs ou Échap : rien ne reste devant le travail.
+
+**Surveillance** (bouton 🛡 du professeur) : plein écran demandé quand l'appareil le permet (pas sur iPhone : les sorties y sont seulement notées) ; chaque sortie (onglet, application, plein écran quitté) est notée avec heure, durée et type (`sorties`, `dehors`), signalée à l'élève et au professeur (tuile 🚪, « À aider »). **Chronomètre** (`seance.chrono`), temps en plus par élève (`consigne.chronoPlus`).
+
+**Agir pour un élève seul** : voir ce qu'il a sous les yeux et depuis quand, ce qu'il tape (`brouillon`), l'emmener à une activité (`allerA`), « ⏸ Regarde-moi » (`consigne.fige`), lui montrer la correction (`consigne.devoile`). **Correction pour la classe** : `seance.corrections[actId]` ; l'élève la voit à son niveau, corrige et renvoie.
+
+**Historique par jour** (onglet 5) : présence et nombre de réponses par jour (`jours`), pour reprendre le cours la semaine suivante.
+
+**Rapport de compréhension** (`js/direct-rapport.js`, onglet 6 « Compétences » et rubrique « 📋 Son rapport ») : chaque question porte sa compétence C1–C5 reprise du cours de l'Atelier (`competences.py`) ; part réussie par compétence (une réponse en partie compte pour moitié ; ≥ 75 % acquise, ≥ 50 % en cours), questions réussies du premier coup, temps passé sur chaque activité (`temps`, compté seulement cours à l'écran), essais moyens, réponses écrites avec les « mots à vérifier » (mots absents du cours : faute possible, à relire — ce n'est pas un correcteur d'orthographe). Impression d'un rapport par élève ; colonnes ajoutées au bilan CSV.
+
+**Correctif** : au rechargement de la page, l'élève en rythme libre restait au début (la position s'écrivait avant l'arrivée de ses réglages) ; la page attend désormais ses réglages.
+
+Fabrication de la séance C2 : `construire.py`, puis `syllabes.py`, puis `competences.py` (dans `~/Documents/MaPSE Direct/Fabrication C2/`).
