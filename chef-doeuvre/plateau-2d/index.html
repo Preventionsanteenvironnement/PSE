@@ -147,11 +147,22 @@ const COUL={sale:'#e0533d',propre:'#1f9d63',clients:'#7b5cd6',circulation:'#7a87
 const NOMZONE={sale:'Zone sale',propre:'Zone propre',clients:'Zone clients',circulation:'Circulation',annexe:'Annexe',inutilise:'Non utilisé'};
 const $=id=>document.getElementById(id);
 
-// ── 31 images validées (bibliothèque, déjà dans img/parcours/obj/) branchées aussi ici
-const FACES_PLUS={};
+// ── 31 images validées (bibliothèque, déjà dans img/parcours/obj/) + tables vivantes du Petit Gourmet
+const FACES_PLUS={'07-G4':'img/obj/07-G4-convives-d.webp','07-G5-fenetres':'img/obj/07-tables-f.webp','07-G5-fond':'img/obj/07-tables-f.webp'};
 ['03-1','03-4c','03-5','03-enregistreur','04-11','01-11','01-15','01-8','01-9','01-18'].forEach(id=>{FACES_PLUS[id]='img/parcours/obj/'+id+'-f.webp';});
-const DESSUS_PLUS={};
+const DESSUS_PLUS={'07-G4':'img/obj/07-G4-convives-d.webp','07-G5-fenetres':'img/obj/07-G5-fenetres-convives-d.webp','07-G5-fond':'img/obj/07-G5-fond-convives-d.webp'};
 ['03-1','03-10','03-4c','03-7','03-9','04-5','04-7','04-8','04-11','04-12','04-15','01-10','01-11','01-4','01-6','01-8','01-9','01-15','01-16','01-17','01-18'].forEach(id=>{DESSUS_PLUS[id]='img/parcours/obj/'+id+'-d.webp';});
+// Emprises visuelles fidèles au ratio naturel (tables à leur place validée + chaises et convives assis en face à face)
+const VISUEL_RECT={
+  '07-G4':{x:438,y:786,l:92,h:92},
+  '07-G5-fenetres':{x:76,y:754,l:113,h:180},
+  '07-G5-fond':{x:360,y:890,l:193,h:104}
+};
+const CONVIVES_BULLES={
+  '07-G4':{x:484,y:786,txts:['C’est délicieux aujourd’hui !','Merci pour le service !'],t:0,cd:0,i:0,cur:''},
+  '07-G5-fenetres':{x:142,y:835,txts:['Sympa la place près des fenêtres !','Le plat est bien chaud !'],t:0,cd:0,i:0,cur:''},
+  '07-G5-fond':{x:456,y:890,txts:['Super ambiance au Petit Gourmet !','On débarrassera nos plateaux après.'],t:0,cd:0,i:0,cur:''}
+};
 
 // ── Données immersives métier (températures HACCP, vapeur, lave-mains)
 const TEMPS={
@@ -221,7 +232,7 @@ function monde(px,py){return [(px-innerWidth/2)/zoom+camX,(py-innerHeight/2)/zoo
 const PNJ=[
   {scene:'cuisine',perso:'chef',zone:[90,160,560,415],postes:[[525,312],[525,215],[340,248],[180,360]],repliques:['Attention, le four mixte est chaud !','On vérifie la cellule de refroidissement.','En zone propre, tenue propre et mains lavées !']},
   {scene:'cuisine',perso:'charlotte',zone:[90,160,560,415],postes:[[120,250],[330,382],[460,185]],repliques:['Je prépare le poste de découpe.','Pense à garder le plan de travail propre !','Le chariot-échelle est prêt pour les plaques.']},
-  {scene:'cuisine',perso:'client',zone:[130,730,550,940],postes:[[330,735],[420,845],[155,840],[150,925]],repliques:['Bonjour ! Un plateau pour le self.','Merci, ça donne envie !','Je prends mon pain avec la pince.']},
+  {scene:'cuisine',perso:'client',zone:[205,730,420,885],postes:[[525,735],[360,735],[215,735],[220,825],[365,830],[275,880]],repliques:['Bonjour ! Je prends un plateau au self.','Je passe à la caisse puis je m’installe !','Je prends mon pain avec la pince.']},
   {scene:'cuisine',perso:'bleu',zone:[115,470,485,660],postes:[[155,480],[265,480],[240,650],[410,650]],repliques:['Bain-marie à +63 °C, c’est bon !','Vitrine froide vérifiée : ≤ +3 °C.','Je prépare les barquettes à l’operculeuse.']},
   {scene:'04',perso:'plonge',zone:[205,245,355,440],postes:[[275,270],[290,340],[260,390]],repliques:['Je rince à la douchette avant le capot !','Attention, le sol peut glisser ici.','Vaisselle sale à droite, propre à gauche.']},
   {scene:'04',perso:'calot',zone:[80,105,190,420],postes:[[120,120],[170,115],[300,175]],repliques:['Je lave les légumes en zone sale.','Le lave-mains s’actionne au genou !','Jamais de cartons en cuisine.']},
@@ -421,6 +432,11 @@ function boucle(t){const dt=Math.min(.05,(t-tPrec)/1000);tPrec=t;
     if(p.attente>0){p.attente-=dt;continue;}
     if(!p.chemin||!p.chemin.length){const q=placerPNJ(p);if(q){p.chemin=(chemin(p.x,p.y,q[0],q[1])||[]).slice(1);}p.attente=1.8+Math.random()*3.5;continue;}
     const [tx,ty]=p.chemin[0],d=Math.hypot(tx-p.x,ty-p.y),w=S.perso*2.1*dt;if(d<w){p.x=tx;p.y=ty;p.chemin.shift();}else{const ax=(tx-p.x)/d*w,ay=(ty-p.y)/d*w;p.x+=ax;p.y+=ay;p.dir=Math.abs(ax)>Math.abs(ay)?(ax>0?'droite':'gauche'):(ay>0?'bas':'haut');p.pas+=dt*8;}}
+  // Convives assis au Petit Gourmet (courtes bulles discrètes à l'approche)
+  if(scene==='cuisine'){
+    for(const id of Object.keys(CONVIVES_BULLES)){const cb=CONVIVES_BULLES[id];if(cb.t>0)cb.t-=dt;if(cb.cd>0)cb.cd-=dt;
+      if(Math.hypot(moi.x-cb.x,moi.y-cb.y)<S.perso*3.1&&cb.cd<=0&&!actif){cb.cur=cb.txts[cb.i++%cb.txts.length];cb.t=3.5;cb.cd=14;}}
+  }
   majParticules(dt);
   // Caméra
   const zc=zoomBase();zoom+=(zc-zoom)*Math.min(1,dt*8);
@@ -454,7 +470,7 @@ function dessiner(t){const r=devicePixelRatio;cx.setTransform(r,0,0,r,0,0);cx.fi
     const pcx=(p.rect[0]+p.rect[2])/2,pcy=(p.rect[1]+p.rect[3])/2,d=Math.hypot(moi.x-pcx,moi.y-pcy);
     if(d<dpMin){dpMin=d;porteProche={p,pcx,pcy};}}
   // Objets
-  for(const o of objets){if(o.scene!==scene)continue;const [a,b]=ecran(o.x,o.y),w=o.l*zoom,h=o.h*zoom;
+  for(const o of objets){if(o.scene!==scene)continue;const vr=VISUEL_RECT[o.id]||o;const [a,b]=ecran(vr.x,vr.y),w=vr.l*zoom,h=vr.h*zoom;
     if(o.mur){const ri=Math.max(9,S.perso*.38*zoom);const ccx=a+w/2,ccy=b+h/2;cx.beginPath();cx.arc(ccx,ccy,ri,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=2;cx.strokeStyle=o===actif?'#ffd84d':'#333';cx.stroke();
       const im=img(o.face);if(pret(im)){cx.save();cx.beginPath();cx.arc(ccx,ccy,ri-2,0,7);cx.clip();const s=Math.min((ri*1.6)/im.width,(ri*1.6)/im.height);cx.drawImage(im,ccx-im.width*s/2,ccy-im.height*s/2,im.width*s,im.height*s);cx.restore();}continue;}
     if(o.dessine)continue;const im=img(o.dessus);
@@ -481,6 +497,10 @@ function dessiner(t){const r=devicePixelRatio;cx.setTransform(r,0,0,r,0,0);cx.fi
     if(pret(im))cx.drawImage(im,a-sz/2,b-sz/2+bob,sz,sz);
     if(p.moi){cx.strokeStyle=mainsPropres?'#22c55e':'#ffd84d';cx.lineWidth=3;cx.beginPath();cx.arc(a,b+sz*.32,sz*.34,0,7);cx.stroke();}
     if(p.bulleT>0&&p.bulleTxt){pilule('💬 '+p.bulleTxt,a,b-sz*.58,'rgba(255,255,255,.96)','#1a1f24');}}
+  // Bulles des convives attablés au Petit Gourmet
+  if(scene==='cuisine'&&!actif){
+    for(const id of Object.keys(CONVIVES_BULLES)){const cb=CONVIVES_BULLES[id];if(cb.t>0&&cb.cur){const [ca,cbY]=ecran(cb.x,cb.y);pilule('🍽️ '+cb.cur,ca,cbY-10,'rgba(255,255,255,.96)','#1a1f24');}}
+  }
   // Étiquette de porte parlante
   if(porteProche&&!actif){const [pa,pb]=ecran(porteProche.pcx,porteProche.pcy);pilule('🚪 '+porteProche.p.nom,pa,pb-14,'rgba(15,107,99,.94)','#fff');}
   // Flèche de mission
