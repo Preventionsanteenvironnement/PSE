@@ -5,81 +5,139 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
 <title>Plateau PSR · circuler et découvrir</title>
-<!-- [MAQUETTE 2D 18/11/2026] Demande de Brahim : circuler dans le plateau technique, voir les zones, les personnages,
-     et découvrir chaque objet en s'approchant (bulle avec l'image de la bibliothèque, nom exact, fonction).
-     Chaque pièce est affichée avec son plan validé (dossier Plateau technique) ; les pièces sont reliées par leurs vraies portes. -->
+<!-- [MAQUETTE 2D 18/11/2026 · enrichie 06/12/2026] Circuler dans le plateau technique PSR, voir les zones,
+     les personnages vivants, les effets discrets (vapeur, températures HACCP, parquet Petit Gourmet,
+     lavage des mains, bruitages doux sur demande) et découvrir chaque objet avec son nom professionnel exact. -->
 <style>
-:root{--vert:#0f6b63;--encre:#1a1f24;--fond:#11161a;--carte:#fff;--sale:#e0533d;--propre:#1f9d63;--clients:#7b5cd6;--circulation:#7a8794;--annexe:#c08a2b;--inutilise:#999}
+:root{--vert:#0f6b63;--vert-clair:#e5f1ef;--encre:#1a1f24;--fond:#11161a;--carte:#fff;--sale:#e0533d;--propre:#1f9d63;--clients:#7b5cd6;--circulation:#7a8794;--annexe:#c08a2b;--inutilise:#999}
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--fond);font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;color:var(--encre)}
 canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}
-.hud{position:fixed;left:0;right:0;top:0;display:flex;gap:8px;align-items:center;padding:10px 12px;pointer-events:none;z-index:5}
+.hud{position:fixed;left:0;right:0;top:0;display:flex;gap:7px;align-items:center;padding:10px 12px;pointer-events:none;z-index:5;flex-wrap:wrap}
 .hud>*{pointer-events:auto}
-.titre{background:rgba(255,255,255,.94);border-radius:14px;padding:8px 14px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-weight:800;font-size:15px;line-height:1.15}
+.retour{border:0;border-radius:12px;background:rgba(255,255,255,.94);color:var(--encre);text-decoration:none;padding:9px 11px;font-weight:800;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25);display:inline-flex;align-items:center}
+.retour:hover{background:#fff}
+.titre{background:rgba(255,255,255,.94);border-radius:14px;padding:7px 13px;box-shadow:0 4px 16px rgba(0,0,0,.25);font-weight:800;font-size:15px;line-height:1.15}
 .titre small{display:block;font-weight:600;color:#556;font-size:12px}
 .esp{flex:1}
-.btn{border:0;border-radius:12px;background:rgba(255,255,255,.94);padding:9px 12px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);display:inline-flex;gap:6px;align-items:center}
+.btn{border:0;border-radius:12px;background:rgba(255,255,255,.94);color:var(--encre);padding:9px 11px;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.25);display:inline-flex;gap:5px;align-items:center;transition:transform .12s,background .15s}
+.btn:hover{transform:translateY(-1px)}
 .btn.on{background:var(--vert);color:#fff}
-.compteur{background:#ffd84d;border-radius:12px;padding:8px 12px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25)}
-#banniere{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;transition:.45s;z-index:6;background:rgba(17,22,26,.86);color:#fff;border-radius:16px;padding:10px 20px;text-align:center;pointer-events:none}
-#banniere.vu{opacity:1;transform:translate(-50%,0)}#banniere b{display:block;font-size:20px}#banniere span{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-#bulle{position:fixed;z-index:7;width:250px;background:#fff;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.4);padding:10px;transform:translate(-50%,-100%) scale(.6);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+.compteur{background:#ffd84d;border-radius:12px;padding:8px 12px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:14px}
+.mains-badge{background:#dcfce7;color:#166534;border:2px solid #86efac;border-radius:12px;padding:6px 10px;font-weight:800;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.2);display:none;align-items:center;gap:4px}
+.mains-badge.vu{display:inline-flex}
+#banniere{position:fixed;left:50%;top:70px;transform:translate(-50%,-20px);opacity:0;transition:.42s;z-index:6;background:rgba(17,22,26,.88);color:#fff;border-radius:16px;padding:10px 20px;text-align:center;pointer-events:none;backdrop-filter:blur(6px)}
+#banniere.vu{opacity:1;transform:translate(-50%,0)}#banniere b{display:block;font-size:19px}#banniere span{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+#rappel{position:fixed;left:50%;bottom:74px;transform:translate(-50%,16px);opacity:0;transition:.35s;z-index:9;background:#fff7ed;color:#9a3412;border:2px solid #fb923c;border-radius:16px;padding:10px 18px;font-weight:800;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.3);pointer-events:none;text-align:center;max-width:92vw}
+#rappel.vu{opacity:1;transform:translate(-50%,0)}
+#bulle{position:fixed;z-index:7;width:268px;background:#fff;border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.42);padding:11px;transform:translate(-50%,-100%) scale(.6);opacity:0;transition:opacity .22s,transform .22s;pointer-events:none}
 #bulle.vu{opacity:1;transform:translate(-50%,-100%) scale(1);pointer-events:auto}
 #bulle:after{content:"";position:absolute;left:50%;bottom:-12px;margin-left:-12px;border:12px solid transparent;border-bottom:0;border-top-color:#fff}
 #bulle img{width:100%;height:150px;object-fit:contain;background:radial-gradient(#fff,#eef1f0);border-radius:12px}
-#bulle h3{margin:8px 4px 2px;font-size:17px;line-height:1.15}#bulle p{margin:2px 4px;font-size:13px;color:#444}
-#bulle .tag{display:inline-block;margin:6px 4px 0;padding:2px 9px;border-radius:9px;color:#fff;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+#bulle h3{margin:8px 4px 2px;font-size:16.5px;line-height:1.18}#bulle p{margin:3px 4px;font-size:13px;color:#444;line-height:1.35}
+#bulle .tags{display:flex;flex-wrap:wrap;gap:5px;margin:7px 4px 0;align-items:center}
+#bulle .tag{display:inline-block;padding:2px 9px;border-radius:9px;color:#fff;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em}
+#bulle .temp-tag{display:none;padding:2px 8px;border-radius:9px;font-size:11px;font-weight:800;background:#e0f2fe;color:#0369a1}
+#bulle .temp-tag.chaud{background:#ffedd5;color:#c2410c}
 #bulle .neuf{position:absolute;top:-10px;right:-8px;background:#ffd84d;border-radius:12px;padding:3px 9px;font-weight:800;font-size:12px;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-#situation{position:fixed;right:12px;bottom:12px;width:170px;z-index:5;background:rgba(255,255,255,.94);border-radius:14px;padding:6px 6px 2px;box-shadow:0 4px 16px rgba(0,0,0,.3)}
-#situation p{margin:0 0 3px;font-size:11px;font-weight:800;text-align:center;color:#334}
+#bLaver{display:none;margin:8px 4px 2px;width:calc(100% - 8px);border:0;border-radius:12px;background:#0f6b63;color:#fff;font-weight:800;font-size:13.5px;padding:9px 12px;cursor:pointer;transition:background .15s}
+#bLaver:hover{background:#0b544e}
+#situation{position:fixed;right:12px;bottom:12px;width:172px;z-index:5;background:rgba(255,255,255,.95);border-radius:14px;padding:6px 6px 4px;box-shadow:0 4px 16px rgba(0,0,0,.32);cursor:pointer;transition:width .22s ease,box-shadow .22s}
+#situation.grand{width:min(360px,88vw);box-shadow:0 16px 48px rgba(0,0,0,.55);z-index:12}
+#situation p{margin:0 0 3px;font-size:11px;font-weight:800;text-align:center;color:#334;display:flex;justify-content:space-between;align-items:center;padding:0 4px}
 #situation polygon{stroke:#555;stroke-width:3}#situation .ici{fill:#ffd84d!important;animation:cl .8s infinite alternate}@keyframes cl{to{fill:#fff3b0!important}}
-#mission{position:fixed;left:12px;bottom:12px;z-index:5;max-width:330px;background:rgba(255,255,255,.95);border-radius:16px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:none}
+#situation .sit-lbl{display:none;font-size:21px;font-weight:800;fill:#1a1f24;pointer-events:none}
+#situation.grand .sit-lbl{display:block}
+#mission{position:fixed;left:12px;bottom:12px;z-index:5;max-width:340px;background:rgba(255,255,255,.96);border-radius:16px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.3);display:none}
 #mission b{color:var(--vert)}#mission .fl{font-size:22px;float:right;margin-left:8px}
-#legende{position:fixed;left:12px;top:70px;z-index:5;background:rgba(255,255,255,.95);border-radius:14px;padding:8px 12px;box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:13px;display:none}
+#legende{position:fixed;left:12px;top:70px;z-index:5;background:rgba(255,255,255,.96);border-radius:14px;padding:10px 13px;box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:13px;display:none;line-height:1.55}
 #legende i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
-.modal{position:fixed;inset:0;z-index:20;background:rgba(10,14,18,.75);display:none;align-items:center;justify-content:center;padding:16px}
-.modal.vu{display:flex}.boite{background:#fff;border-radius:22px;max-width:900px;width:100%;max-height:90vh;overflow:auto;padding:22px}
-.boite h1{margin:0 0 6px}.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:12px}
-.fiche{border:2px solid #e3e1da;border-radius:14px;padding:6px;text-align:center;font-size:12px;font-weight:700}
-.fiche img{width:100%;height:80px;object-fit:contain}.fiche.cache{opacity:.45;filter:grayscale(1)}.fiche.cache b{visibility:hidden}
+#legende .sep{border-top:1px solid #e5e7eb;margin:6px 0;padding-top:5px;font-size:12px;color:#334}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(10,14,18,.78);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.vu{display:flex}.boite{background:#fff;border-radius:22px;max-width:940px;width:100%;max-height:90vh;overflow:auto;padding:22px}
+.boite h1{margin:0 0 6px}
+.carnet-sec{margin-top:16px}
+.carnet-sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;background:#f4f6f5;border-radius:12px;font-weight:800;font-size:14px}
+.carnet-bar{width:90px;height:8px;background:#dde3e0;border-radius:99px;overflow:hidden;flex-shrink:0}
+.carnet-bar span{display:block;height:100%;background:var(--vert);border-radius:99px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin-top:10px}
+.fiche{border:2px solid #e3e1da;border-radius:14px;padding:7px;text-align:center;font-size:12px;font-weight:700;background:#fff;transition:transform .12s,border-color .15s}
+.fiche.ok{cursor:pointer;border-color:#c6e4dc}
+.fiche.ok:hover{transform:translateY(-2px);border-color:var(--vert);box-shadow:0 4px 12px rgba(15,107,99,.15)}
+.fiche img{width:100%;height:78px;object-fit:contain}.fiche.cache{opacity:.42;filter:grayscale(1)}.fiche.cache b{visibility:hidden}
+#carnetDetail{margin-top:10px;padding:11px 14px;border-radius:14px;background:#edf7f5;border:2px solid #b5dfd6;display:none;align-items:center;gap:12px}
+#carnetDetail.vu{display:flex}
+#carnetDetail img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:10px;padding:4px;flex-shrink:0}
+#carnetDetail b{display:block;font-size:15px}#carnetDetail p{margin:2px 0 0;font-size:13px;color:#334}
 .choix{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:16px 0}
 .choix button{border:3px solid #ddd;border-radius:18px;background:#f7f6f2;padding:12px;cursor:pointer;width:170px;font-weight:800;font-size:14px}
 .choix button.pris{border-color:var(--vert);background:#e5f1ef}.choix img{width:110px;height:110px;object-fit:contain;display:block;margin:0 auto 6px}
-.gros{font-size:18px;padding:14px 26px;border-radius:16px;border:0;background:var(--vert);color:#fff;font-weight:800;cursor:pointer}
+.gros{font-size:18px;padding:13px 26px;border-radius:16px;border:0;background:var(--vert);color:#fff;font-weight:800;cursor:pointer}
+.gros:hover{background:#0b544e}
+.lien-parcours{display:inline-block;margin-left:10px;font-size:14px;font-weight:700;color:var(--vert);text-decoration:none;padding:10px 14px;border-radius:14px;background:#e5f1ef}
+.lien-parcours:hover{background:#d2e9e5}
 .aide{color:#555;font-size:14px;line-height:1.45}.aide kbd{background:#eee;border-radius:5px;padding:1px 6px;font-weight:700}
 #fondu{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .28s;z-index:15}
-#toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.7);z-index:16;background:#16a34a;color:#fff;border-radius:22px;padding:16px 28px;font-weight:800;font-size:22px;opacity:0;transition:.3s;pointer-events:none;text-align:center}
+#toast{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%) scale(.7);z-index:16;background:#16a34a;color:#fff;border-radius:22px;padding:16px 28px;font-weight:800;font-size:21px;opacity:0;transition:.3s;pointer-events:none;text-align:center;max-width:90vw}
 #toast.vu{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .confetti{position:fixed;top:-12px;width:9px;height:14px;z-index:17;pointer-events:none;animation:tombe 2.4s linear forwards}@keyframes tombe{to{transform:translateY(105vh) rotate(720deg)}}
-@media(max-width:700px){.titre{font-size:13px}.btn{padding:8px 9px;font-size:12px}.btn .t{display:none}#situation{width:120px}#bulle{width:210px}#bulle img{height:120px}}
+@media(max-width:700px){.titre{font-size:13px}.btn{padding:8px 9px;font-size:12px}.btn .t{display:none}#situation{width:120px}#bulle{width:225px}#bulle img{height:122px}.mains-badge{font-size:11px;padding:5px 8px}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div class="hud">
+  <a class="retour" href="../../index.html" title="Retour à l'accueil MAPSE">←</a>
   <div class="titre" id="titre">Plateau technique PSR<small id="sousTitre">Circuler et découvrir</small></div>
+  <span class="mains-badge" id="mainsBadge" title="Tu t'es lavé les mains">🧼 Mains propres</span>
   <div class="esp"></div>
   <span class="compteur" id="compteur" title="Objets découverts">🔍 0</span>
   <button class="btn" id="bZones">🎨<span class="t">Zones</span></button>
   <button class="btn" id="bMission">🎯<span class="t">Missions</span></button>
   <button class="btn" id="bCarnet">📒<span class="t">Carnet</span></button>
-  <button class="btn" id="bMoins" title="Voir plus large">−</button><button class="btn" id="bPlus" title="Voir de plus près">+</button><button class="btn" id="bBulles" title="Bulles : au choix ou automatiques">💬<span class="t" id="bBullesT">Au choix</span></button><button class="btn" id="bSon" title="Lecture automatique des noms">🔇</button>
+  <button class="btn" id="bMoins" title="Voir plus large">−</button><button class="btn" id="bPlus" title="Voir de plus près">+</button><button class="btn" id="bBulles" title="Bulles : au choix ou automatiques">💬<span class="t" id="bBullesT">Au choix</span></button><button class="btn" id="bSon" title="Son et voix (désactivés par défaut)">🔇</button>
   <button class="btn" id="bAide">❓</button>
 </div>
 <div id="banniere"><span id="banZone"></span><b id="banNom"></b></div>
-<div id="bulle"><span class="neuf" id="bNeuf">Nouveau !</span><img id="bImg" alt=""><div id="bVenir" style="display:none;height:70px;border-radius:12px;background:#f1efe9;color:#777;font-weight:700;font-size:13px;text-align:center;padding-top:26px">image à venir</div><button id="bFerme" title="Fermer" aria-label="Fermer" style="position:absolute;left:-10px;top:-10px;border:0;border-radius:50%;width:34px;height:34px;background:#1a1f24;color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)">✕</button><h3 id="bNom"></h3><button id="bEcoute" title="Écouter" style="position:absolute;right:12px;top:118px;border:0;border-radius:20px;width:38px;height:38px;background:#e5f1ef;font-size:18px;cursor:pointer">🔊</button><p id="bFct"></p><span class="tag" id="bTag"></span></div>
-<div id="legende"><b>Les zones</b><br><i style="background:var(--sale)"></i>Zone sale<br><i style="background:var(--propre)"></i>Zone propre<br><i style="background:var(--clients)"></i>Zone clients<br><i style="background:var(--circulation)"></i>Circulation<br><i style="background:var(--annexe)"></i>Annexes</div>
+<div id="rappel"></div>
+<div id="bulle">
+  <span class="neuf" id="bNeuf">Nouveau !</span>
+  <img id="bImg" alt="">
+  <div id="bVenir" style="display:none;height:70px;border-radius:12px;background:#f1efe9;color:#777;font-weight:700;font-size:13px;text-align:center;padding-top:26px">image à venir</div>
+  <button id="bFerme" title="Fermer" aria-label="Fermer" style="position:absolute;left:-10px;top:-10px;border:0;border-radius:50%;width:34px;height:34px;background:#1a1f24;color:#fff;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35)">✕</button>
+  <h3 id="bNom"></h3>
+  <button id="bEcoute" title="Écouter" style="position:absolute;right:12px;top:118px;border:0;border-radius:20px;width:38px;height:38px;background:#e5f1ef;font-size:18px;cursor:pointer">🔊</button>
+  <p id="bFct"></p>
+  <button id="bLaver" type="button">🧼 Se laver les mains ici</button>
+  <div class="tags"><span class="tag" id="bTag"></span><span class="temp-tag" id="bTemp"></span></div>
+</div>
+<div id="legende">
+  <b>Les zones &amp; marche en avant</b><br>
+  <i style="background:var(--sale)"></i>Zone sale (réception, légumerie, plonge, laverie)<br>
+  <i style="background:var(--propre)"></i>Zone propre (production, distribution)<br>
+  <i style="background:var(--clients)"></i>Zone clients (Le Petit Gourmet)<br>
+  <i style="background:var(--circulation)"></i>Circulation<br>
+  <i style="background:var(--annexe)"></i>Annexes (entretien, vestiaires, 010)
+  <div class="sep">➡️ <b>Marche en avant</b> : les denrées avancent de la zone sale vers la zone propre, puis vers les clients, sans croiser les déchets.</div>
+</div>
 <div id="mission"><span class="fl" id="mFl">🎯</span><b>Mission</b><div id="mTxt"></div><small id="mScore"></small></div>
-<div id="situation"><p>Plan de situation</p><svg id="sitSvg"></svg></div>
+<div id="situation" title="Cliquer pour agrandir ou réduire le plan"><p><span>Plan de situation</span><span id="sitZoom">⤢</span></p><svg id="sitSvg"></svg></div>
 <button id="bVoir" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:8;display:none;border:0;border-radius:24px;background:#0f6b63;color:#fff;font-weight:800;font-size:16px;padding:12px 22px;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer">👁 Voir</button><div id="fondu"></div><div id="toast"></div>
 <div class="modal vu" id="accueil"><div class="boite">
   <h1>Le plateau technique PSR</h1>
-  <p class="aide">Circule dans le plateau. Approche-toi d’un objet : une bulle apparaît avec son image, son <b>nom exact</b> et à quoi il sert. Recule : elle disparaît. Passe les portes pour entrer dans chaque pièce, dessinée d’après le plan validé.</p>
+  <p class="aide">Circule dans le vrai plateau technique du lycée. Approche-toi d’un équipement : ouvre sa fiche pour voir son <b>nom professionnel exact</b>, sa fonction et sa zone. Passe les portes pour entrer dans chaque pièce, croise tes collègues et pense à te laver les mains en passant en zone propre !</p>
   <p class="aide"><b>Choisis ton personnage :</b></p>
   <div class="choix" id="choixPerso"></div>
-  <p class="aide">Quand un petit <b>i</b> apparaît sur un objet, touche l’objet (ou « 👁 Voir », ou <kbd>Entrée</kbd>) pour ouvrir sa bulle. 💬 bulles automatiques ou au choix · 🔇/🔊 lecture des noms.</p><p class="aide">🖱️ / 👆 Touche un endroit pour y aller · ⌨️ <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> · 🎨 voir les zones · 🎯 missions · 📒 carnet des objets découverts</p>
-  <p style="text-align:center"><button class="gros" id="go">Entrer dans le plateau →</button></p>
+  <p class="aide">Quand un petit <b>i</b> apparaît sur un objet, touche l’objet (ou « 👁 Voir », ou <kbd>Entrée</kbd>) pour ouvrir sa bulle. 💬 bulles au choix ou automatiques · 🔇/🔊 son et lecture des noms · 🗺️ clique sur le plan en bas à droite pour l’agrandir.</p>
+  <p class="aide">🖱️ / 👆 Touche un endroit pour y aller · ⌨️ <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> · 🎨 zones &amp; marche en avant · 🎯 missions · 📒 carnet par pièce</p>
+  <p style="text-align:center;margin-top:18px"><button class="gros" id="go">Entrer dans le plateau →</button><a class="lien-parcours" href="parcours.html">⭐ Mon grand parcours</a></p>
 </div></div>
-<div class="modal" id="carnet"><div class="boite"><h1>📒 Mon carnet</h1><p class="aide" id="carnetTxt"></p><div class="grille" id="carnetGrille"></div><p style="text-align:center;margin-top:14px"><button class="gros" data-ferme>Continuer</button></p></div></div>
+<div class="modal" id="carnet"><div class="boite">
+  <h1>📒 Mon carnet du plateau</h1>
+  <p class="aide" id="carnetTxt"></p>
+  <div id="carnetDetail"><img id="cdImg" alt=""><div><b id="cdNom"></b><p id="cdFct"></p></div><button class="btn" id="cdEcoute" style="margin-left:auto" title="Écouter">🔊</button></div>
+  <div id="carnetSections"></div>
+  <p style="text-align:center;margin-top:16px"><button class="gros" data-ferme>Continuer</button></p>
+</div></div>
 <script src="donnees.js"></script>
 <script>
 (function(){
@@ -88,18 +146,59 @@ const D=window.PLATEAU, cv=document.getElementById('c'), cx=cv.getContext('2d');
 const COUL={sale:'#e0533d',propre:'#1f9d63',clients:'#7b5cd6',circulation:'#7a8794',annexe:'#c08a2b',inutilise:'#999'};
 const NOMZONE={sale:'Zone sale',propre:'Zone propre',clients:'Zone clients',circulation:'Circulation',annexe:'Annexe',inutilise:'Non utilisé'};
 const $=id=>document.getElementById(id);
+
+// ── 31 images validées (bibliothèque, déjà dans img/parcours/obj/) branchées aussi ici
+const FACES_PLUS={};
+['03-1','03-4c','03-5','03-enregistreur','04-11','01-11','01-15','01-8','01-9','01-18'].forEach(id=>{FACES_PLUS[id]='img/parcours/obj/'+id+'-f.webp';});
+const DESSUS_PLUS={};
+['03-1','03-10','03-4c','03-7','03-9','04-5','04-7','04-8','04-11','04-12','04-15','01-10','01-11','01-4','01-6','01-8','01-9','01-15','01-16','01-17','01-18'].forEach(id=>{DESSUS_PLUS[id]='img/parcours/obj/'+id+'-d.webp';});
+
+// ── Données immersives métier (températures HACCP, vapeur, lave-mains)
+const TEMPS={
+  '03-4a':{t:'+3 °C',chaud:false},'03-4b':{t:'+6 °C',chaud:false},'03-4c':{t:'−18 °C',chaud:false},
+  '05-7':{t:'+63→+10 °C',chaud:false},'05-8':{t:'+3 °C',chaud:false},'05-9':{t:'+3 °C',chaud:false},
+  '06-X':{t:'+3 °C',chaud:false},'06-cuve-froide':{t:'≤ +3 °C',chaud:false},
+  '06-bain-marie':{t:'+63 °C',chaud:true},'05-10':{t:'180 °C',chaud:true},'05-11':{t:'175 °C',chaud:true}
+};
+const VAPEUR_IDS=new Set(['05-ilot','05-10','05-11','06-bain-marie','04-12','08-L7']);
+const LAVE_MAINS_IDS=new Set(['08-L1','04-2','01-3']);
+
 const imgs={};function img(src){if(!src)return null;if(!imgs[src]){const i=new Image();i.essais=0;i.onerror=()=>{if(i.essais++<6)setTimeout(()=>{i.src=src+(src.includes('?')?'&':'?')+'r='+i.essais;},1500*i.essais);};i.src=src;imgs[src]=i;}return imgs[src];}
 function pret(i){return !!(i&&i.complete&&i.naturalWidth>0);}
-const objets=D.objets.map((o,i)=>Object.assign({k:i},o));
+const objets=D.objets.map((o,i)=>Object.assign({k:i},o,FACES_PLUS[o.id]?{face:FACES_PLUS[o.id]}:{},DESSUS_PLUS[o.id]?{dessus:DESSUS_PLUS[o.id]}:{}));
 let scene='couloir', S=D.scenes[scene], choixPerso='calot', voix=false, montrerZones=false, bullesAuto=false, candidat=null;
+let mainsPropres=false, etaitSale=false;
 const moi={x:320,y:1000,dir:'haut',pas:0,chemin:null,dansPorte:true};
 let decouverts={};try{decouverts=JSON.parse(localStorage.getItem('plateau2d-carnet')||'{}')}catch(e){}
 function sauver(){try{localStorage.setItem('plateau2d-carnet',JSON.stringify(decouverts))}catch(e){}}
 function dire(t,force){if((!voix&&!force)||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=.95;speechSynthesis.speak(u);}
-// ── grille
+
+// ── Mini-moteur sonore Web Audio (doux, 100 % synthétisé, actif seulement si son activé)
+let actx=null, dernierPas=0;
+function audioCtx(){if(!voix)return null;if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)actx=new AC();}if(actx&&actx.state==='suspended')actx.resume();return actx;}
+function bip(freq,dur,vol,type,delay){const a=audioCtx();if(!a)return;const t0=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.setValueAtTime(freq,t0);g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol||.05,t0+.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+dur+.02);}
+function sonPas(){const now=performance.now();if(now-dernierPas<260)return;dernierPas=now;bip(110+Math.random()*25,.045,.018,'triangle');}
+function sonPorte(){bip(240,.08,.04,'triangle',0);bip(340,.11,.035,'sine',.07);}
+function sonDecouverte(){bip(523,.14,.045,'sine',0);bip(659,.16,.045,'sine',.08);bip(784,.22,.05,'sine',.16);}
+function sonMission(){[523,659,784,1046].forEach((f,i)=>bip(f,.18,.055,'sine',i*.09));}
+function sonEau(){const a=audioCtx();if(!a)return;const len=Math.floor(a.sampleRate*.45),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);const src=a.createBufferSource();src.buffer=buf;const flt=a.createBiquadFilter();flt.type='bandpass';flt.frequency.value=1200;flt.Q.value=1.2;const g=a.createGain();g.gain.value=.045;src.connect(flt);flt.connect(g);g.connect(a.destination);src.start();}
+
+// ── Particules (vapeur, bulles d'eau au lavage des mains, empreintes)
+const particules=[];
+function emettreEau(x,y){for(let i=0;i<18;i++){const a=Math.random()*Math.PI*2,sp=14+Math.random()*26;particules.push({scene,type:'eau',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-12,r:2+Math.random()*3.5,vie:0,max:.7+Math.random()*.5});}}
+let tVapeur=0;
+function majParticules(dt){
+  tVapeur+=dt;
+  if(tVapeur>.22){tVapeur=0;
+    for(const o of objets){if(o.scene!==scene||!VAPEUR_IDS.has(o.id))continue;
+      particules.push({scene,type:'vap',x:o.x+o.l*(.2+Math.random()*.6),y:o.y+o.h*(.2+Math.random()*.5),vx:(Math.random()-.5)*4,vy:-9-Math.random()*7,r:3+Math.random()*4,vie:0,max:1.4+Math.random()*.9});}}
+  for(let i=particules.length-1;i>=0;i--){const p=particules[i];p.vie+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.type==='vap')p.r+=dt*4;if(p.vie>=p.max||p.scene!==scene)particules.splice(i,1);}
+}
+
+// ── Grille & pathfinding A*
 function cellule(x,y){return [Math.floor((x-S.cadre[0])/S.cell),Math.floor((y-S.cadre[1])/S.cell)];}
 function libre(x,y){const [i,j]=cellule(x,y);const r=S.grille[j];return !!r&&r[i]==='1';}
-function chemin(ax,ay,bx,by){ // A*
+function chemin(ax,ay,bx,by){
   const G=S.grille,W=G[0].length,Hh=G.length;let [si,sj]=cellule(ax,ay),[ti,tj]=cellule(bx,by);
   if(!(G[tj]&&G[tj][ti]==='1')){let best=null,bd=1e9;for(let r=1;r<12&&!best;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const a=ti+di,b=tj+dj;if(G[b]&&G[b][a]==='1'){const d=di*di+dj*dj;if(d<bd){bd=d;best=[a,b];}}}if(!best)return null;[ti,tj]=best;}
   const key=(i,j)=>j*W+i,open=[[si,sj]],g={},f={},from={};g[key(si,sj)]=0;f[key(si,sj)]=0;const ferme=new Set();
@@ -108,7 +207,8 @@ function chemin(ax,ay,bx,by){ // A*
     ferme.add(kk);for(const [di,dj,cc] of [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=W||b>=Hh||G[b][a]!=='1')continue;if(di&&dj&&(G[j][a]!=='1'||G[b][i]!=='1'))continue;
       const k2=key(a,b);if(ferme.has(k2))continue;const ng=g[kk]+cc;if(g[k2]===undefined||ng<g[k2]){g[k2]=ng;f[k2]=ng+Math.hypot(ti-a,tj-b);from[k2]=kk;if(!open.some(o=>o[0]===a&&o[1]===b))open.push([a,b]);}}}
   return null;}
-// ── caméra
+
+// ── Caméra
 let zoom=1,camX=0,camY=0,zU=1;
 function zoomBase(){return (44/S.perso)*Math.min(1.2,Math.max(.7,innerWidth/1100))*zU;}
 addEventListener('wheel',e=>{zU=Math.max(.45,Math.min(2.2,zU*(e.deltaY>0?.9:1.1)));},{passive:true});
@@ -116,146 +216,280 @@ function redim(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devi
 addEventListener('resize',redim);redim();
 function ecran(x,y){return [(x-camX)*zoom+innerWidth/2,(y-camY)*zoom+innerHeight/2];}
 function monde(px,py){return [(px-innerWidth/2)/zoom+camX,(py-innerHeight/2)/zoom+camY];}
-// ── personnages non joueurs
+
+// ── Personnages non joueurs (avec vrais points d'arrêt métier et courtes répliques)
 const PNJ=[
-  {scene:'cuisine',perso:'chef',zone:[90,160,580,420]},{scene:'cuisine',perso:'charlotte',zone:[90,160,580,420]},
-  {scene:'cuisine',perso:'client',zone:[90,720,580,990]},{scene:'cuisine',perso:'bleu',zone:[90,450,520,690]},
-  {scene:'04',perso:'plonge',zone:[205,240,365,445]},{scene:'04',perso:'calot',zone:[80,80,190,440]},
-  {scene:'03',perso:'livreur',zone:[200,140,520,460]},{scene:'couloir',perso:'plonge',zone:[380,920,690,1015]},
-  {scene:'couloir',perso:'rose',zone:[380,700,690,900]},{scene:'01',perso:'plonge',zone:[150,120,560,290]}
-].map(p=>Object.assign(p,{x:0,y:0,dir:'bas',chemin:null,attente:0,pas:0,place:false}));
-function placerPNJ(p){const sc=D.scenes[p.scene];for(let t=0;t<200;t++){const x=p.zone[0]+Math.random()*(p.zone[2]-p.zone[0]),y=p.zone[1]+Math.random()*(p.zone[3]-p.zone[1]);
-  const i=Math.floor((x-sc.cadre[0])/sc.cell),j=Math.floor((y-sc.cadre[1])/sc.cell);if(sc.grille[j]&&sc.grille[j][i]==='1'){return [x,y];}}return null;}
-// ── interface
+  {scene:'cuisine',perso:'chef',zone:[90,160,560,415],postes:[[525,312],[525,215],[340,248],[180,360]],repliques:['Attention, le four mixte est chaud !','On vérifie la cellule de refroidissement.','En zone propre, tenue propre et mains lavées !']},
+  {scene:'cuisine',perso:'charlotte',zone:[90,160,560,415],postes:[[120,250],[330,382],[460,185]],repliques:['Je prépare le poste de découpe.','Pense à garder le plan de travail propre !','Le chariot-échelle est prêt pour les plaques.']},
+  {scene:'cuisine',perso:'client',zone:[130,730,550,940],postes:[[330,735],[420,845],[155,840],[150,925]],repliques:['Bonjour ! Un plateau pour le self.','Merci, ça donne envie !','Je prends mon pain avec la pince.']},
+  {scene:'cuisine',perso:'bleu',zone:[115,470,485,660],postes:[[155,480],[265,480],[240,650],[410,650]],repliques:['Bain-marie à +63 °C, c’est bon !','Vitrine froide vérifiée : ≤ +3 °C.','Je prépare les barquettes à l’operculeuse.']},
+  {scene:'04',perso:'plonge',zone:[205,245,355,440],postes:[[275,270],[290,340],[260,390]],repliques:['Je rince à la douchette avant le capot !','Attention, le sol peut glisser ici.','Vaisselle sale à droite, propre à gauche.']},
+  {scene:'04',perso:'calot',zone:[80,105,190,420],postes:[[120,120],[170,115],[300,175]],repliques:['Je lave les légumes en zone sale.','Le lave-mains s’actionne au genou !','Jamais de cartons en cuisine.']},
+  {scene:'03',perso:'livreur',zone:[200,140,475,455],postes:[[440,260],[440,365],[220,245]],repliques:['Livraison arrivée ! On contrôle la température.','Les surgelés vont à −18 °C !','On retire les cartons au déconditionnement.']},
+  {scene:'couloir',perso:'plonge',zone:[395,935,665,988],postes:[[430,975],[515,975],[590,975]],repliques:['Tri des restes avant la douchette !','Arrêt d’urgence repéré sur la ligne.']},
+  {scene:'couloir',perso:'rose',zone:[390,715,675,885],postes:[[440,745],[440,830],[600,820]],repliques:['On traverse la salle 010 pour la laverie.','Les vestiaires hommes sont au fond de la 010.']},
+  {scene:'01',perso:'plonge',zone:[140,125,530,255],postes:[[130,235],[320,245],[470,130]],repliques:['Seaux bleu/rouge pour la production !','La centrale de dilution dose le produit.','Produits dangereux dans l’armoire jaune !']}
+].map(p=>Object.assign(p,{x:0,y:0,dir:'bas',chemin:null,attente:0,pas:0,place:false,bulleTxt:'',bulleT:0,cooldown:0,ri:0}));
+
+function placerPNJ(p){
+  const sc=D.scenes[p.scene];
+  if(p.postes&&p.postes.length&&Math.random()<.72){
+    const pt=p.postes[Math.floor(Math.random()*p.postes.length)];
+    const i=Math.floor((pt[0]-sc.cadre[0])/sc.cell),j=Math.floor((pt[1]-sc.cadre[1])/sc.cell);
+    if(sc.grille[j]&&sc.grille[j][i]==='1')return [pt[0],pt[1]];
+  }
+  for(let t=0;t<200;t++){const x=p.zone[0]+Math.random()*(p.zone[2]-p.zone[0]),y=p.zone[1]+Math.random()*(p.zone[3]-p.zone[1]);
+    const i=Math.floor((x-sc.cadre[0])/sc.cell),j=Math.floor((y-sc.cadre[1])/sc.cell);if(sc.grille[j]&&sc.grille[j][i]==='1')return [x,y];}
+  return null;
+}
+
+// ── Interface
 const persos=['calot','charlotte'];
 $('choixPerso').innerHTML=persos.map(p=>`<button data-p="${p}" class="${p===choixPerso?'pris':''}"><img src="${D.persos[p].bas}" alt="">${p==='calot'?'Élève avec calot':'Élève avec charlotte'}</button>`).join('');
 $('choixPerso').onclick=e=>{const b=e.target.closest('button');if(!b)return;choixPerso=b.dataset.p;$('choixPerso').querySelectorAll('button').forEach(x=>x.classList.toggle('pris',x===b));};
 $('go').onclick=()=>{demarre=true;$('accueil').classList.remove('vu');banniere('Grand couloir','Entrée du plateau','circulation');dire('Bienvenue dans le plateau technique');};
 $('bAide').onclick=()=>$('accueil').classList.add('vu');
 $('bMoins').onclick=()=>{zU=Math.max(.45,zU/1.25);};$('bPlus').onclick=()=>{zU=Math.min(2.2,zU*1.25);};
-$('bSon').onclick=()=>{voix=!voix;$('bSon').textContent=voix?'🔊':'🔇';toast(voix?'Lecture automatique des noms : oui':'Lecture automatique : non','#334');};
-$('bBulles').onclick=()=>{bullesAuto=!bullesAuto;$('bBullesT').textContent=bullesAuto?'Automatiques':'Au choix';toast(bullesAuto?'Les bulles s’ouvrent toutes seules':'Les bulles s’ouvrent quand tu touches l’objet','#334');};
+$('bSon').onclick=()=>{voix=!voix;$('bSon').textContent=voix?'🔊':'🔇';$('bSon').classList.toggle('on',voix);if(voix)bip(523,.12,.04,'sine');toast(voix?'Son et lecture des noms activés':'Son désactivé','#334');};
+$('bBulles').onclick=()=>{bullesAuto=!bullesAuto;$('bBullesT').textContent=bullesAuto?'Automatiques':'Au choix';$('bBulles').classList.toggle('on',bullesAuto);toast(bullesAuto?'Les bulles s’ouvrent toutes seules':'Les bulles s’ouvrent quand tu touches l’objet','#334');};
 $('bFerme').onclick=e=>{e.stopPropagation();if(actif)fermeA=actif;cacherBulle();};
 $('bVoir').onclick=()=>{if(candidat)montrerBulle(candidat);};
 $('bEcoute').onclick=e=>{e.stopPropagation();if(actif)dire(actif.nom+'. '+(actif.fct||''),true);};
 $('bZones').onclick=()=>{montrerZones=!montrerZones;$('bZones').classList.toggle('on',montrerZones);$('legende').style.display=montrerZones?'block':'none';};
+$('bLaver').onclick=e=>{e.stopPropagation();mainsPropres=true;etaitSale=false;$('mainsBadge').classList.add('vu');sonEau();emettreEau(moi.x,moi.y);toast('🧼 Mains lavées et propres !','#0f6b63');dire('Mains propres !',false);};
+$('situation').onclick=()=>{$('situation').classList.toggle('grand');$('sitZoom').textContent=$('situation').classList.contains('grand')?'⤡':'⤢';};
 document.querySelectorAll('[data-ferme]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('vu'));
-$('bCarnet').onclick=()=>{const n=Object.keys(decouverts).length,t=objets.length;
-  $('carnetTxt').textContent=`${n} objet${n>1?'s':''} découvert${n>1?'s':''} sur ${t}. Approche-toi des objets pour remplir ton carnet.`;
-  $('carnetGrille').innerHTML=objets.map(o=>`<div class="fiche ${decouverts[o.id]?'':'cache'}">${o.face?`<img src="${o.face}" alt="">`:'<div style="height:80px;display:flex;align-items:center;justify-content:center;color:#888">image à venir</div>'}<b>${o.nom}</b></div>`).join('');$('carnet').classList.add('vu');};
+
+// ── Carnet regroupé par pièce avec réécoute au clic
+const ORDRE_PIECES=[
+  ['03','Secteur d’approvisionnement (réception)'],['04','Légumerie et plonge'],
+  ['05','Atelier production (cuisine)'],['06','Salle de distribution'],
+  ['07','Restaurant « Le Petit Gourmet »'],['08','Laverie'],
+  ['01','Local d’entretien'],['010','Salle 010 (classe)']
+];
+let cdActif=null;
+$('cdEcoute').onclick=()=>{if(cdActif)dire(cdActif.nom+'. '+(cdActif.fct||''),true);};
+$('bCarnet').onclick=()=>{
+  const n=Object.keys(decouverts).length,t=objets.length;
+  $('carnetTxt').textContent=`${n} objet${n>1?'s':''} découvert${n>1?'s':''} sur ${t}. Clique sur un objet découvert pour réécouter son nom et relire sa fonction.`;
+  $('carnetDetail').classList.remove('vu');cdActif=null;
+  const cont=$('carnetSections');cont.innerHTML='';
+  ORDRE_PIECES.forEach(([pid,pnom])=>{
+    const lst=objets.filter(o=>o.piece===pid);if(!lst.length)return;
+    const ok=lst.filter(o=>decouverts[o.id]).length;
+    const sec=document.createElement('div');sec.className='carnet-sec';
+    sec.innerHTML=`<div class="carnet-sec-h"><span>${pnom}</span><span style="display:flex;align-items:center;gap:8px;font-weight:700;color:#455"><small>${ok} / ${lst.length}</small><span class="carnet-bar"><span style="width:${Math.round(ok*100/lst.length)}%"></span></span></span></div>`;
+    const g=document.createElement('div');g.className='grille';
+    lst.forEach(o=>{
+      const d=document.createElement('div');const vu=!!decouverts[o.id];
+      d.className='fiche '+(vu?'ok':'cache');
+      d.innerHTML=`${o.face?`<img src="${o.face}" alt="">`:'<div style="height:78px;display:flex;align-items:center;justify-content:center;color:#888">image à venir</div>'}<b>${o.nom}</b>`;
+      if(vu)d.onclick=()=>{cdActif=o;$('cdImg').src=o.face||'';$('cdImg').style.display=o.face?'block':'none';$('cdNom').textContent=o.nom;$('cdFct').textContent=o.fct||'';$('carnetDetail').classList.add('vu');dire(o.nom+'. '+(o.fct||''),true);};
+      g.appendChild(d);
+    });
+    sec.appendChild(g);cont.appendChild(sec);
+  });
+  $('carnet').classList.add('vu');
+};
+
 function majCompteur(){$('compteur').textContent='🔍 '+Object.keys(decouverts).length+' / '+objets.length;}majCompteur();
 let tBan=null;function banniere(nom,zoneTxt,zone){$('banNom').textContent=nom;$('banZone').textContent=zoneTxt;$('banZone').style.color=COUL[zone]||'#ffd84d';$('banniere').classList.add('vu');clearTimeout(tBan);tBan=setTimeout(()=>$('banniere').classList.remove('vu'),2600);}
-function toast(t,c){const e=$('toast');e.textContent=t;e.style.background=c||'#16a34a';e.classList.add('vu');setTimeout(()=>e.classList.remove('vu'),1400);}
+let tRap=null;function rappel(t){$('rappel').textContent=t;$('rappel').classList.add('vu');clearTimeout(tRap);tRap=setTimeout(()=>$('rappel').classList.remove('vu'),3800);}
+function toast(t,c){const e=$('toast');e.textContent=t;e.style.background=c||'#16a34a';e.classList.add('vu');setTimeout(()=>e.classList.remove('vu'),1450);}
 function confettis(){const c=['#0f6b63','#f2b705','#e0533d','#2563eb','#16a34a','#db2777'];for(let i=0;i<60;i++){const s=document.createElement('i');s.className='confetti';s.style.left=Math.random()*100+'vw';s.style.background=c[i%6];s.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3200);}}
-// plan de situation
-(function(){const xs=D.situation.flatMap(e=>e.poly.map(p=>p[0])),ys=D.situation.flatMap(e=>e.poly.map(p=>p[1]));const x0=Math.min(...xs)-10,y0=Math.min(...ys)-10,w=Math.max(...xs)-x0+10,h=Math.max(...ys)-y0+30;
-  $('sitSvg').setAttribute('viewBox',`${x0} ${y0} ${w} ${h}`);$('sitSvg').innerHTML='<defs><pattern id="hh" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#eee"/><line y2="14" stroke="#aaa" stroke-width="5"/></pattern></defs>'+
-  D.situation.map((e,i)=>`<polygon data-i="${i}" points="${e.poly.map(p=>p.join(',')).join(' ')}" fill="${e.zone==='inutilise'?'url(#hh)':e.zone==='circulation'?'#e4e6ea':'#f1e7cf'}"><title>${e.nom}</title></polygon>`).join('')+`<text x="320" y="1040" text-anchor="middle" font-size="26" font-weight="800" fill="#b33">▲ entrée</text>`;})();
+
+// ── Plan de situation (agrandissable avec libellés)
+(function(){const xs=D.situation.flatMap(e=>e.poly.map(p=>p[0])),ys=D.situation.flatMap(e=>e.poly.map(p=>p[1]));const x0=Math.min(...xs)-10,y0=Math.min(...ys)-10,w=Math.max(...xs)-x0+10,h=Math.max(...ys)-y0+34;
+  $('sitSvg').setAttribute('viewBox',`${x0} ${y0} ${w} ${h}`);
+  const court={'Local d’entretien':'Entretien','Vestiaire des femmes':'Vest. F','Vestiaire des hommes':'Vest. H','Secteur d’approvisionnement (réception)':'Réception','Légumerie et plonge':'Légumerie','Atelier production (cuisine)':'Cuisine','Salle de distribution':'Distrib.','Restaurant « Le Petit Gourmet »':'Petit Gourmet','Laverie':'Laverie','Salle 010 (classe)':'010','Salle 008 (classe)':'008','Hall (non utilisé)':'Hall','Grand couloir':'Couloir'};
+  $('sitSvg').innerHTML='<defs><pattern id="hh" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="14" height="14" fill="#eee"/><line y2="14" stroke="#aaa" stroke-width="5"/></pattern></defs>'+
+  D.situation.map((e,i)=>{const ex=e.poly.map(p=>p[0]),ey=e.poly.map(p=>p[1]),cx0=(Math.min(...ex)+Math.max(...ex))/2,cy0=(Math.min(...ey)+Math.max(...ey))/2;
+    return `<polygon data-i="${i}" points="${e.poly.map(p=>p.join(',')).join(' ')}" fill="${e.zone==='inutilise'?'url(#hh)':e.zone==='circulation'?'#e4e6ea':'#f1e7cf'}"><title>${e.nom}</title></polygon><text class="sit-lbl" x="${cx0}" y="${cy0+6}" text-anchor="middle">${court[e.nom]||''}</text>`;}).join('')+
+  `<text x="320" y="1044" text-anchor="middle" font-size="26" font-weight="800" fill="#b33">▲ entrée</text>`;})();
 function situationIci(pid){$('sitSvg').querySelectorAll('polygon').forEach(p=>p.classList.toggle('ici',D.situation[p.dataset.i].id===pid));}
-// ── zones / pièce courante
+
+// ── Zones / pièce courante
 function dansPoly(x,y,poly){let r=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)r=!r;}return r;}
 function zoneIci(){return S.zones.find(z=>dansPoly(moi.x,moi.y,z.poly));}
 const PIDZ={'Atelier production (cuisine)':'05','Petit couloir':'06','Salle de distribution':'06','Restaurant « Le Petit Gourmet »':'07','Plonge':'04','Légumerie':'04','Secteur d’approvisionnement (réception)':'03','Local d’entretien':'01'};
 let zoneAvant=null;
-function suivreZone(){const z=zoneIci();const nom=z?z.nom:S.titre;if(nom!==zoneAvant){zoneAvant=nom;if(z){banniere(z.nom,NOMZONE[z.zone],z.zone);verifierMission({zone:z.zone,piece:z.nom});}
+function suivreZone(){const z=zoneIci();const nom=z?z.nom:S.titre;if(nom!==zoneAvant){zoneAvant=nom;
+  if(z){
+    if(z.zone==='sale'){etaitSale=true;mainsPropres=false;$('mainsBadge').classList.remove('vu');}
+    if(z.zone==='propre'&&etaitSale&&!mainsPropres){etaitSale=false;rappel('🧼 Passage zone sale → zone propre : pense au lavage des mains !');}
+    banniere(z.nom,NOMZONE[z.zone],z.zone);verifierMission({zone:z.zone,piece:z.nom});
+  }
   $('sousTitre').textContent=(z?z.nom+' · '+NOMZONE[z.zone]:S.titre);
   const sit=scene==='couloir'?(D.situation.find(e=>dansPoly(moi.x,moi.y,e.poly))||{}).id:PIDZ[nom];situationIci(sit);}}
-// ── changer de pièce
+
+// ── Changer de pièce
 let enTransition=false;
-function changer(p){if(enTransition)return;enTransition=true;$('fondu').style.opacity=1;
-  setTimeout(()=>{scene=p.cible;S=D.scenes[scene];moi.x=p.arrivee[0];moi.y=p.arrivee[1];moi.chemin=null;moi.dansPorte=true;zoneAvant=null;
+function changer(p){if(enTransition)return;enTransition=true;sonPorte();$('fondu').style.opacity=1;
+  setTimeout(()=>{scene=p.cible;S=D.scenes[scene];moi.x=p.arrivee[0];moi.y=p.arrivee[1];moi.chemin=null;moi.dansPorte=true;zoneAvant=null;particules.length=0;
     zoom=zoomBase();camX=moi.x;camY=moi.y;$('fondu').style.opacity=0;enTransition=false;cacherBulle();
-    banniere(p.nom,'Tu entres','circulation');},300);}
+    banniere(p.nom,'Tu entres','circulation');},280);}
 function portes(){return D.portes.filter(p=>p.scene===scene);}
-// ── commandes
+
+// ── Commandes
 const touches={};addEventListener('keydown',e=>{if(e.key==='Escape'&&actif){fermeA=actif;cacherBulle();return;}if((e.key==='Enter'||e.key===' ')&&candidat&&!$('accueil').classList.contains('vu')){e.preventDefault();montrerBulle(candidat);return;}touches[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow'))e.preventDefault();});addEventListener('keyup',e=>{touches[e.key.toLowerCase()]=false;});
-cv.addEventListener('pointerdown',e=>{const [x,y]=monde(e.clientX,e.clientY);
+cv.addEventListener('pointerdown',e=>{if($('situation').classList.contains('grand')){$('situation').classList.remove('grand');$('sitZoom').textContent='⤢';}
+  const [x,y]=monde(e.clientX,e.clientY);
   const o=objetSous(x,y);if(o&&distObj(o)<S.perso*3){montrerBulle(o);return;}
   const c=chemin(moi.x,moi.y,x,y);if(c){moi.chemin=c.slice(1);} });
 function objetSous(x,y){const m=S.perso*.4;return objets.find(o=>o.scene===scene&&x>=o.x-(o.mur?m:2)&&x<=o.x+o.l+(o.mur?m:2)&&y>=o.y-(o.mur?m:2)&&y<=o.y+o.h+(o.mur?m:2));}
 objets.forEach(o=>{o.cx=o.x+o.l/2;o.cy=o.y+o.h/2;});
-// ── bulle
+
+// ── Bulle objet
 let actif=null,fermeA=null;
 function distObj(o){const dx=Math.max(o.x-moi.x,0,moi.x-(o.x+o.l)),dy=Math.max(o.y-moi.y,0,moi.y-(o.y+o.h));return Math.hypot(dx,dy);}
 function montrerBulle(o){actif=o;const b=$('bulle');$('bImg').style.display=o.face?'block':'none';if(o.face)$('bImg').src=o.face;$('bVenir').style.display=o.face?'none':'block';$('bNom').textContent=o.nom;$('bFct').textContent=o.fct||'';
   const z=S.zones.find(z=>dansPoly(o.cx,o.cy,z.poly))||(scene==='couloir'?D.situation.find(e=>dansPoly(o.cx,o.cy,e.poly)):null);
   $('bTag').textContent=z?z.nom+' · '+NOMZONE[z.zone]:'';$('bTag').style.background=z?COUL[z.zone]:'#777';
-  const neuf=!decouverts[o.id];$('bNeuf').style.display=neuf?'block':'none';if(neuf){decouverts[o.id]=Date.now();sauver();majCompteur();}
+  const tp=TEMPS[o.id];$('bTemp').style.display=tp?'inline-block':'none';if(tp){$('bTemp').textContent=(tp.chaud?'🔥 ':'❄️ ')+tp.t;$('bTemp').className='temp-tag'+(tp.chaud?' chaud':'');}
+  $('bLaver').style.display=LAVE_MAINS_IDS.has(o.id)?'block':'none';
+  const neuf=!decouverts[o.id];$('bNeuf').style.display=neuf?'block':'none';if(neuf){decouverts[o.id]=Date.now();sauver();majCompteur();sonDecouverte();}
   b.classList.add('vu');dire(o.nom);verifierMission({objet:o});$('bVoir').style.display='none';}
 function cacherBulle(){actif=null;$('bulle').classList.remove('vu');}
-// ── missions
+
+// ── Missions (corrigé pour les objets homonymes dans la même pièce + anti-répétition)
 const ZM=[['sale','Va dans la zone sale'],['propre','Va dans la zone propre'],['clients','Va dans la zone clients']];
-let mission=null,score=0,missionsOn=false;
+let mission=null,dernierMissionId=null,score=0,missionsOn=false;
 function nouvelleMission(){const r=Math.random();
   if(r<.25){const ici=(zoneIci()||{}).zone;const zs=ZM.filter(z=>z[0]!==ici);const z=zs[Math.floor(Math.random()*zs.length)];mission={type:'zone',zone:z[0],txt:z[1]+'.'};}
-  else{const cands=objets.filter(o=>o.face);const o=cands[Math.floor(Math.random()*cands.length)];const piece=(D.situation.find(e=>e.id===o.piece)||{}).nom||'';
-    mission={type:'objet',id:o.id,txt:'Trouve : « '+o.nom+' » ('+piece+').'};}
+  else{const cands=objets.filter(o=>o.face&&o.piece!=='010'&&o.id!==dernierMissionId);const o=cands[Math.floor(Math.random()*cands.length)];const piece=(D.situation.find(e=>e.id===o.piece)||{}).nom||'';
+    dernierMissionId=o.id;mission={type:'objet',id:o.id,nom:o.nom,piece:o.piece,txt:'Trouve : « '+o.nom+' » ('+piece+').'};}
   $('mTxt').textContent=mission.txt;$('mScore').textContent='Missions réussies : '+score;dire(mission.txt);}
 $('bMission').onclick=()=>{missionsOn=!missionsOn;$('bMission').classList.toggle('on',missionsOn);$('mission').style.display=missionsOn?'block':'none';if(missionsOn&&!mission)nouvelleMission();};
 function verifierMission(ev){if(!missionsOn||!mission)return;
-  if((mission.type==='zone'&&ev.zone===mission.zone)||(mission.type==='objet'&&ev.objet&&ev.objet.id===mission.id)){score++;toast('Bravo ! Mission réussie 🎉');confettis();mission=null;setTimeout(nouvelleMission,1600);}}
-// ── boucle
+  const okZone=mission.type==='zone'&&ev.zone===mission.zone;
+  const okObj=mission.type==='objet'&&ev.objet&&(ev.objet.id===mission.id||(ev.objet.nom===mission.nom&&ev.objet.piece===mission.piece));
+  if(okZone||okObj){score++;sonMission();toast('Bravo ! Mission réussie 🎉');confettis();mission=null;setTimeout(nouvelleMission,1600);}}
+
+// ── Parquet stratifié clair du Restaurant « Le Petit Gourmet » (fidèle au relevé validé)
+function dessinerParquetRestaurant(){
+  const [x0,y0]=ecran(72,707),[x1,y1]=ecran(598,998);const w=x1-x0,h=y1-y0;
+  cx.save();cx.beginPath();cx.rect(x0,y0,w,h);cx.clip();
+  cx.fillStyle='#e8d6b7';cx.fillRect(x0,y0,w,h);
+  const lame=Math.max(5,11*zoom);
+  for(let row=0,y=y0;y<y1;row++,y+=lame){
+    cx.fillStyle=row%2?'rgba(180,140,92,.14)':'rgba(255,248,232,.16)';
+    cx.fillRect(x0,y,w,lame);
+    cx.strokeStyle='rgba(145,108,65,.22)';cx.lineWidth=1;
+    cx.beginPath();cx.moveTo(x0,y);cx.lineTo(x1,y);cx.stroke();
+    const pas=lame*5.5,dec=(row%3)*(pas*.37);
+    for(let x=x0+dec;x<x1;x+=pas){cx.beginPath();cx.moveTo(x,y);cx.lineTo(x,y+lame);cx.stroke();}
+  }
+  // Remettre le paravent G9, la rampe à plateaux G3 et le petit radiateur par-dessus le parquet
+  const [gx0,gy0]=ecran(142,708),[gx1,gy1]=ecran(520,716);cx.fillStyle='#444441';cx.fillRect(gx0,gy0,gx1-gx0,gy1-gy0);
+  const [px0,py0]=ecran(76,744),[px1,py1]=ecran(146,744);cx.strokeStyle='#5f5e5a';cx.lineWidth=Math.max(2,4*zoom);cx.beginPath();cx.moveTo(px0,py0);cx.lineTo(px1,py1);cx.stroke();
+  const [rx0,ry0]=ecran(76,716),[rx1,ry1]=ecran(84,738);cx.fillStyle='#d3d1c7';cx.fillRect(rx0,ry0,rx1-rx0,ry1-ry0);
+  cx.restore();
+}
+
+function dessinerFlecheMarche(pts,col){
+  cx.save();cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=3.5;cx.setLineDash([8,6]);
+  cx.beginPath();pts.forEach((p,i)=>{const [a,b]=ecran(p[0],p[1]);i?cx.lineTo(a,b):cx.moveTo(a,b);});cx.stroke();cx.setLineDash([]);
+  const n=pts.length,[a1,b1]=ecran(pts[n-2][0],pts[n-2][1]),[a2,b2]=ecran(pts[n-1][0],pts[n-1][1]),ang=Math.atan2(b2-b1,a2-a1);
+  cx.translate(a2,b2);cx.rotate(ang);cx.beginPath();cx.moveTo(10,0);cx.lineTo(-7,-6);cx.lineTo(-7,6);cx.closePath();cx.fill();cx.restore();
+}
+
+function pilule(txt,x,y,bg,fg){
+  cx.save();cx.font='700 12px -apple-system,Helvetica,sans-serif';const tw=cx.measureText(txt).width+16,h=24;
+  const rx=Math.max(10,Math.min(innerWidth-tw-10,x-tw/2)),ry=Math.max(58,y-h);
+  cx.fillStyle=bg||'rgba(17,22,26,.88)';cx.beginPath();cx.roundRect(rx,ry,tw,h,12);cx.fill();
+  cx.fillStyle=fg||'#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(txt,rx+tw/2,ry+h/2+.5);cx.restore();
+}
+
+// ── Boucle principale
 let tPrec=performance.now(),demarre=false;
 function boucle(t){const dt=Math.min(.05,(t-tPrec)/1000);tPrec=t;
   if(!demarre){try{dessiner(t);}catch(err){}requestAnimationFrame(boucle);return;}
-  // déplacement
+  // Déplacement
   const v=S.perso*4.2*dt;let dx=0,dy=0;
   if(touches['arrowup']||touches['z']||touches['w'])dy-=1;if(touches['arrowdown']||touches['s'])dy+=1;if(touches['arrowleft']||touches['q']||touches['a'])dx-=1;if(touches['arrowright']||touches['d'])dx+=1;
   if(dx||dy){moi.chemin=null;const n=Math.hypot(dx,dy);dx=dx/n*v;dy=dy/n*v;}
   else if(moi.chemin&&moi.chemin.length){const [tx,ty]=moi.chemin[0],d=Math.hypot(tx-moi.x,ty-moi.y);if(d<v){moi.x=tx;moi.y=ty;moi.chemin.shift();}else{dx=(tx-moi.x)/d*v;dy=(ty-moi.y)/d*v;}}
-  if(dx||dy){if(libre(moi.x+dx,moi.y))moi.x+=dx;if(libre(moi.x,moi.y+dy))moi.y+=dy;moi.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'droite':'gauche'):(dy>0?'bas':'haut');moi.pas+=dt*10;}
-  // portes
+  if(dx||dy){if(libre(moi.x+dx,moi.y))moi.x+=dx;if(libre(moi.x,moi.y+dy))moi.y+=dy;moi.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'droite':'gauche'):(dy>0?'bas':'haut');moi.pas+=dt*10;sonPas();}
+  // Portes
   let surPorte=null;for(const p of portes()){const r=p.rect;if(moi.x>=r[0]&&moi.x<=r[2]&&moi.y>=r[1]&&moi.y<=r[3])surPorte=p;}
   if(!surPorte)moi.dansPorte=false;else if(!moi.dansPorte)changer(surPorte);
-  // PNJ
+  // PNJ + courtes bulles métier à l'approche
   for(const p of PNJ){if(p.scene!==scene)continue;if(!p.place){const q=placerPNJ(p);if(q){p.x=q[0];p.y=q[1];}p.place=true;}
+    if(p.bulleT>0)p.bulleT-=dt;if(p.cooldown>0)p.cooldown-=dt;
+    if(Math.hypot(p.x-moi.x,p.y-moi.y)<S.perso*2.6&&p.cooldown<=0&&!actif&&p.repliques){
+      p.bulleTxt=p.repliques[p.ri++%p.repliques.length];p.bulleT=3.6;p.cooldown=12;}
     if(p.attente>0){p.attente-=dt;continue;}
-    if(!p.chemin||!p.chemin.length){const q=placerPNJ(p);if(q){const s0=S;p.chemin=(chemin(p.x,p.y,q[0],q[1])||[]).slice(1);}p.attente=1+Math.random()*3;continue;}
-    const [tx,ty]=p.chemin[0],d=Math.hypot(tx-p.x,ty-p.y),w=S.perso*2.2*dt;if(d<w){p.x=tx;p.y=ty;p.chemin.shift();}else{const ax=(tx-p.x)/d*w,ay=(ty-p.y)/d*w;p.x+=ax;p.y+=ay;p.dir=Math.abs(ax)>Math.abs(ay)?(ax>0?'droite':'gauche'):(ay>0?'bas':'haut');p.pas+=dt*8;}}
-  // caméra
+    if(!p.chemin||!p.chemin.length){const q=placerPNJ(p);if(q){p.chemin=(chemin(p.x,p.y,q[0],q[1])||[]).slice(1);}p.attente=1.8+Math.random()*3.5;continue;}
+    const [tx,ty]=p.chemin[0],d=Math.hypot(tx-p.x,ty-p.y),w=S.perso*2.1*dt;if(d<w){p.x=tx;p.y=ty;p.chemin.shift();}else{const ax=(tx-p.x)/d*w,ay=(ty-p.y)/d*w;p.x+=ax;p.y+=ay;p.dir=Math.abs(ax)>Math.abs(ay)?(ax>0?'droite':'gauche'):(ay>0?'bas':'haut');p.pas+=dt*8;}}
+  majParticules(dt);
+  // Caméra
   const zc=zoomBase();zoom+=(zc-zoom)*Math.min(1,dt*8);
   camX+=(moi.x-camX)*Math.min(1,dt*6);camY+=(moi.y-camY)*Math.min(1,dt*6);
-  // proximité
-  let proche=null,pd=S.perso*1.5;for(const o of objets){if(o.scene!==scene)continue;const d=distObj(o);if(d<pd){pd=d;proche=o;}}
+  // Proximité objets
+  let proche=null,pd=S.perso*1.55;for(const o of objets){if(o.scene!==scene)continue;const d=distObj(o);if(d<pd){pd=d;proche=o;}}
   candidat=proche;
   if(fermeA&&distObj(fermeA)>S.perso*1.9)fermeA=null;
   if(bullesAuto){if(proche&&proche!==actif&&proche!==fermeA)montrerBulle(proche);}
-  if(actif&&distObj(actif)>S.perso*1.9)cacherBulle();
+  if(actif&&distObj(actif)>S.perso*1.95)cacherBulle();
   if(!bullesAuto&&candidat&&candidat!==actif){$('bVoir').style.display='block';$('bVoir').textContent='👁 Voir : '+(decouverts[candidat.id]?candidat.nom:'cet objet');}else $('bVoir').style.display='none';
-  if(actif){const [bx,by]=ecran(actif.cx,actif.y);const b=$('bulle');b.style.left=Math.max(130,Math.min(innerWidth-130,bx))+'px';b.style.top=Math.max(300,by-8)+'px';}
+  if(actif){const [bx,by]=ecran(actif.cx,actif.y);const b=$('bulle');b.style.left=Math.max(140,Math.min(innerWidth-140,bx))+'px';b.style.top=Math.max(315,by-8)+'px';}
   try{suivreZone();dessiner(t);}catch(err){console.warn(err);}requestAnimationFrame(boucle);}
+
 function dessiner(t){const r=devicePixelRatio;cx.setTransform(r,0,0,r,0,0);cx.fillStyle='#11161a';cx.fillRect(0,0,innerWidth,innerHeight);
   const [ox,oy]=ecran(S.cadre[0],S.cadre[1]);const f=img(S.fond);if(pret(f))cx.drawImage(f,ox,oy,(S.cadre[2]-S.cadre[0])*zoom,(S.cadre[3]-S.cadre[1])*zoom);
+  if(scene==='cuisine')dessinerParquetRestaurant();
   if(montrerZones){for(const z of S.zones){if(scene==='couloir'&&D.scenes[D.sceneDePiece[(D.situation.find(e=>e.nom===z.nom)||{}).id]])continue;
-      cx.beginPath();z.poly.forEach((p,i)=>{const [a,b]=ecran(p[0],p[1]);i?cx.lineTo(a,b):cx.moveTo(a,b);});cx.closePath();cx.fillStyle=COUL[z.zone]+'40';cx.fill();cx.strokeStyle=COUL[z.zone];cx.lineWidth=3;cx.stroke();}}
-  // pièces fermées (couloir) : nom de la pièce et invitation à passer la porte
+      cx.beginPath();z.poly.forEach((p,i)=>{const [a,b]=ecran(p[0],p[1]);i?cx.lineTo(a,b):cx.moveTo(a,b);});cx.closePath();cx.fillStyle=COUL[z.zone]+'38';cx.fill();cx.strokeStyle=COUL[z.zone];cx.lineWidth=3;cx.stroke();}
+    if(scene==='cuisine'){dessinerFlecheMarche([[370,150],[370,200],[485,200],[560,445],[560,640],[420,640]],'#1f9d63');dessinerFlecheMarche([[560,745],[330,745],[115,725]],'#7b5cd6');}
+    if(scene==='couloir'){dessinerFlecheMarche([[320,210],[320,470],[310,610],[250,805]],'#1f9d63');}
+  }
+  // Pièces fermées (couloir)
   if(scene==='couloir'){cx.textAlign='center';for(const e of D.situation){const xs=e.poly.map(p=>p[0]),ys=e.poly.map(p=>p[1]);const [a,b]=ecran((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2);
       if(e.id==='couloir')continue;const ferme=D.sceneDePiece[e.id];cx.font='800 '+Math.max(11,13*zoom/2.2)+'px -apple-system,Helvetica,sans-serif';cx.fillStyle=e.zone==='inutilise'?'#666':'#2a2a2a';
       cx.fillText(e.nom,a,b);if(ferme){cx.font='600 '+Math.max(10,11*zoom/2.2)+'px -apple-system,Helvetica,sans-serif';cx.fillStyle='#0f6b63';cx.fillText('passe la porte pour entrer',a,b+16*zoom/2);}}}
-  // portes : lueur
-  for(const p of portes()){const [a,b]=ecran(p.rect[0],p.rect[1]);const w=(p.rect[2]-p.rect[0])*zoom,h=(p.rect[3]-p.rect[1])*zoom;cx.fillStyle=`rgba(255,216,77,${.35+.25*Math.sin(t/300)})`;cx.fillRect(a-3,b-3,w+6,h+6);}
-  // objets
+  // Portes : lueur + étiquette parlante quand on approche
+  let porteProche=null,dpMin=S.perso*4.5;
+  for(const p of portes()){const [a,b]=ecran(p.rect[0],p.rect[1]);const w=(p.rect[2]-p.rect[0])*zoom,h=(p.rect[3]-p.rect[1])*zoom;
+    cx.fillStyle=`rgba(255,216,77,${.35+.25*Math.sin(t/300)})`;cx.fillRect(a-3,b-3,w+6,h+6);
+    const pcx=(p.rect[0]+p.rect[2])/2,pcy=(p.rect[1]+p.rect[3])/2,d=Math.hypot(moi.x-pcx,moi.y-pcy);
+    if(d<dpMin){dpMin=d;porteProche={p,pcx,pcy};}}
+  // Objets
   for(const o of objets){if(o.scene!==scene)continue;const [a,b]=ecran(o.x,o.y),w=o.l*zoom,h=o.h*zoom;
     if(o.mur){const ri=Math.max(9,S.perso*.38*zoom);const ccx=a+w/2,ccy=b+h/2;cx.beginPath();cx.arc(ccx,ccy,ri,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=2;cx.strokeStyle=o===actif?'#ffd84d':'#333';cx.stroke();
       const im=img(o.face);if(pret(im)){cx.save();cx.beginPath();cx.arc(ccx,ccy,ri-2,0,7);cx.clip();const s=Math.min((ri*1.6)/im.width,(ri*1.6)/im.height);cx.drawImage(im,ccx-im.width*s/2,ccy-im.height*s/2,im.width*s,im.height*s);cx.restore();}continue;}
     if(o.dessine)continue;const im=img(o.dessus);
     if(pret(im)){cx.drawImage(im,a,b,w,h);}else{cx.fillStyle='#ede9df';cx.fillRect(a,b,w,h);cx.strokeStyle='#777';cx.strokeRect(a,b,w,h);}
     if(o===actif){cx.strokeStyle='#ffd84d';cx.lineWidth=4;cx.strokeRect(a-2,b-2,w+4,h+4);}
-    else if(!decouverts[o.id]){cx.fillStyle=`rgba(255,216,77,${.5+.4*Math.sin(t/250+o.k)})`;cx.beginPath();cx.arc(a+w-2,b+2,4,0,7);cx.fill();}}
+    else if(!decouverts[o.id]){cx.fillStyle=`rgba(255,216,77,${.5+.4*Math.sin(t/250+o.k)})`;cx.beginPath();cx.arc(a+w-2,b+2,4,0,7);cx.fill();}
+    // Mini-afficheur température HACCP quand on est proche
+    const tp=TEMPS[o.id];if(tp&&distObj(o)<S.perso*4.5&&zoom>.65){
+      cx.save();cx.font='800 10px -apple-system,Helvetica,sans-serif';const tw=cx.measureText(tp.t).width+10;
+      cx.fillStyle=tp.chaud?'rgba(194,65,12,.9)':'rgba(3,105,161,.9)';cx.beginPath();cx.roundRect(a+w/2-tw/2,b+h/2-8,tw,16,6);cx.fill();
+      cx.fillStyle='#fff';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(tp.t,a+w/2,b+h/2+.5);cx.restore();}}
+  // Particules (vapeur & eau)
+  for(const p of particules){const [a,b]=ecran(p.x,p.y);const alpha=Math.max(0,1-p.vie/p.max);
+    cx.fillStyle=p.type==='vap'?`rgba(255,255,255,${alpha*.38})`:`rgba(56,189,248,${alpha*.85})`;
+    cx.beginPath();cx.arc(a,b,p.r*zoom*.55,0,7);cx.fill();}
+  // Repère i
   if(!bullesAuto&&candidat&&candidat!==actif){const [a,b]=ecran(candidat.cx,candidat.y);const r=11+2*Math.sin(t/200);cx.beginPath();cx.arc(a,b-6,r,0,7);cx.fillStyle='#0f6b63';cx.fill();cx.lineWidth=2;cx.strokeStyle='#fff';cx.stroke();cx.fillStyle='#fff';cx.font='800 15px Georgia,serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText('i',a,b-5);cx.textBaseline='alphabetic';}
-  // chemin
+  // Cible du chemin
   if(moi.chemin&&moi.chemin.length){cx.fillStyle='rgba(15,107,99,.5)';const last=moi.chemin[moi.chemin.length-1];const [a,b]=ecran(last[0],last[1]);cx.beginPath();cx.arc(a,b,6,0,7);cx.fill();}
-  // personnages
+  // Personnages
   const tous=PNJ.filter(p=>p.scene===scene&&p.place).concat([{x:moi.x,y:moi.y,dir:moi.dir,pas:moi.pas,perso:choixPerso,moi:true}]);tous.sort((p,q)=>p.y-q.y);
   for(const p of tous){const im=img(D.persos[p.perso][p.dir]);const sz=S.perso*zoom*1.25,bob=Math.sin(p.pas)*2;const [a,b]=ecran(p.x,p.y);
     cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(a,b+sz*.32,sz*.3,sz*.12,0,0,7);cx.fill();
-    if(pret(im))cx.drawImage(im,a-sz/2,b-sz/2+bob,sz,sz);if(p.moi){cx.strokeStyle='#ffd84d';cx.lineWidth=3;cx.beginPath();cx.arc(a,b+sz*.32,sz*.34,0,7);cx.stroke();}}
-  // flèche de mission
+    if(pret(im))cx.drawImage(im,a-sz/2,b-sz/2+bob,sz,sz);
+    if(p.moi){cx.strokeStyle=mainsPropres?'#22c55e':'#ffd84d';cx.lineWidth=3;cx.beginPath();cx.arc(a,b+sz*.32,sz*.34,0,7);cx.stroke();}
+    if(p.bulleT>0&&p.bulleTxt){pilule('💬 '+p.bulleTxt,a,b-sz*.58,'rgba(255,255,255,.96)','#1a1f24');}}
+  // Étiquette de porte parlante
+  if(porteProche&&!actif){const [pa,pb]=ecran(porteProche.pcx,porteProche.pcy);pilule('🚪 '+porteProche.p.nom,pa,pb-14,'rgba(15,107,99,.94)','#fff');}
+  // Flèche de mission
   if(missionsOn&&mission&&mission.type==='objet'){const o=objets.find(x=>x.id===mission.id);if(o&&o.scene===scene){const [a,b]=ecran(o.cx,o.cy);const [ma,mb]=ecran(moi.x,moi.y);const ang=Math.atan2(b-mb,a-ma);
       cx.save();cx.translate(ma+Math.cos(ang)*60,mb+Math.sin(ang)*60);cx.rotate(ang);cx.fillStyle='#ffd84d';cx.strokeStyle='#333';cx.beginPath();cx.moveTo(16,0);cx.lineTo(-8,-10);cx.lineTo(-8,10);cx.closePath();cx.fill();cx.stroke();cx.restore();$('mFl').textContent='👉';}else $('mFl').textContent='🚪';}}
-// départ : entrée du plateau
+
+// Départ : entrée du plateau
 moi.x=320;moi.y=1005;zoom=zoomBase();camX=moi.x;camY=moi.y;
-window.MAQUETTE={aller:(sc,x,y)=>{scene=sc;S=D.scenes[sc];moi.x=x;moi.y=y;moi.chemin=null;moi.dansPorte=true;zoneAvant=null;camX=x;camY=y;zoom=zoomBase();},zoom:z=>{zU=z;}};   // pour les tests
+window.MAQUETTE={aller:(sc,x,y)=>{scene=sc;S=D.scenes[sc];moi.x=x;moi.y=y;moi.chemin=null;moi.dansPorte=true;zoneAvant=null;camX=x;camY=y;zoom=zoomBase();},zoom:z=>{zU=z;}};
 requestAnimationFrame(boucle);
 })();
 </script>
