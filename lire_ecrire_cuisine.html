@@ -24,9 +24,11 @@ body { font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif
 .top-bar .avatar-pill { background:#f1f5f9; border-radius:20px; padding:4px 12px; font-size:1.3rem; cursor:pointer; border:2px solid transparent; transition:.15s; }
 .top-bar .avatar-pill:hover { border-color:#8b5cf6; background:#ede9fe; }
 .top-bar .spacer { flex:1; }
-.icon-btn { background:#f1f5f9; border:2px solid transparent; border-radius:10px; min-width:38px; height:38px; padding:0 10px; cursor:pointer; font-size:1rem; font-weight:700; color:#334155; transition:.15s; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
+.icon-btn { background:#f1f5f9; border:2px solid transparent; border-radius:10px; min-width:38px; height:38px; padding:0 10px; cursor:pointer; font-size:.9rem; font-weight:700; color:#334155; transition:.15s; display:inline-flex; align-items:center; justify-content:center; gap:5px; }
 .icon-btn:hover { background:#e2e8f0; }
 .icon-btn.on { background:#ede9fe; border-color:#8b5cf6; color:#6d28d9; }
+.icon-btn.muted-on { background:#fee2e2; border-color:#fca5a5; color:#991b1b; }
+body.is-muted .opt-audio { display:none !important; }
 
 /* THEME PROGRESS BAR */
 .theme-prog-wrap { width:100%; background:#e2e8f0; border-radius:99px; height:8px; overflow:hidden; margin-top:2px; }
@@ -266,7 +268,7 @@ details.module[open] .chevron { transform:rotate(180deg); }
         <div class="avatar-pill" id="avatar-pill" title="Changer mon avatar">🐱</div>
         <div class="spacer"></div>
         <button class="icon-btn" id="btn-syl" onclick="toggleSyl()" title="Colorer les syllabes pour aider à lire">sy·ll</button>
-        <button class="icon-btn" id="btn-mute" onclick="toggleMute()" title="Couper / activer le son">🔊</button>
+        <button class="icon-btn" id="btn-mute" onclick="toggleMute()" title="Couper / activer le son">🔊 Son</button>
         <button class="icon-btn" onclick="resetProgress()" title="Effacer ma progression">🗑️</button>
         <div class="theme-prog-wrap"><div class="theme-prog-fill" id="theme-prog-fill"></div></div>
     </div>
@@ -1023,7 +1025,7 @@ function applyTheme(firstLoad) {
 // AUDIO TTS + MODE SYLLABES
 // ==========================================================
 function parler(t, rate) {
-    if (muted || !('speechSynthesis' in window)) return;
+    if (muted || activeFilter === 'silent' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(t);
     u.lang = 'fr-FR';
@@ -1032,16 +1034,30 @@ function parler(t, rate) {
 }
 window.parler = parler;
 
-function toggleMute() {
-    muted = !muted; state.muted = muted; saveState();
-    document.getElementById('btn-mute').textContent = muted ? '🔇' : '🔊';
+function syncMuteUI() {
+    const btn = document.getElementById('btn-mute');
+    btn.textContent = muted ? '🔇 Muet' : '🔊 Son';
+    btn.classList.toggle('muted-on', muted);
+    document.body.classList.toggle('is-muted', muted);
     if (muted && window.speechSynthesis) window.speechSynthesis.cancel();
     document.querySelectorAll('details.module[open]').forEach(det => {
         if (det.dataset.audio === 'audio' && det._build) { det._built = false; det._build(); }
     });
 }
+function setMuted(val) {
+    muted = !!val; state.muted = muted; saveState();
+    syncMuteUI();
+}
+function toggleMute() {
+    setMuted(!muted);
+    if (!muted && activeFilter === 'silent') {
+        activeFilter = 'all';
+        document.querySelectorAll('.filter-btn[data-filter]').forEach(b => b.classList.toggle('active', b.dataset.filter === 'all'));
+        applyAudioFilter();
+    }
+}
 window.toggleMute = toggleMute;
-if (muted) document.getElementById('btn-mute').textContent = '🔇';
+syncMuteUI();
 
 function toggleSyl() {
     showSyl = !showSyl; state.showSyl = showSyl; saveState();
@@ -1183,6 +1199,8 @@ document.querySelectorAll('.filter-btn[data-filter]').forEach(btn => {
         document.querySelectorAll('.filter-btn[data-filter]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         activeFilter = btn.dataset.filter;
+        if (activeFilter === 'silent') setMuted(true);
+        else if (activeFilter === 'audio') setMuted(false);
         applyAudioFilter();
     };
 });
@@ -1240,7 +1258,7 @@ function buildEx1(c) {
                 <div class="img-wrap"><img src="${f.img}" alt=""></div>
                 <div class="model-art">${artWord}</div>
                 <div class="model-word">${formatMot(f, true)}</div>
-                <div class="audio-row">
+                <div class="audio-row opt-audio">
                     <button class="btn-audio" id="say1">🔊 Écouter</button>
                     <button class="btn-audio slow" id="say1s">🐢 Lent</button>
                 </div>
@@ -1251,7 +1269,6 @@ function buildEx1(c) {
             </div>`;
         c.querySelector('#say1').onclick  = () => parler(artWord, 0.85);
         c.querySelector('#say1s').onclick = () => parler(f.mot, 0.55);
-        parler(artWord, 0.85);
         seen.add(i); themeStore().ex1seen = [...seen]; saveState();
         setEx(1, seen.size, FRUITS.length, seen.size >= FRUITS.length);
         c.querySelector('#back1').onclick = render;
@@ -1439,7 +1456,7 @@ function buildEx23(c) {
                     d.onclick = () => {
                         tiles.forEach(tl => tl.classList.add('open'));
                         root.querySelectorAll('.img-choice').forEach(x => x.classList.add('disabled'));
-                        if (f.mot === target.mot) { d.classList.add('correct'); parler(avecArticle(target)); done(true); }
+                        if (f.mot === target.mot) { d.classList.add('correct'); done(true); }
                         else { d.classList.add('wrong'); root.querySelector(`.img-choice[data-mot="${target.mot}"]`).classList.add('correct'); done(false); }
                     };
                     gr.appendChild(d);
@@ -1519,7 +1536,6 @@ function buildEx5(c) {
             bind: (root, done) => {
                 root.querySelector('#say').onclick  = () => parler(avecArticle(target), 0.85);
                 root.querySelector('#says').onclick = () => parler(target.mot, 0.55);
-                if (idx > 0) parler(avecArticle(target), 0.85);
                 const gr = root.querySelector('#gr');
                 all.forEach(f => {
                     const d = document.createElement('div');
@@ -1528,8 +1544,8 @@ function buildEx5(c) {
                     d.innerHTML = `<img src="${f.img}" alt="">`;
                     d.onclick = () => {
                         root.querySelectorAll('.img-choice').forEach(x => x.classList.add('disabled'));
-                        if (f.mot === target.mot) { d.classList.add('correct'); parler('Bravo ! ' + target.mot); done(true); }
-                        else { d.classList.add('wrong'); root.querySelector(`.img-choice[data-mot="${target.mot}"]`).classList.add('correct'); parler("C'était " + target.mot); done(false); }
+                        if (f.mot === target.mot) { d.classList.add('correct'); done(true); }
+                        else { d.classList.add('wrong'); root.querySelector(`.img-choice[data-mot="${target.mot}"]`).classList.add('correct'); done(false); }
                     };
                     gr.appendChild(d);
                 });
@@ -1547,7 +1563,7 @@ function buildEx6(c) {
         const others = pick(FRUITS.filter(f => f.mot !== target.mot), 2);
         const all = shuffle([target, ...others]);
         return {
-            html: `<div class="consigne">Quel mot correspond à l'image ? (Tu peux cliquer sur 🔊 pour écouter un mot.)</div>
+            html: `<div class="consigne">Quel mot correspond à l'image ?</div>
                    <div class="center"><div class="img-wrap"><img src="${target.img}" alt=""></div></div>
                    <div class="choices-txt" id="ch" style="grid-template-columns:1fr;"></div>`,
             bravo: `Bien lu : « ${avecArticle(target)} » !`,
@@ -1563,11 +1579,11 @@ function buildEx6(c) {
                     b.innerHTML = formatMot(f);
                     b.onclick = () => {
                         root.querySelectorAll('.choice-txt').forEach(x => x.classList.add('disabled'));
-                        if (f.mot === target.mot) { b.classList.add('correct'); parler('Bravo ! ' + f.mot); done(true); }
-                        else { b.classList.add('wrong'); root.querySelector(`.choice-txt[data-mot="${target.mot}"]`).classList.add('correct'); parler('Le bon mot était ' + target.mot); done(false); }
+                        if (f.mot === target.mot) { b.classList.add('correct'); done(true); }
+                        else { b.classList.add('wrong'); root.querySelector(`.choice-txt[data-mot="${target.mot}"]`).classList.add('correct'); done(false); }
                     };
                     const spk = document.createElement('button');
-                    spk.className = 'spk-mini';
+                    spk.className = 'spk-mini opt-audio';
                     spk.type = 'button';
                     spk.title = 'Écouter ce mot';
                     spk.textContent = '🔊';
@@ -1593,7 +1609,7 @@ function buildEx25(c) {
             html: `<div class="consigne">Lis le mot et clique sur la bonne image.</div>
                    <div class="center">
                      <div class="model-word">${formatMot(target)}</div>
-                     <button class="btn-audio" id="say25" style="margin-bottom:4px;">🔊 Écouter</button>
+                     <button class="btn-audio opt-audio" id="say25" style="margin-bottom:4px;">🔊 Écouter</button>
                    </div>
                    <div class="grid-imgs g4" id="gr"></div>`,
             bravo: `Oui, c'est « ${avecArticle(target)} » !`,
@@ -1680,7 +1696,7 @@ function buildEx26(c) {
                    <div class="center">
                      <div class="img-wrap"><img src="${t.img}" alt=""></div>
                      <div class="model-word"><span id="art-slot" style="border-bottom:3px solid #6d28d9;padding:0 8px;">___</span> ${formatMot(t)}</div>
-                     <button class="btn-audio" id="say26">🔊 Écouter le mot</button>
+                     <button class="btn-audio opt-audio" id="say26">🔊 Écouter le mot</button>
                    </div>
                    <div class="choices-txt c4" id="ch"></div>`,
             bravo: `On dit bien « ${avecArticle(t)} » !`,
@@ -1697,8 +1713,8 @@ function buildEx26(c) {
                     b.onclick = () => {
                         root.querySelectorAll('.choice-txt').forEach(x => x.classList.add('disabled'));
                         slot.textContent = a;
-                        if (a === good) { b.classList.add('correct'); parler(avecArticle(t)); done(true); }
-                        else { b.classList.add('wrong'); root.querySelector(`.choice-txt[data-art="${good}"]`).classList.add('correct'); parler(avecArticle(t)); done(false); }
+                        if (a === good) { b.classList.add('correct'); done(true); }
+                        else { b.classList.add('wrong'); root.querySelector(`.choice-txt[data-art="${good}"]`).classList.add('correct'); done(false); }
                     };
                     ch.appendChild(b);
                 });
@@ -1908,7 +1924,7 @@ function buildEx27(c) {
                    <div class="center">
                      <div class="img-wrap"><img src="${t.img}" alt=""></div>
                      <div class="model-word" id="mw27">${t.mot}</div>
-                     <button class="btn-audio" id="say27">🔊 Écouter</button>
+                     <button class="btn-audio opt-audio" id="say27">🔊 Écouter</button>
                    </div>
                    <div class="choices-txt c4" id="ch"></div>`,
             bravo: `Oui : ${t.syl.join(' · ')} = ${n} syllabe${n > 1 ? 's' : ''} !`,
@@ -2033,7 +2049,6 @@ function buildEx28(c) {
                             if (word === t.mot) {
                                 finished = true; ud.disabled = true; tryfb.innerHTML = '';
                                 lb.querySelectorAll('.slot').forEach(s => { s.style.borderColor = '#22c55e'; s.style.background = '#dcfce7'; s.style.color = '#166534'; });
-                                parler(t.mot);
                                 done(true);
                             } else if (tries === 0) {
                                 tries++;
@@ -2273,21 +2288,25 @@ function buildEx18(c) {
         return {
             html: `<div class="consigne">Choisis le bon mot pour compléter la phrase.</div>
                    <div class="center"><div class="img-wrap"><img src="${p.img}" alt=""></div></div>
-                   <div style="font-size:1.25rem; text-align:center; margin:14px 0; padding:14px; background:#f8fafc; border-radius:12px; border:2px solid #e2e8f0;">${phraseHtml}</div>
+                   <div style="font-size:1.25rem; text-align:center; margin:14px 0 8px; padding:14px; background:#f8fafc; border-radius:12px; border:2px solid #e2e8f0;">${phraseHtml}</div>
+                   <div class="center opt-audio" style="margin-bottom:8px;"><button type="button" class="btn-audio" id="say18" style="display:none;">🔊 Écouter la phrase</button></div>
                    <div class="choices-txt c3" id="ch"></div>`,
             bravo: `Phrase complète : « ${p.texte.replace('___', p.mot)} »`,
             help: `La bonne réponse était « ${p.mot} ».`,
             bind: (root, done) => {
                 const ch = root.querySelector('#ch');
                 const blnk = root.querySelector('#blnk');
+                const say18 = root.querySelector('#say18');
+                say18.onclick = () => parler(p.texte.replace('___', p.mot), 0.85);
                 all.forEach(m => {
                     const b = document.createElement('button');
                     b.className = 'choice-txt'; b.textContent = m;
                     b.onclick = () => {
                         root.querySelectorAll('.choice-txt').forEach(x => x.classList.add('disabled'));
                         blnk.textContent = m; blnk.style.background = '#ede9fe'; blnk.style.padding = '2px 8px'; blnk.style.borderRadius = '6px';
-                        if (m === p.mot) { b.classList.add('correct'); parler(p.texte.replace('___', p.mot)); done(true); }
-                        else { b.classList.add('wrong'); root.querySelectorAll('.choice-txt').forEach(x => { if (x.textContent === p.mot) x.classList.add('correct'); }); parler(p.texte.replace('___', p.mot)); done(false); }
+                        say18.style.display = 'inline-flex';
+                        if (m === p.mot) { b.classList.add('correct'); done(true); }
+                        else { b.classList.add('wrong'); root.querySelectorAll('.choice-txt').forEach(x => { if (x.textContent === p.mot) x.classList.add('correct'); }); done(false); }
                     };
                     ch.appendChild(b);
                 });
@@ -2383,7 +2402,6 @@ function buildEx12(c) {
                 const tryfb = root.querySelector('#tryfb');
                 bindAccentBar(root, inp);
                 inp.focus();
-                if (idx > 0) parler(t.mot, 0.8);
                 root.querySelector('#say').onclick  = () => parler(t.mot, 0.8);
                 root.querySelector('#says').onclick = () => parler(t.mot, 0.52);
                 root.querySelector('#hint1').onclick = () => {
@@ -2393,14 +2411,13 @@ function buildEx12(c) {
                 vchk.onclick = () => {
                     const v = norm(inp.value);
                     if (v === norm(t.mot)) {
-                        tryfb.innerHTML = ''; inp.classList.remove('ko'); inp.classList.add('ok'); inp.disabled = true; vchk.disabled = true; parler('Bravo !'); done(true);
+                        tryfb.innerHTML = ''; inp.classList.remove('ko'); inp.classList.add('ok'); inp.disabled = true; vchk.disabled = true; done(true);
                     } else if (tries === 0) {
                         tries++; inp.classList.add('ko');
                         tryfb.innerHTML = feedbackHint(`Lettres justes en vert :` + compareLettersHtml(inp.value, t.mot));
-                        parler(t.mot, 0.6);
                         inp.focus();
                     } else {
-                        tryfb.innerHTML = ''; inp.classList.add('ko'); inp.disabled = true; vchk.disabled = true; parler("C'était " + t.mot); done(false);
+                        tryfb.innerHTML = ''; inp.classList.add('ko'); inp.disabled = true; vchk.disabled = true; done(false);
                     }
                 };
                 inp.onkeydown = (e) => { if (e.key === 'Enter') vchk.click(); };
@@ -2423,7 +2440,7 @@ function buildEx29(c) {
         return {
             html: `<div class="consigne">Lis (ou écoute) le bon de commande et clique les bonnes photos pour préparer le plateau !</div>
                    <div class="bon-cmd">
-                     <div class="bon-cmd-title"><span>📋 Bon de commande n°${idx + 1}</span><button type="button" class="btn-audio" id="say29" style="padding:5px 10px;font-size:.82rem;">🔊 Écouter</button></div>
+                     <div class="bon-cmd-title"><span>📋 Bon de commande n°${idx + 1}</span><button type="button" class="btn-audio opt-audio" id="say29" style="padding:5px 10px;font-size:.82rem;">🔊 Écouter</button></div>
                      <div class="bon-lines" id="bl29"></div>
                    </div>
                    <div class="grid-imgs g3" id="gr"></div>`,
