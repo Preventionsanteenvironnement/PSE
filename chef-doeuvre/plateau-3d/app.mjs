@@ -1,4 +1,4 @@
-import {missionData} from './missions.mjs?v=legumerie20261209';
+import {missionData} from './missions.mjs?v=legumerie20261209b';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/OrbitControls.js';
 import {RoomEnvironment} from 'three/addons/RoomEnvironment.js';

@@ -1,4 +1,4 @@
-import {missionData} from './missions.mjs';
+import {missionData} from './missions.mjs?v=legumerie20261209b';
 import {source} from './assets/scene.mjs';import {grade,note20,validateState,fingerprint} from './game-core.mjs';
 export const SESSION={id:'plateau-restaurant-3d',titre:'Le Petit Gourmet — Ranger le restaurant',numero:null,date:''};
 export const targets=source.objects.filter(o=>!['radiator','pendant'].includes(o.type)),intruders=['range','dishwasher','locker'],max=targets.length+intruders.length;
