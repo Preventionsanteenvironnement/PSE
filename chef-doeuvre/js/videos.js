@@ -3,7 +3,7 @@
  * (Non listée) et seule l'adresse « …/videos/embed/<id> » est indiquée ici. Une vidéo sans adresse Tube n'est pas affichée.
  * image : aperçu tiré de la vidéo (un appui charge le lecteur Tube et lance la vidéo). */
 window.CDO_VIDEOS = {
-  s3: [{ titre: 'Du danger au dommage', duree: '1 min', image: 'img/videos/v3.jpg', url: '' }],
+  s3: [{ titre: 'Du danger au dommage', duree: '1 min', image: 'img/videos/v3.jpg', url: 'https://tube-enseignement-professionnel.apps.education.fr/videos/embed/bbYGCtBhx9U4gY9xeEiCvE' }],
   s4: [{ titre: 'La situation dangereuse', duree: '1 min', image: 'img/videos/v4.jpg', url: '' },
        { titre: 'Danger ou situation dangereuse ?', duree: '1 min', image: 'img/videos/v5.jpg', url: '' }],
   s5: [{ titre: 'L’événement déclencheur', duree: '1 min', image: 'img/videos/v6.jpg', url: 'https://tube-enseignement-professionnel.apps.education.fr/videos/embed/nsPeiok2aeDwiafE6uQaJ8' }],
