@@ -264,7 +264,7 @@
     var page = 0;
     function afficher() {
     var cartes = s.decouverteProgressive ? [s.decouvrir[page]] : s.decouvrir;
-    z.innerHTML = lisible('h1', 'Découvrir') + (s.decouverteProgressive ? '<p class="cdo-compteur">Repère ' + (page + 1) + ' sur ' + s.decouvrir.length + '</p>' : '') + '<div class="cdo-cartes-notion' + (s.decouverteProgressive ? ' cdo-decouverte-simple' : '') + '">' + cartes.map(function (c) {
+    z.innerHTML = lisible('h1', 'Découvrir') + ((!s.decouverteProgressive || page === 0) && window.CDO_VIDEOS_HTML ? window.CDO_VIDEOS_HTML(s.id) : '') + (s.decouverteProgressive ? '<p class="cdo-compteur">Repère ' + (page + 1) + ' sur ' + s.decouvrir.length + '</p>' : '') + '<div class="cdo-cartes-notion' + (s.decouverteProgressive ? ' cdo-decouverte-simple' : '') + '">' + cartes.map(function (c) {
       var dit = (c.titre ? c.titre + '. ' : '') + (c.repere ? c.repere + '. ' : '') + (c.texte || '');
       return '<article class="cdo-notion' + (c.large ? ' large' : '') + '" data-lire data-dire="' + esc(dit) + '">' +
         (c.schema ? schema(c.schema) : c.image ? '<figure><img src="' + esc(c.image) + '" alt="' + esc(c.alt || '') + '" loading="lazy"></figure>' : '') +
