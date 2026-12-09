@@ -182,7 +182,7 @@
     var notes = SEANCES.map(function (s) { var e = D.etat().seances[s.id]; return e && e.evaluation ? e.evaluation.note : null; }).filter(function (n) { return n != null; });
     var moy = notes.length ? Math.round(notes.reduce(function (a, b) { return a + b; }, 0) / notes.length * 2) / 2 : null;
     vue.innerHTML = '<div class="cdo-seances"><div class="cdo-seances-liste">' + lisible('h1', 'Mon parcours') + suiteParcours() +
-      '<a class="cdo-bloc cdo-bloc-lien pl-lien-parcours" href="#plateau">' + lisible('h2', 'Mon plateau 3D') + '<span>Réception, légumerie et plonge, puis Le Petit Gourmet : placer le matériel et retrouver sa note sur 20.</span></a>' +
+      '<a class="cdo-bloc cdo-bloc-lien pl-lien-parcours" href="#plateau">' + lisible('h2', 'Mon plateau 3D') + '<span>Réception, légumerie, cuisine de production, puis Le Petit Gourmet : placer le matériel et retrouver sa note sur 20.</span></a>' +
       /* [PARCOURS PLATEAU 02/12/2026] Grand parcours dans la maquette du plateau (plateau-2d/parcours.html). */
       '<a class="cdo-bloc cdo-bloc-lien" href="plateau-2d/parcours.html">' + lisible('h2', 'Mon grand parcours') + '<span>Se déplacer dans le plateau : identifier les espaces, puis les objets, puis agir.</span></a>' +
       '<a class="cdo-bloc cdo-bloc-lien" href="#jeu">' + lisible('h2', 'Jeu bonus · Mot en lumière') + '<span>Deviner les mots du chef-d’œuvre.</span></a>' +

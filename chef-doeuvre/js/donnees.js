@@ -53,7 +53,7 @@
     try {
       var d = fiche(s, e); d.updatedAt = f.fs.serverTimestamp();
       var ref = f.fs.doc(f.db, 'resultats', c, 'evaluations', d.devoirId);
-      if (['plateau-restaurant-3d', 'plateau-reception-3d', 'plateau-legumerie-3d'].indexOf(s.id) >= 0 && f.fs.runTransaction) {
+      if (['plateau-restaurant-3d', 'plateau-reception-3d', 'plateau-legumerie-3d', 'plateau-production-3d'].indexOf(s.id) >= 0 && f.fs.runTransaction) {
         await f.fs.runTransaction(f.db, async function (tx) {
           var snap = await tx.get(ref), old = snap.exists() ? snap.data() : null, next = Object.assign({}, d);
           if (old && Number(old.note_finale) > Number(next.note_finale)) {
@@ -121,7 +121,7 @@
       } catch (e) { return false; }
     },
     plateauNoteLire: async function (sessionId) {
-      sessionId = sessionId || 'plateau-restaurant-3d'; if (['plateau-restaurant-3d','plateau-reception-3d', 'plateau-legumerie-3d'].indexOf(sessionId) < 0) return { ok:false };
+      sessionId = sessionId || 'plateau-restaurant-3d'; if (['plateau-restaurant-3d','plateau-reception-3d', 'plateau-legumerie-3d', 'plateau-production-3d'].indexOf(sessionId) < 0) return { ok:false };
       var c = code, f = await firebase(); if (!f || c !== code) return { ok: false };
       try { var s = await f.fs.getDoc(f.fs.doc(f.db, 'resultats', c, 'evaluations', CLE + '-' + sessionId)); return { ok: c === code, note: s.exists() ? s.data() : null }; } catch (_) { return { ok: false }; }
     },

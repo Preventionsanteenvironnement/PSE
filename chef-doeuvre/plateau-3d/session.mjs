@@ -1,11 +1,11 @@
-import {missionData} from './missions.mjs?v=legumerie20261209b';
-import {source} from './assets/scene.mjs';import {grade,note20,validateState,fingerprint} from './game-core.mjs';
+import {missionData} from './missions.mjs?v=production20261209';
+import {source} from './assets/scene.mjs';import {grade,note20,validateState,fingerprint} from './game-core.mjs?v=production20261209';
 export const SESSION={id:'plateau-restaurant-3d',titre:'Le Petit Gourmet — Ranger le restaurant',numero:null,date:''};
 export const targets=source.objects.filter(o=>!['radiator','pendant'].includes(o.type)),intruders=['range','dishwasher','locker'],max=targets.length+intruders.length;
 export const clean=raw=>validateState(raw,targets,intruders);
 const better=(a,b)=>!a?b||null:!b?a:(b.etoiles||0)>(a.etoiles||0)?b:a;
 export function mergePlateau(a={},b={}){const recent=(a.maj||'')>=(b.maj||'')?a:b,old=recent===a?b:a;const f={...old,...recent,pieces:{},mots:[...new Set([...(a.mots||[]),...(b.mots||[])])],encours:{}};f.espaces=better(a.espaces,b.espaces);f.espacesQuiz=better(a.espacesQuiz,b.espacesQuiz);for(const v of [a,b]){for(const [pid,levels]of Object.entries(v.pieces||{})){f.pieces[pid]||={};for(const [n,r]of Object.entries(levels))f.pieces[pid][n]=better(f.pieces[pid][n],r);}for(const [k,e]of Object.entries(v.encours||{}))if(e&&(!f.encours[k]||(e.t||0)>(f.encours[k].t||0)))f.encours[k]=e;}
- for(const key of ['restaurant3d','reception3d','legumerie3d']){const ar=a[key],br=b[key];f[key]=!ar?br:!br?ar:(ar.maj||'')>=(br.maj||'')?ar:br;}return f;}
+ for(const key of ['restaurant3d','reception3d','legumerie3d','production3d']){const ar=a[key],br=b[key];f[key]=!ar?br:!br?ar:(ar.maj||'')>=(br.maj||'')?ar:br;}return f;}
 export function evaluation(raw){const state=clean(raw);if(state.items.length!==max)return null;const result=grade(state.items,targets,intruders);return {note:note20(result.points,max),points:result.points,total:max,date:new Date().toISOString(),reponses:{signature:fingerprint(state),placements:state.items,points:result.points,total:max,aides:state.aides,critere:'Bonne zone de placement, meubles identiques interchangeables ; couleurs et vitesse non notées.'}};}
 export function mergeEvaluation(e,remote,total=max){if(!remote)return e;const local=e.evaluation;if(remote.note_finale!=null&&(!local||remote.note_finale>local.note))e.evaluation={note:remote.note_finale,points:remote.points??Math.round(remote.note_finale/20*total),total:remote.total??total,date:remote.createdAtISO||remote.updatedAtISO||new Date().toISOString(),reponses:remote.reponses||{}};e.premiereNote=remote.premiere_note??e.premiereNote;e.tentatives=Math.max(e.tentatives||0,remote.tentatives||0);return e;}
 
