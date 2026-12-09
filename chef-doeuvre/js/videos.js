@@ -8,7 +8,7 @@ window.CDO_VIDEOS = {
        { titre: 'Danger ou situation dangereuse ?', duree: '1 min', image: 'img/videos/v5.jpg', url: '' }],
   s5: [{ titre: 'L’événement déclencheur', duree: '1 min', image: 'img/videos/v6.jpg', url: 'https://tube-enseignement-professionnel.apps.education.fr/videos/embed/nsPeiok2aeDwiafE6uQaJ8' }],
   s6: [{ titre: 'Le processus d’apparition du dommage', duree: '1 min', image: 'img/videos/v7.jpg', url: 'https://tube-enseignement-professionnel.apps.education.fr/videos/embed/hgysgy7otfyYSVJxXsZNaj' }],
-  s7: [{ titre: 'La prévention : casser la chaîne', duree: '1 min', image: 'img/videos/v8.jpg', url: '' }]
+  s7: [{ titre: 'La prévention : casser la chaîne', duree: '1 min', image: 'img/videos/v8.jpg', url: 'https://tube-enseignement-professionnel.apps.education.fr/videos/embed/i6oxwAkdTTgb5ocTSjvKCE' }]
 };
 (function () {
   'use strict';
