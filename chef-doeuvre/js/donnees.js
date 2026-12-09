@@ -49,15 +49,27 @@
     };
   }
   async function envoyerNote(s, e) {
-    var f = await firebase(); if (!f || !e.evaluation) return;
+    var c = code, f = await firebase(); if (!f || !e.evaluation || code !== c) return false;
     try {
       var d = fiche(s, e); d.updatedAt = f.fs.serverTimestamp();
-      await f.fs.setDoc(f.fs.doc(f.db, 'resultats', code, 'evaluations', d.devoirId), d, { merge: true });
-    } catch (err) { /* hors ligne : renvoyé au prochain enregistrement */ }
+      var ref = f.fs.doc(f.db, 'resultats', c, 'evaluations', d.devoirId);
+      if (s.id === 'plateau-restaurant-3d' && f.fs.runTransaction) {
+        await f.fs.runTransaction(f.db, async function (tx) {
+          var snap = await tx.get(ref), old = snap.exists() ? snap.data() : null, next = Object.assign({}, d);
+          if (old && Number(old.note_finale) > Number(next.note_finale)) {
+            ['note_finale', 'points', 'total', 'reponses', 'suivi', 'createdAtISO'].forEach(function (k) { if (old[k] !== undefined) next[k] = old[k]; });
+          }
+          if (old && old.premiere_note != null) next.premiere_note = old.premiere_note;
+          next.tentatives = Math.max(next.tentatives || 0, old && old.tentatives || 0);
+          tx.set(ref, next, { merge: true });
+        });
+      } else await f.fs.setDoc(ref, d, { merge: true });
+      return true;
+    } catch (err) { /* hors ligne : renvoyé au prochain enregistrement */ return false; }
   }
   /* Le carnet de bord rempli après l'évaluation est renvoyé avec la fiche de la séance. */
   async function envoyerSuivi() {
-    var S = window.CDO_SEANCES || [];
+    var S = (window.CDO_SEANCES || []).slice(); if (window.CDO_PLATEAU_SESSION && window.CDO_PLATEAU_SESSION._syncReady) S.push(window.CDO_PLATEAU_SESSION);
     for (var k = 0; k < S.length; k++) { var e = etat && etat.seances[S[k].id]; if (e && e.evaluation) await envoyerNote(S[k], e); }
   }
 
@@ -80,33 +92,42 @@
     seance: seance,
     enregistrer: enregistrer,
     /* Chaque tentative est comptée ; la meilleure note est gardée, la première aussi. */
-    noter: function (s, ev) {
+    noter: function (s, ev, localSeulement) {
       var e = seance(s.id); e.tentatives = (e.tentatives || 0) + 1;
       if (e.premiereNote == null) e.premiereNote = e.evaluation ? e.evaluation.note : ev.note;
       if (!e.evaluation || ev.note >= e.evaluation.note) e.evaluation = ev;
-      ecrireLocal(); envoyerNote(s, e);
+      ecrireLocal(); if (!localSeulement) envoyerNote(s, e);
     },
     enLigne: function () { return ENVOI_EN_LIGNE && CODES_ESSAI.indexOf(code) < 0; },
     /* [PLATEAU 18/11/2026] Jeu « Mon plateau technique » : tout le travail (progression ET pièce en cours)
        est gardé dans resultats/{code}/stats/cdo-psr-2026-plateau, pour le retrouver sur n'importe quel ordinateur.
        Collection autorisée aux codes élèves par les règles du 18/11/2026 ; aucune note, rien dans « evaluations ». */
     plateauLire: async function () {
-      var f = await firebase(); if (!f) return { ok: false };
+      var c = code, f = await firebase(); if (!f || c !== code) return { ok: false };
       try {
-        var s = await f.fs.getDoc(f.fs.doc(f.db, 'resultats', code, 'stats', CLE + '-plateau'));
-        return { ok: true, p: s.exists() && s.data().plateau ? JSON.parse(s.data().plateau) : null };
+        var s = await f.fs.getDoc(f.fs.doc(f.db, 'resultats', c, 'stats', CLE + '-plateau'));
+        return { ok: c === code, p: s.exists() && s.data().plateau ? JSON.parse(s.data().plateau) : null };
       } catch (e) { return { ok: false }; }   // lecture impossible : le jeu n'écrasera pas la version en ligne
     },
     /* Enregistre sur l'ordinateur seulement (le jeu du plateau envoie sa propre fiche, pas les notes des séances). */
     enregistrerLocal: function () { etat.maj = new Date().toISOString(); ecrireLocal(); },
     plateauEcrire: async function (p) {
-      var f = await firebase(); if (!f) return false;
+      var c = code, f = await firebase(); if (!f || c !== code) return false;
       try {
-        await f.fs.setDoc(f.fs.doc(f.db, 'resultats', code, 'stats', CLE + '-plateau'), {
-          eleveCode: code, classe: 'C1PSR', type: 'cdo_plateau', plateau: JSON.stringify(p), maj: p.maj || new Date().toISOString(), updatedAt: f.fs.serverTimestamp()
+        await f.fs.setDoc(f.fs.doc(f.db, 'resultats', c, 'stats', CLE + '-plateau'), {
+          eleveCode: c, classe: 'C1PSR', type: 'cdo_plateau', plateau: JSON.stringify(p), maj: p.maj || new Date().toISOString(), updatedAt: f.fs.serverTimestamp()
         });
         return true;
       } catch (e) { return false; }
+    },
+    plateauNoteLire: async function () {
+      var c = code, f = await firebase(); if (!f || c !== code) return { ok: false };
+      try { var s = await f.fs.getDoc(f.fs.doc(f.db, 'resultats', c, 'evaluations', CLE + '-plateau-restaurant-3d')); return { ok: c === code, note: s.exists() ? s.data() : null }; } catch (_) { return { ok: false }; }
+    },
+    plateauNoteEnvoyer: async function () {
+      var s = window.CDO_PLATEAU_SESSION; if (!s || !s._syncReady) return false;
+      var e = etat && etat.seances[s.id]; if (!e || !e.evaluation) return true;
+      return envoyerNote(s, e);
     },
     exporter: function () {
       var blob = new Blob([JSON.stringify({ code: code, cle: CLE, etat: etat }, null, 1)], { type: 'application/json' });

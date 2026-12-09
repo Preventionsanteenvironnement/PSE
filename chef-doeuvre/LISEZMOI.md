@@ -1,3 +1,29 @@
+# Mise à jour du 9 décembre 2026 — Mon plateau 3D
+
+Demande explicite de Brahim : remplacer le contenu de `#plateau` par un nouvel espace 3D, commencer par le Petit Gourmet, conserver les points et une note sur 20 dans le dossier élève. Les autres séances et « Mon grand parcours » sont conservés.
+
+- Premier parcours : 31 éléments à placer et 3 intrus (34 points), couleurs libres et non notées, sans chronomètre.
+- Déplacement direct, ajout d'un seul meuble à la fois, rotation par quarts de tour ; vue indépendante activée explicitement. Matériel masquable et commandes contextuelles pour agrandir le restaurant.
+- Accrochage automatique dans une zone tolérante, limitée par les emplacements voisins ; les meubles identiques sont interchangeables. Une place ne rapporte qu'un point. Orientation ajustée automatiquement, précision motrice et couleurs non notées.
+- La note est créée seulement lorsque les 34 objets ont été répartis puis vérifiés : `Math.round(points / 34 * 40) / 2`, soit un résultat sur 20 au demi-point. Même rangement revérifié : pas de nouvelle tentative ; meilleure et première notes conservées.
+- Les commandes Écouter, Pause/Reprendre et Arrêter utilisent la synthèse vocale existante du parcours ; fermeture du jeu = arrêt audio. Alternatives au glissement : sélectionner dans « Mes meubles placés », flèches du clavier, Entrée pour ajuster, R pour tourner ; déplacement par deux clics également disponible.
+
+## Enregistrement et lecture professeur
+- Session et code C1PSR existants, sans nouvelle identification dans l'iframe.
+- Brouillon : clé locale existante `cdo-psr-2026:<code>`, champ `plateau.restaurant3d` ; synchronisation dans `resultats/{code}/stats/cdo-psr-2026-plateau`, même enveloppe JSON que l'ancien jeu, anciens champs fusionnés et conservés.
+- Note : `resultats/{code}/evaluations/cdo-psr-2026-plateau-restaurant-3d`, `devoirId` identique au dernier segment, `module_id: plateau-restaurant-3d`, `source: chef_doeuvre_psr`, `type: chef_oeuvre`, `note_finale` et `bareme: 20` ; même circuit `CDO_DONNEES.noter` et mêmes champs que les autres activités du chef-d'œuvre.
+- Lecture par le Centre en ligne de l'Atelier (`chef-doeuvre-suivi.js`, reconnaissance de tous les identifiants `cdo-psr-*`) ; prise en charge par les lecteurs génériques de notes, dont Cockpit PSR (type `chef_oeuvre`). Pas de modification dans Electron ou CockpitPSE, pas de note Pronote automatique.
+- Lecture distante avant toute écriture ; pas d'écrasement par un nouvel ordinateur vide. Transaction Firestore pour conserver la meilleure note face aux écritures concurrentes. Réessai après coupure réseau ; les codes ESSAI/PROF restent locaux. Aucun faux résultat n'est créé dans la base réelle pendant les essais.
+
+## Fichiers et vérifications
+Nouveau moteur autonome `plateau-3d/`, lanceur de compatibilité `plateau/plateau.js` ; raccord dans `js/donnees.js`, entrée du parcours `js/app.js` et versions de chargement dans `index.html`. Ancien moteur 2D et ses images retirés de cet espace, restaurables depuis l'historique Git antérieur à cette publication.
+Tests automatiques de données, transport Firebase simulé, lecteur professeur installé, page élève complète, glissement réel dans un navigateur de test hors réseau, reconnexion simulée, dédoublonnage des notes, rechargement et rendus 1500/1024 pixels. Aucun envoi de test dans Firebase réel. Restent : première réception d'une note d'un vrai élève, essai sur ordinateur du lycée, synthèse vocale réelle et technologies d'assistance matérielles.
+Modèles de volumes et implantation repris du Studio 3D de travail ; cotes estimées. Three.js local, licence MIT dans `plateau-3d/assets/vendor/LICENSE-three.txt`. Aucun portrait, photographie privée ou fichier nominatif ajouté.
+
+---
+
+## Historique du parcours précédent (avant le 9 décembre 2026)
+
 # Chef-d'œuvre CAP PSR 1re année (2026-2027) — parcours individuel
 
 Demande de M. Mecheri (1er novembre 2026). Branche `chef-doeuvre/parcours-risques`, **non publiée**.
