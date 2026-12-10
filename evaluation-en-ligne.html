@@ -91,7 +91,7 @@
   /* ── Accessibilité : taille du texte et mode sombre (gardés sur l'appareil) ── */
   html { font-size: calc(16px * var(--zoom, 1)); }
   body { font-size: 1rem; }
-  .acces { position: fixed; right: 10px; bottom: 10px; z-index: 95; display: flex; gap: 6px; background: rgba(38,50,56,.92); padding: 6px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
+  .acces { position: relative; margin: 6px 6px 6px auto; width: fit-content; max-width: calc(100% - 12px); flex-wrap: wrap; justify-content: flex-end; z-index: 95; display: flex; gap: 6px; background: rgba(38,50,56,.92); padding: 6px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.3); }
   .acces button { font: inherit; font-size: 15px; font-weight: 800; min-width: 42px; min-height: 40px; border: 0; border-radius: 8px; background: #fff; color: #263238; cursor: pointer; }
   .acces button:focus-visible { outline: 3px solid #ffca28; outline-offset: 2px; }
   .acces button.actif { background: #ffca28; }
@@ -160,6 +160,21 @@
 </style>
 </head>
 <body>
+<!-- [RÉGLAGES EN HAUT 10/12/2026] Règle de Brahim : bouton « Réglages » tout en haut de la page, pas fixé à l'écran. -->
+<div class="acces ferme" role="toolbar" aria-label="Accessibilité">
+  <button id="a-ouvrir" aria-expanded="false" aria-label="Ouvrir les réglages d'accessibilité" title="Accessibilité">⚙︎ Réglages</button>
+  <button id="a-moins" aria-label="Texte plus petit">A−</button>
+  <button id="a-plus" aria-label="Texte plus grand">A+</button>
+  <button id="a-sombre" aria-label="Mode sombre ou clair">🌙</button>
+  <button id="a-theme" aria-label="Couleur du texte et du fond : couleurs normales. Appuyer pour changer." title="Couleur du texte et du fond">Aa</button>
+  <button id="a-nb" aria-label="Noir et blanc ou couleur" aria-pressed="false" title="Noir et blanc / couleur">N/B</button>
+  <button id="a-lum-moins" aria-label="Moins lumineux" title="Moins lumineux">☀−</button>
+  <button id="a-lum-plus" aria-label="Plus lumineux" title="Plus lumineux">☀+</button>
+  <button id="a-lc" aria-label="Syllabes en couleur (LireCouleur)" aria-pressed="false" title="Syllabes en couleur" hidden>🎨</button>
+  <button id="a-police" aria-label="Changer la police : normale, OpenDyslexic, Luciole" title="Police">🔤</button>
+  <button id="a-calc" aria-label="Calculatrice" aria-pressed="false" title="Calculatrice">🧮</button>
+  <button id="a-stop" aria-label="Arrêter la lecture à voix haute">⏹</button>
+</div>
 <div class="page">
 
   <!-- 1. Code élève -->
@@ -221,20 +236,6 @@
   </section>
 </div>
 
-<div class="acces ferme" role="toolbar" aria-label="Accessibilité">
-  <button id="a-ouvrir" aria-expanded="false" aria-label="Ouvrir les réglages d'accessibilité" title="Accessibilité">⚙︎ Réglages</button>
-  <button id="a-moins" aria-label="Texte plus petit">A−</button>
-  <button id="a-plus" aria-label="Texte plus grand">A+</button>
-  <button id="a-sombre" aria-label="Mode sombre ou clair">🌙</button>
-  <button id="a-theme" aria-label="Couleur du texte et du fond : couleurs normales. Appuyer pour changer." title="Couleur du texte et du fond">Aa</button>
-  <button id="a-nb" aria-label="Noir et blanc ou couleur" aria-pressed="false" title="Noir et blanc / couleur">N/B</button>
-  <button id="a-lum-moins" aria-label="Moins lumineux" title="Moins lumineux">☀−</button>
-  <button id="a-lum-plus" aria-label="Plus lumineux" title="Plus lumineux">☀+</button>
-  <button id="a-lc" aria-label="Syllabes en couleur (LireCouleur)" aria-pressed="false" title="Syllabes en couleur" hidden>🎨</button>
-  <button id="a-police" aria-label="Changer la police : normale, OpenDyslexic, Luciole" title="Police">🔤</button>
-  <button id="a-calc" aria-label="Calculatrice" aria-pressed="false" title="Calculatrice">🧮</button>
-  <button id="a-stop" aria-label="Arrêter la lecture à voix haute">⏹</button>
-</div>
 
 <!-- [CALCULATRICE 13/11/2026, demande de Brahim] Calculatrice intégrée : l'élève n'a pas à quitter la page. -->
 <div id="calc" hidden role="dialog" aria-label="Calculatrice">
@@ -404,12 +405,18 @@
       .replace(/(\d)\s*€/g, "$1 euros").replace(/(\d)\s*%/g, "$1 pour cent").replace(/→/g, " : ")
       .replace(/\b([A-Z]{2,4})\b/g, function (m) { return m.split("").join(" "); }).replace(/\s+/g, " ").trim();
   }
-  function arreter() { if (synth) synth.cancel(); if (boutonParle) boutonParle.classList.remove("parle"); boutonParle = null; }
+  function arreter() { if (synth) { synth.cancel(); if (synth.paused) synth.resume(); } if (boutonParle) { boutonParle.classList.remove("parle"); boutonParle.textContent = "🔊"; boutonParle.setAttribute("aria-label", boutonParle.dataset.etiquette || "Écouter"); } boutonParle = null; }
   function parler(texte, bouton) {
     if (!synth) return;
-    var meme = bouton && bouton === boutonParle; arreter(); if (meme) return;   // deuxième appui : arrêt
+    // [PLAY / PAUSE 10/12/2026] Règle de Brahim : un appui lance la lecture, un nouvel appui la met en pause, puis la reprend.
+    if (bouton && bouton === boutonParle) {
+      if (synth.paused) { synth.resume(); bouton.classList.add("parle"); bouton.textContent = "⏸"; bouton.setAttribute("aria-label", "Mettre en pause"); }
+      else { synth.pause(); bouton.classList.remove("parle"); bouton.textContent = "▶"; bouton.setAttribute("aria-label", "Reprendre la lecture"); }
+      return;
+    }
+    arreter();
     var morceaux = oral(texte).match(/[^.!?;:]+[.!?;:]*/g) || [];   // phrase par phrase (voix plus sûre sur les longs textes)
-    boutonParle = bouton || null; if (bouton) bouton.classList.add("parle");
+    boutonParle = bouton || null; if (bouton) { bouton.classList.add("parle"); bouton.dataset.etiquette = bouton.dataset.etiquette || bouton.getAttribute("aria-label") || "Écouter"; bouton.textContent = "⏸"; bouton.setAttribute("aria-label", "Mettre en pause"); }
     morceaux.forEach(function (m, i) {
       var u = new SpeechSynthesisUtterance(m); u.lang = "fr-FR"; u.rate = 0.9; if (voix) u.voice = voix;
       if (i === morceaux.length - 1) u.onend = function () { if (boutonParle === bouton) arreter(); };
