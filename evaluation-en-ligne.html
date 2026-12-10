@@ -385,9 +385,16 @@
     ecran("e-regles");
   }
   function b64(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  // [MOT DE PASSE TOLÉRANT 10/12/2026] « frites 2591 », « FRITES–2591 » (tiret long du clavier), « frites2591 » : tout est accepté.
   async function dechiffrer(mdp) {
+    var s = String(mdp || "").toUpperCase().replace(/[\u2010-\u2015\u2212_.]/g, "-").replace(/\s+/g, " ").trim();
+    var essais = [s, s.replace(/\s*-\s*/g, "-").replace(/ /g, "-"), s.replace(/[\s-]/g, "").replace(/^([A-ZÀ-Ü]+)(\d+)$/, "$1-$2")];
+    for (var i = 0; i < essais.length; i++) { if (essais.indexOf(essais[i]) !== i) continue; try { return await dechiffrer1(essais[i]); } catch (e) {} }
+    throw new Error("mot de passe");
+  }
+  async function dechiffrer1(mdp) {
     var c = EVAL.chiffre;
-    var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(mdp.trim().toUpperCase()), "PBKDF2", false, ["deriveKey"]);
+    var base = await crypto.subtle.importKey("raw", new TextEncoder().encode(mdp), "PBKDF2", false, ["deriveKey"]);
     var cle = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(c.sel), iterations: c.iterations, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
     var clair = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(c.iv) }, cle, b64(c.donnees));
     return JSON.parse(new TextDecoder().decode(clair));
