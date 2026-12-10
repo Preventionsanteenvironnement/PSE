@@ -16,6 +16,17 @@
   @font-face { font-family: "OpenDyslexic"; src: url("fonts/files/opendyslexic-regular.woff") format("woff"); font-weight: 400; font-display: swap; }
   @font-face { font-family: "OpenDyslexic"; src: url("fonts/files/opendyslexic-bold.woff") format("woff"); font-weight: 700; font-display: swap; }
   @font-face { font-family: "Luciole"; src: url("fonts/files/luciole-regular.woff") format("woff"); font-weight: 400; font-display: swap; }
+  /* [ÉPURÉ 10/12/2026] Demande de Brahim (Mory) : texte seul, sans cadres, sans fonds, sans couleurs.
+     Noir et blanc seulement ; l'élève choisit noir sur blanc ou blanc sur noir (bouton Aa). */
+  html[data-theme="nb"] { --t: #000; --f: #fff; }
+  html[data-theme="bn"] { --t: #fff; --f: #000; }
+  html[data-theme] body { background: var(--f) !important; color: var(--t) !important; }
+  html[data-theme] body *:not(#alerte):not(#alerte *):not(#prof):not(#prof *):not(#modale):not(#modale *):not(.acces):not(.acces *):not(#calc):not(#calc *) { background: transparent !important; color: var(--t) !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; outline-color: var(--t) !important; }
+  html[data-theme] textarea, html[data-theme] input[type=text], html[data-theme] input[type=password], html[data-theme] .trou-choisi { border-bottom: 2px solid var(--t) !important; }
+  html[data-theme] .puce { text-align: left; padding-left: 0 !important; }
+  html[data-theme] .puce[aria-pressed="true"] { font-weight: 700 !important; text-decoration: underline !important; text-decoration-thickness: 3px !important; }
+  html[data-theme] input[type=radio] { accent-color: var(--t); }
+  html[data-theme] #sujet, html[data-theme] #questions, html[data-theme] header, html[data-theme] .barre, html[data-theme] .question { filter: grayscale(1); }
   html[data-gras] body, html[data-gras] input, html[data-gras] textarea, html[data-gras] button { font-weight: 700; }
   html[data-police="od"] body, html[data-police="od"] input, html[data-police="od"] textarea, html[data-police="od"] button { font-family: "OpenDyslexic", Verdana, sans-serif; }
   html[data-police="luciole"] body, html[data-police="luciole"] input, html[data-police="luciole"] textarea, html[data-police="luciole"] button { font-family: "Luciole", Verdana, sans-serif; }
@@ -84,6 +95,9 @@
   .acces button { font: inherit; font-size: 15px; font-weight: 800; min-width: 42px; min-height: 40px; border: 0; border-radius: 8px; background: #fff; color: #263238; cursor: pointer; }
   .acces button:focus-visible { outline: 3px solid #ffca28; outline-offset: 2px; }
   .acces button.actif { background: #ffca28; }
+  /* [REPLI 10/12/2026] Règle de Brahim : la barre reste fermée ; l'élève l'ouvre, règle, puis la referme : elle ne cache rien. */
+  .acces.ferme > button:not(#a-ouvrir) { display: none !important; }
+  .acces.ferme #calc { display: none !important; }
   /* [LUMINOSITÉ 18/11/2026, demande de Brahim] Noir et blanc + luminosité, pour les élèves qui voient mal (gardés sur l'appareil) */
   html { filter: grayscale(var(--gris, 0)) brightness(var(--lum, 1)); }
 
@@ -207,10 +221,12 @@
   </section>
 </div>
 
-<div class="acces" role="toolbar" aria-label="Accessibilité">
+<div class="acces ferme" role="toolbar" aria-label="Accessibilité">
+  <button id="a-ouvrir" aria-expanded="false" aria-label="Ouvrir les réglages d'accessibilité" title="Accessibilité">⚙︎ Réglages</button>
   <button id="a-moins" aria-label="Texte plus petit">A−</button>
   <button id="a-plus" aria-label="Texte plus grand">A+</button>
   <button id="a-sombre" aria-label="Mode sombre ou clair">🌙</button>
+  <button id="a-theme" aria-label="Couleur du texte et du fond : couleurs normales. Appuyer pour changer." title="Couleur du texte et du fond">Aa</button>
   <button id="a-nb" aria-label="Noir et blanc ou couleur" aria-pressed="false" title="Noir et blanc / couleur">N/B</button>
   <button id="a-lum-moins" aria-label="Moins lumineux" title="Moins lumineux">☀−</button>
   <button id="a-lum-plus" aria-label="Plus lumineux" title="Plus lumineux">☀+</button>
@@ -752,7 +768,7 @@
     var a = ACCES && ACCES.affichage;
     if (!a) {
       // Appareil partagé : un réglage préparé pour un autre élève ne passe pas à celui-ci.
-      try { var par = localStorage.getItem("mapse_eval_prereglage_par"); if (par && par !== CODE) { zi = 1; pi = 0; localStorage.removeItem("mapse_eval_prereglage_par"); appliquerAcces(); } } catch (e) {}
+      try { var par = localStorage.getItem("mapse_eval_prereglage_par"); if (par && par !== CODE) { zi = 1; pi = 0; ti = 0; localStorage.removeItem("mapse_eval_prereglage_par"); appliquerAcces(); } } catch (e) {}
       return;
     }
     try { localStorage.setItem("mapse_eval_prereglage_par", CODE); } catch (e) {}
@@ -761,12 +777,14 @@
     try { if (localStorage.getItem(k)) { appliquerAcces(); return; } } catch (e) {}
     if (a.police) { for (var j = 0; j < POLICES.length; j++) if (POLICES[j][0] === a.police) pi = j; }
     if (a.zoom != null) zi = Math.min(ZOOMS.length - 1, Math.max(0, a.zoom | 0));
+    if (a.theme) { for (var q = 0; q < THEMES.length; q++) if (THEMES[q][0] === a.theme) ti = q; }
     appliquerAcces();
     try { localStorage.setItem(k, "1"); } catch (e) {}
   }
   var POLICES = [["", "Police normale"], ["od", "OpenDyslexic"], ["luciole", "Luciole"]], pi = 0;
-  var ZOOMS = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2], zi = 1;
+  var ZOOMS = [0.9, 1, 1.15, 1.3, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.35], zi = 1;   // [40 POINTS 10/12/2026] jusqu'à environ 40 points (Mory)
   var LUMS = [0.6, 0.75, 0.9, 1, 1.15, 1.3, 1.45], li = 3, nb = false;
+  var THEMES = [["", "couleurs normales"], ["nb", "noir sur blanc"], ["bn", "blanc sur noir"]], ti = 0;
   function appliquerAcces() {
     document.documentElement.style.setProperty("--zoom", ZOOMS[zi]);
     var sombre = document.documentElement.classList.contains("sombre");
@@ -776,16 +794,20 @@
     $("a-nb").classList.toggle("actif", nb); $("a-nb").setAttribute("aria-pressed", nb ? "true" : "false");
     if (POLICES[pi][0]) document.documentElement.setAttribute("data-police", POLICES[pi][0]); else document.documentElement.removeAttribute("data-police");
     $("a-police").classList.toggle("actif", pi > 0);
+    if (THEMES[ti][0]) document.documentElement.setAttribute("data-theme", THEMES[ti][0]); else document.documentElement.removeAttribute("data-theme");
+    $("a-theme").setAttribute("aria-label", "Couleur du texte et du fond : " + THEMES[ti][1] + ". Appuyer pour changer.");
     $("a-police").title = POLICES[pi][1];
     $("a-police").setAttribute("aria-label", "Police : " + POLICES[pi][1] + ". Appuyer pour changer.");
-    try { localStorage.setItem("mapse_eval_acces_affichage", JSON.stringify({ zi: zi, sombre: sombre, li: li, nb: nb, pi: pi })); } catch (e) {}
+    try { localStorage.setItem("mapse_eval_acces_affichage", JSON.stringify({ zi: zi, sombre: sombre, li: li, nb: nb, pi: pi, ti: ti })); } catch (e) {}
     setTimeout(ajusterTout, 50);
   }
-  try { var pa = JSON.parse(localStorage.getItem("mapse_eval_acces_affichage") || "null"); if (pa) { zi = Math.min(ZOOMS.length - 1, Math.max(0, pa.zi | 0)); if (pa.sombre) document.documentElement.classList.add("sombre"); if (pa.li != null) li = Math.min(LUMS.length - 1, Math.max(0, pa.li | 0)); nb = !!pa.nb; if (pa.pi != null) pi = Math.min(POLICES.length - 1, Math.max(0, pa.pi | 0)); } } catch (e) {}
+  try { var pa = JSON.parse(localStorage.getItem("mapse_eval_acces_affichage") || "null"); if (pa) { zi = Math.min(ZOOMS.length - 1, Math.max(0, pa.zi | 0)); if (pa.sombre) document.documentElement.classList.add("sombre"); if (pa.li != null) li = Math.min(LUMS.length - 1, Math.max(0, pa.li | 0)); nb = !!pa.nb; if (pa.pi != null) pi = Math.min(POLICES.length - 1, Math.max(0, pa.pi | 0)); if (pa.ti != null) ti = Math.min(THEMES.length - 1, Math.max(0, pa.ti | 0)); } } catch (e) {}
   $("a-moins").addEventListener("click", function () { zi = Math.max(0, zi - 1); appliquerAcces(); });
   $("a-plus").addEventListener("click", function () { zi = Math.min(ZOOMS.length - 1, zi + 1); appliquerAcces(); });
   $("a-sombre").addEventListener("click", function () { document.documentElement.classList.toggle("sombre"); appliquerAcces(); });
   $("a-nb").addEventListener("click", function () { nb = !nb; appliquerAcces(); });
+  $("a-ouvrir").addEventListener("click", function () { var b = document.querySelector(".acces"), f = b.classList.toggle("ferme"); this.textContent = f ? "⚙︎ Réglages" : "✕ Fermer"; this.setAttribute("aria-expanded", f ? "false" : "true"); this.setAttribute("aria-label", f ? "Ouvrir les réglages d'accessibilité" : "Fermer les réglages d'accessibilité"); });
+  $("a-theme").addEventListener("click", function () { ti = (ti + 1) % THEMES.length; appliquerAcces(); if (synth) parler(THEMES[ti][1] + "."); });
   $("a-police").addEventListener("click", function () { pi = (pi + 1) % POLICES.length; appliquerAcces(); if (synth) parler(POLICES[pi][1] + "."); });
   $("a-lum-moins").addEventListener("click", function () { li = Math.max(0, li - 1); appliquerAcces(); });
   $("a-lum-plus").addEventListener("click", function () { li = Math.min(LUMS.length - 1, li + 1); appliquerAcces(); });
