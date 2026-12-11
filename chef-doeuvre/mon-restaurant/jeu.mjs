@@ -398,7 +398,7 @@ const vignettes = new Map(); let rendVig = null; const fileVig = [];
 // Le rendu 3D sur place ne sert plus que pour les grandes images, les variantes (couleur, tenue) et les objets sans vignette.
 const DOSSIER_VIG = new URL('./vignettes/', import.meta.url).href;
 let STATIQUES = new Set();
-fetch(DOSSIER_VIG + 'liste.json?v=20261212j').then(r => r.ok ? r.json() : []).then(l => { STATIQUES = new Set(l); }).catch(() => {});
+fetch(DOSSIER_VIG + 'liste.json?v=20261212l').then(r => r.ok ? r.json() : []).then(l => { STATIQUES = new Set(l); }).catch(() => {});
 function vignette(type, taille = [240, 180], extra) {
   if (!extra && taille[0] <= 240 && STATIQUES.has(type)) return Promise.resolve(DOSSIER_VIG + encodeURIComponent(type) + '.webp?v=1');
   const cle = type + taille.join('x') + (extra ? JSON.stringify(extra) : ''); if (vignettes.has(cle)) return Promise.resolve(vignettes.get(cle));

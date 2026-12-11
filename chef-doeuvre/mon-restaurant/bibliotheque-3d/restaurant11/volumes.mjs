@@ -1,0 +1,31 @@
+/* Volumes métriques originaux, +Y haut ; aucune image ni horloge. */
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/BufferGeometryUtils.js';
+export {T};
+const cache=new Map();
+export function mat(c,metalness=0,roughness=.65){const key=[c,metalness,roughness].join();if(!cache.has(key))cache.set(key,new T.MeshStandardMaterial({color:c,metalness,roughness}));return cache.get(key);}
+export const INOX=mat('#afbdc1',.88,.27),ACIER=mat('#687478',.87,.37),ALU=mat('#c6ccce',.8,.4),FONTE=mat('#303738',.55,.8),NONSTICK=mat('#252c2c',.2,.75),POLY=mat('#ece9de'),NOIR=mat('#293237'),BOIS=mat('#b99160'),SILICONE=mat('#af5847',0,.82),CLEAR=new T.MeshPhysicalMaterial({color:'#c6dce0',metalness:0,roughness:.13,transparent:true,opacity:.32,transmission:.25,thickness:.002,ior:1.58,depthWrite:false,side:T.DoubleSide});
+export function materiau(s){return s.material==='polycarbonate'?CLEAR:s.material.includes('antiadh')?NONSTICK:s.material==='acier'?ACIER:s.material==='aluminium'?ALU:s.material==='fonte'?FONTE:s.material==='fonte-emaillee'?mat('#953e31',.15,.22):s.material==='silicone'?SILICONE:INOX;}
+export function mesh(g,geo,m=INOX){const o=new T.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o);return o;}
+export function box(g,w,h,d,x=0,y=h/2,z=0,m=INOX){const o=mesh(g,new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o;}
+export function cyl(g,r,h,x=0,y=h/2,z=0,m=INOX,rt=r){const o=mesh(g,new T.CylinderGeometry(rt,r,h,32),m);o.position.set(x,y,z);return o;}
+export function rod(g,a,b,r=.002,m=INOX){const p=new T.Vector3(...a),d=new T.Vector3(...b).sub(p),o=cyl(g,r,d.length(),0,0,0,m);o.position.copy(p).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o;}
+export function path(g,points,r=.002,m=INOX,closed=false){const pts=points.map(p=>new T.Vector3(...p));let curve;if(points.length<=5){curve=new T.CurvePath();for(let i=1;i<pts.length;i++)curve.add(new T.LineCurve3(pts[i-1],pts[i]));if(closed)curve.add(new T.LineCurve3(pts.at(-1),pts[0]));}else curve=new T.CatmullRomCurve3(pts,closed);return mesh(g,new T.TubeGeometry(curve,Math.max(16,points.length*3),r,6,closed),m);}
+export function torus(g,r,t,y=0,m=INOX){const o=mesh(g,new T.TorusGeometry(r,t,6,48),m);o.rotation.x=Math.PI/2;o.position.y=y;return o;}
+export function lathe(g,p,m=INOX,n=48){return mesh(g,new T.LatheGeometry(p.map(([r,y])=>new T.Vector2(r,y)),n),m);}
+export function bowl(g,r,h,m=INOX,flat=false){const t=.0015,rb=flat?r*.68:r*.13;return lathe(g,[[0,0],[rb,0],[r*.75,h*.25],[r*.94,h*.65],[r,h-t],[r,h],[r-t,h],[r*.94-t,h*.65],[r*.75-t,h*.25],[rb,t],[0,t]],m);}
+export function ring(g,r,h,t=.0015,m=INOX){return lathe(g,[[r-t,0],[r,0],[r,h],[r-t,h],[r-t,0]],m);}
+export function roundRect(w,d,r=.015){r=Math.min(r,w/3,d/3);const p=new T.Shape();p.moveTo(-w/2+r,-d/2);p.lineTo(w/2-r,-d/2);p.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r);p.lineTo(w/2,d/2-r);p.quadraticCurveTo(w/2,d/2,w/2-r,d/2);p.lineTo(-w/2+r,d/2);p.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r);p.lineTo(-w/2,-d/2+r);p.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2);return p;}
+export function plate(g,w,d,t=.002,m=INOX,holes=false){const s=roundRect(w,d);if(holes){for(let x=-w/2+.018;x<w/2-.012;x+=.022)for(let z=-d/2+.018;z<d/2-.012;z+=.022){const p=new T.Path();p.absellipse(x,z,.0035,.0035,0,Math.PI*2,true);s.holes.push(p);}}const geo=new T.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:4});geo.rotateX(-Math.PI/2);return mesh(g,geo,m);}
+export function rectVessel(g,w,d,h,m=INOX,{perfore=false}={}){const t=.0015,shrink=Math.min(.025,h*.15),wb=w-2*shrink,db=d-2*shrink;
+ const floor=plate(g,wb-.003,db-.003,t,m,perfore);
+ const loops=[[wb,db,0],[w-.012,d-.012,h-.002],[w-.015,d-.015,h-.002],[wb-.003,db-.003,t]],verts=[],uv=[],ix=[];
+ for(let j=0;j<4;j++){const [ww,dd,y]=loops[j],pts=roundRect(ww,dd,Math.min(.01,ww/10,dd/10)).getPoints(4);if(pts[0].distanceTo(pts.at(-1))<1e-8)pts.pop();for(let i=0;i<pts.length;i++){verts.push(pts[i].x,y,pts[i].y);uv.push(i/pts.length,j/3);}}
+ const N=verts.length/12;for(let j=0;j<3;j++)for(let i=0;i<N;i++){const a=j*N+i,b=j*N+(i+1)%N,c=(j+1)*N+i,e=(j+1)*N+(i+1)%N;ix.push(a,c,b,b,c,e);}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(ix);geo.computeVertexNormals();mesh(g,geo,m);
+ const lip=roundRect(w,d,.01),hole=roundRect(w-.018,d-.018,.007);lip.holes.push(new T.Path(hole.getPoints(8).reverse()));const l=mesh(g,new T.ExtrudeGeometry(lip,{depth:.002,bevelEnabled:false,curveSegments:4}),m);l.rotation.x=-Math.PI/2;l.position.y=h-.002;return g;}
+export function handle(g,r,h,L=.17,m=INOX){path(g,[[0,h*.78,r-.004],[0,h*.85,r+.03],[0,h*.91,r+L-.025],[0,h*.91,r+L],[0,h*.91,r+L-.025]],.009,m);box(g,.018,.006,L-.025,0,h*.91,r+L/2,m);for(const x of [-.018,.018])cyl(g,.004,.003,x,h*.9,r-.007,m);}
+export function sideHandles(g,r,h){for(const sign of [-1,1])path(g,[[sign*(r-.003),h*.72,-.035],[sign*(r+.048),h*.72,-.035],[sign*(r+.055),h*.72,0],[sign*(r+.048),h*.72,.035],[sign*(r-.003),h*.72,.035]],.006);}
+export function lid(g,r,m=INOX){lathe(g,[[0,.003],[r*.75,.003],[r,.001],[r,.004],[r*.75,.012],[0,.016]],m);path(g,[[-.024,.016,0],[-.024,.041,0],[.024,.041,0],[.024,.016,0]],.004,m);return g;}
+export function grip(g,L=.15,y=.012,z=.12,m=NOIR){const o=cyl(g,.012,L,0,y,z,m);o.rotation.x=Math.PI/2;torus(g,.009,.002,0,m).rotation.set(0,0,0); // collar will be placed by callers
+return o;}
+export function fuse(g){g.updateMatrixWorld(true);const inv=g.matrixWorld.clone().invert(),buckets=new Map(),old=[];g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;const q=(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(new T.Matrix4().multiplyMatrices(inv,o.matrixWorld));for(const a of Object.keys(q.attributes))if(!['position','normal','uv'].includes(a))q.deleteAttribute(a);if(!q.attributes.uv)q.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(q.attributes.position.count*2),2));if(!buckets.has(o.material))buckets.set(o.material,[]);buckets.get(o.material).push(q);old.push(o);});old.forEach(o=>o.removeFromParent());for(const [m,qs]of buckets){mesh(g,mergeGeometries(qs),m);qs.forEach(q=>q.dispose());}return g;}

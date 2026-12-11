@@ -1,0 +1,19 @@
+import {T,INOX,FONTE,materiau,box,cyl,path,lathe,bowl,torus,rectVessel,plate,handle,sideHandles,lid,ring} from './volumes.mjs';
+export function cuisson(s){const g=new T.Group(),m=materiau(s),r=s.r,h=s.h;
+ if(s.kind==='pot'||s.kind==='cuitpates'){const rb=r*(1-(s.flare||0)),t=.002;lathe(g,s.id==='resto11-wok'?[[0,0],[r*.26,0],[r*.55,h*.12],[r*.8,h*.5],[r,h],[r-t,h],[r*.8-t,h*.5],[r*.55-t,h*.12],[r*.26,t],[0,t]]:[[0,0],[rb,0],[r,h-t],[r,h],[r-t,h],[rb-t,t],[0,t]],m);torus(g,r-.001,.002,h-.002,m);cyl(g,Math.max(rb*.96,.02),.004,0,.002,0,m);
+ if(s.handle==='long')handle(g,r,h,.12+r*.4,s.material==='antiadhesif'?FONTE:INOX);else if(s.handle==='short')handle(g,r,h,.07);else sideHandles(g,r,h);
+ if(s.kind==='cuitpates'){const basket=new T.Group();ring(basket,r-.012,h-.018,.0015,INOX);for(let z=-r+.03;z<r-.02;z+=.014){const a=Math.sqrt((r-.014)**2-z*z);for(const off of [-.002,.002])path(basket,[[-a,.013,z+off],[a,.013,z+off]],.001);}
+ // A wire basket has real open areas; vertical wires and hoops also perforate the side.
+ basket.clear();for(let y=.02;y<h-.01;y+=.018)torus(basket,r-.014,.001,y);for(let j=0;j<40;j++){const a=j*Math.PI/20;path(basket,[[Math.cos(a)*(r-.014),.018,Math.sin(a)*(r-.014)],[Math.cos(a)*(r-.014),h,Math.sin(a)*(r-.014)]],.001);}for(let z=-r+.03;z<r-.02;z+=.014){const a=Math.sqrt((r-.016)**2-z*z);path(basket,[[-a,.02,z],[a,.02,z]],.001);}path(basket,[[-r+.012,h-.02,0],[-r+.012,h+.08,0],[r-.012,h+.08,0],[r-.012,h-.02,0]],.004);g.add(basket);g.userData.basket=basket;}
+ if(s.lid){const cover=lid(new T.Group(),r,m);cover.position.y=h;g.add(cover);g.userData.couvercle=cover;}}
+ else if(s.kind==='lid')lid(g,r,m);
+ else if(['rectpot','tray','gn','gnperfore','loaf'].includes(s.kind)){rectVessel(g,s.w,s.d,h,m,{perfore:s.kind==='gnperfore'});if(s.handles)for(const sign of [-1,1])path(g,[[sign*(s.w/2-.006),h*.6,-.035],[sign*(s.w/2+.05),h*.6,-.035],[sign*(s.w/2+.05),h*.6,.035],[sign*(s.w/2-.006),h*.6,.035]],.006);if(s.lid){const cover=plate(new T.Group(),s.w,s.d,.003,m).parent;path(cover,[[-.035,.004,0],[-.035,.04,0],[.035,.04,0],[.035,.004,0]],.005);cover.position.y=h;g.add(cover);g.userData.couvercle=cover;}}
+ else if(s.kind==='gnlid'){plate(g,s.w,s.d,.002,m);const recess=plate(new T.Group(),s.w-.025,s.d-.025,.002,m).parent;recess.position.y=.003;g.add(recess);box(g,.07,.009,.025,0,.008,0,m);}
+ else if(s.kind==='gril'){rectVessel(g,s.w,s.d,h,m);for(let x=-s.w/2+.015;x<s.w/2;x+=.015)box(g,.005,.006,s.d-.025,x,.008,0,m);for(const sign of [-1,1])path(g,[[sign*s.w/2,.017,-.035],[sign*(s.w/2+.04),.017,-.035],[sign*(s.w/2+.04),.017,.035],[sign*s.w/2,.017,.035]],.005,m);}
+ else if(s.kind==='bowl'||s.kind==='basin')bowl(g,r,h,m,s.kind==='basin');
+ else if(s.kind==='ring')ring(g,r,h,.0015,m);
+ else if(s.kind==='tart'){const pts=[[0,0],[r*.9,0],[r,h],[r-.0015,h],[r*.9-.0015,.0015],[0,.0015]];const o=lathe(g,pts,m,96),p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){if(p.getY(i)>.002){const a=Math.atan2(p.getZ(i),p.getX(i)),f=1+.012*Math.cos(a*40);p.setXZ?.(i,p.getX(i)*f,p.getZ(i)*f);p.setXYZ(i,p.getX(i)*f,p.getY(i),p.getZ(i)*f);}}o.geometry.computeVertexNormals();}
+ else if(s.kind==='silicone'){const base=plate(g,s.w,s.d,.002,m);base.geometry.dispose();g.remove(base);const shape=new T.Shape();shape.moveTo(-s.w/2,-s.d/2);shape.lineTo(s.w/2,-s.d/2);shape.lineTo(s.w/2,s.d/2);shape.lineTo(-s.w/2,s.d/2);shape.closePath();for(const x of [-.095,0,.095])for(const z of [-.044,.044]){const hole=new T.Path();hole.absarc(x,z,.032,0,Math.PI*2,true);shape.holes.push(hole);const c=new T.Group();bowl(c,.032,.033,m);c.position.set(x,0,z);g.add(c);}const geo=new T.ExtrudeGeometry(shape,{depth:.002,bevelEnabled:false});geo.rotateX(-Math.PI/2);const sheet=new T.Mesh(geo,m);sheet.position.y=.032;g.add(sheet);}
+ else throw Error('Cuisson inconnue '+s.kind);
+ return g;
+}
