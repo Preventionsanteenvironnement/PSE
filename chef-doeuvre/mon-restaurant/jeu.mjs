@@ -835,4 +835,4 @@ $('#mr-niveau').onclick = () => { missions.voir('album'); ouvrirPanneau('mission
 $('#mr-panneau').addEventListener('change', ev => { if (panneau === 'missions' && missions.changement(ev.target)) dessinerPanneau(); });
 $('#mr-ouvrir').onclick = () => (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : vie.ouvrir());
 const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
-window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, calculerPlace, posesDessus };
+window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, missions, calculerPlace, posesDessus };
