@@ -8,6 +8,7 @@ import { makeEquipment } from './bibliotheque-3d/models.mjs';
 import * as H from './bibliotheque-3d/helpers.mjs';
 import * as E from './economie.mjs';
 import * as S from './sauvegarde.mjs';
+import { creerVie } from './vie.mjs';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -131,7 +132,7 @@ let barriere = null;
 function construireBarriereTerrasse() {
   if (barriere) return; barriere = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: '#6b4c33', roughness: .7 });
   const p = E.PIECES.find(x => x.id === 'terrasse');
-  for (const [a, b] of [[[p.x0, p.z1], [p.x1, p.z1]], [[p.x0, p.z0], [p.x0, p.z1]], [[p.x1, p.z0], [p.x1, p.z1]]]) {
+  for (const [a, b] of [[[p.x0, p.z1], [-.7, p.z1]], [[.7, p.z1], [p.x1, p.z1]], [[p.x0, p.z0], [p.x0, p.z1]], [[p.x1, p.z0], [p.x1, p.z1]]]) {
     const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = new THREE.Mesh(new THREE.BoxGeometry(L, .06, .06), mat);
     m.position.set((a[0] + b[0]) / 2, .8, (a[1] + b[1]) / 2); m.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); barriere.add(m);
     for (let t = 0; t <= L; t += 1) { const po = new THREE.Mesh(new THREE.BoxGeometry(.06, .8, .06), mat); po.position.set(a[0] + (b[0] - a[0]) * t / L, .4, a[1] + (b[1] - a[1]) * t / L); barriere.add(po); }
@@ -205,10 +206,11 @@ function fabriquer(type, extra = {}) {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
+const extraDe = o => o.outfit ? { outfit: o.outfit } : o.finish ? { finish: o.finish } : {};
 function empreinte(o) { const s = BY_ID[o.type].size; const quart = Math.round(Math.abs(o.r) / (Math.PI / 2)) % 2; return quart ? [s[2], s[0]] : [s[0], s[2]]; }
 function afficherObjet(o) {
   retirerObjet(o.uid); if (!o.place) return;
-  const g = fabriquer(o.type, o.outfit ? { outfit: o.outfit } : {}); g.userData.uid = o.uid;
+  const g = fabriquer(o.type, extraDe(o)); g.userData.uid = o.uid;
   g.position.set(o.x, o.y ?? BY_ID[o.type].defaultY ?? 0, o.z); g.rotation.y = o.r; scene.add(g); objets3d.set(o.uid, g);
 }
 function retirerObjet(uid) { const g = objets3d.get(uid); if (g) { scene.remove(g); objets3d.delete(uid); } }
@@ -233,7 +235,7 @@ function calculerPlace(o, px, pz, rVoulu) {
   const [w, d] = empreinte({ type: o.type, r });
   x = Math.min(p.x1 - w / 2 - MARGE, Math.max(p.x0 + w / 2 + MARGE, x)); z = Math.min(p.z1 - d / 2 - MARGE, Math.max(p.z0 + d / 2 + MARGE, z));
   if (w > p.x1 - p.x0 - 2 * MARGE || d > p.z1 - p.z0 - 2 * MARGE) return { ok: false, raison: 'Cet objet est trop grand pour cette pièce.', x, z, r, y };
-  if (mode === 'dessus') { y = hauteurSupport(x, z, o.uid); return { ok: true, x, z, r, y, piece: p.id }; }
+  if (mode === 'dessus') { y = hauteurSupport(x, z, o.uid) - (spec.surfaceDrop || 0); return { ok: true, x, z, r, y, piece: p.id }; }
   if (mode === 'plafond') return { ok: true, x, z, r, y, piece: p.id };
   for (const a of etat.objets) {
     if (!a.place || a.uid === o.uid || E.pose(BY_ID[a.type]) !== 'sol') continue;
@@ -274,7 +276,7 @@ function montrerMarque(o, pl) {
 
 canvas.addEventListener('pointerdown', ev => {
   pointeur(ev);
-  if (pose) return;
+  if (pose || vie.enService()) return;
   const o = objetVise();
   if (o) { choisir(o); glisse = { o, depart: [ev.clientX, ev.clientY], bouge: false, ancien: { x: o.x, z: o.z, y: o.y, piece: o.piece } }; controls.enabled = false; canvas.setPointerCapture(ev.pointerId); }
 });
@@ -300,7 +302,7 @@ canvas.addEventListener('pointerup', ev => {
   if (glisse) {
     const { o, place, bouge, ancien } = glisse; glisse = null; controls.enabled = true; marque.visible = false;
     if (bouge) {
-      if (place?.ok) { Object.assign(o, { x: place.x, z: place.z, r: place.r, y: place.y, piece: place.piece }); enregistrer(); verifierControles(); }
+      if (place?.ok) { Object.assign(o, { x: place.x, z: place.z, r: place.r, y: place.y, piece: place.piece }); enregistrer(); verifierControles(); vie.majEquipe(); }
       else { Object.assign(o, ancien); toast('⚠️ ' + esc(place?.raison || 'Place impossible.')); }
       afficherObjet(o); choisir(o);
     }
@@ -318,6 +320,7 @@ function choisir(o) {
   const s = $('#mr-selection'); s.hidden = false;
   s.innerHTML = `<h3>${son(spec.name)}${esc(spec.name)}</h3>
    ${mur ? '' : '<button class="mr-btn" data-act="tourner">↻ Tourner</button>'}
+   ${spec.finishes ? '<button class="mr-btn" data-act="couleur">🎨 Couleur</button>' : ''}
    <button class="mr-btn" data-act="deplacer">✋ Déplacer</button>
    <button class="mr-btn mr-gris" data-act="ranger">📦 Ranger</button>
    ${o.prix ? `<button class="mr-btn mr-gris" data-act="vendre">Revendre +${fmt(revente)} 🪙</button>` : '<small style="color:#6f665d">Offert au départ</small>'}
@@ -328,6 +331,7 @@ $('#mr-selection').addEventListener('click', ev => {
   const a = ev.target.closest('[data-act]')?.dataset.act; if (!a || !choisi) return; const o = choisi;
   if (a === 'fermer') deselectionner();
   if (a === 'tourner') tourner();
+  if (a === 'couleur') { const f = BY_ID[o.type].finishes, i = f.indexOf(o.finish); o.finish = f[(i + 1) % f.length]; afficherObjet(o); choisir(o); enregistrer(); }
   if (a === 'deplacer') { deselectionner(); commencerPose(o); }
   if (a === 'ranger') { o.place = false; retirerObjet(o.uid); deselectionner(); enregistrer(); verifierControles(); majStock(); toast('📦 Rangé dans ton stock.'); }
   if (a === 'vendre') { const v = Math.round(o.prix * E.REVENTE); etat.objets = etat.objets.filter(x => x !== o); retirerObjet(o.uid); deselectionner(); etat.pieces += v; majBourse(true); enregistrer(); verifierControles(); toast(`Revendu : +${fmt(v)} 🪙`, true); }
@@ -341,7 +345,7 @@ function tourner() {
 }
 function commencerPose(o) {
   annulerPose(); fermerPanneau();
-  const g = fabriquer(o.type, o.outfit ? { outfit: o.outfit } : {}); g.visible = false; g.traverse(m => { if (m.isMesh) m.castShadow = false; }); scene.add(g);
+  const g = fabriquer(o.type, extraDe(o)); g.visible = false; g.traverse(m => { if (m.isMesh) m.castShadow = false; }); scene.add(g);
   if (o.place) retirerObjet(o.uid);
   pose = { o, g, r: o.r || 0, place: null, etaitPlace: o.place, ancien: { x: o.x, z: o.z, y: o.y, r: o.r, piece: o.piece } };
   $('#mr-pose').hidden = false; $('#mr-pose').classList.remove('invalide'); $('#mr-pose-texte').textContent = 'Toucher le sol pour poser : ' + BY_ID[o.type].name + '.';
@@ -350,7 +354,7 @@ function commencerPose(o) {
 function terminerPose(pl) {
   const o = pose.o; scene.remove(pose.g); pose = null; marque.visible = false; $('#mr-pose').hidden = true; $('#mr-guide').hidden = false;
   Object.assign(o, { x: pl.x, z: pl.z, r: pl.r, y: pl.y, piece: pl.piece, place: true });
-  etat.stats.poses++; afficherObjet(o); enregistrer(); majStock(); verifierControles(); verifierObjectifs();
+  etat.stats.poses++; afficherObjet(o); enregistrer(); majStock(); verifierControles(); verifierObjectifs(); vie.majEquipe();
   toast('✅ ' + esc(BY_ID[o.type].name) + ' : posé.');
 }
 function annulerPose() {
@@ -378,16 +382,16 @@ $('#mr-anim').onclick = () => { animations = !animations; document.body.classLis
 
 // ───────────────────────── Vignettes 3D des objets ─────────────────────────
 const vignettes = new Map(); let rendVig = null; const fileVig = [];
-function vignette(type, taille = [240, 180]) {
-  const cle = type + taille.join('x'); if (vignettes.has(cle)) return Promise.resolve(vignettes.get(cle));
-  return new Promise(res => { fileVig.push({ type, taille, cle, res }); if (fileVig.length === 1) setTimeout(traiterVig, 0); });
+function vignette(type, taille = [240, 180], extra) {
+  const cle = type + taille.join('x') + (extra ? JSON.stringify(extra) : ''); if (vignettes.has(cle)) return Promise.resolve(vignettes.get(cle));
+  return new Promise(res => { fileVig.push({ type, taille, cle, res, extra }); if (fileVig.length === 1) setTimeout(traiterVig, 0); });
 }
 function traiterVig() {
   const t = fileVig[0]; if (!t) return;
   if (!rendVig) { rendVig = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rendVig.outputColorSpace = THREE.SRGBColorSpace; rendVig.toneMapping = THREE.ACESFilmicToneMapping; rendVig.toneMappingExposure = 1; }
   rendVig.setSize(t.taille[0], t.taille[1]);
   const sc = new THREE.Scene(); sc.environment = scene.environment; sc.add(new THREE.HemisphereLight('#fff', '#ccc', 1.6)); const l = new THREE.DirectionalLight('#fff', 1.8); l.position.set(3, 5, 4); sc.add(l);
-  const g = fabriquer(t.type); sc.add(g);
+  const g = fabriquer(t.type, t.extra || {}); sc.add(g);
   const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
   const cam = new THREE.PerspectiveCamera(30, t.taille[0] / t.taille[1], .01, 60), d = Math.max(s.y, s.x / 1.33, s.z) * 2.3 + .05;
   cam.position.copy(c).add(new THREE.Vector3(1, .75, 1.35).normalize().multiplyScalar(d)); cam.lookAt(c);
@@ -416,6 +420,7 @@ function dessinerPanneau() {
   if (panneau === 'agrandir') c.innerHTML = htmlAgrandir();
   if (panneau === 'controle') c.innerHTML = htmlControle();
   if (panneau === 'nom') c.innerHTML = htmlNom();
+  if (panneau === 'equipe') { c.innerHTML = vie.htmlEquipe(); vie.apresRendu(c); }
   remplirVignettes(c);
   c.querySelectorAll('canvas[data-sol]').forEach(cv => { const src = dessinSol(cv.dataset.sol, 96); cv.width = cv.height = 96; cv.getContext('2d').drawImage(src, 0, 0); });
 }
@@ -442,19 +447,19 @@ function htmlDeco() {
   return `<h2>${son('Sols et murs. Choisis une pièce, puis un sol.')}Sols et murs</h2>
   <div class="mr-onglets">${piecesOuvertes().map(x => `<button data-piece="${x.id}" class="${x.id === p.id ? 'actif' : ''}">${esc(x.nom)}</button>`).join('')}</div>
   <h3 style="margin:.2rem 0 .4rem">Le sol : ${esc(p.nom)}</h3>
-  <div class="mr-nuances">${E.SOLS.map(s => { const a = s.prix === 0 || etat.solsAchetes.includes(s.id), ch = etat.sols[p.id] === s.id; return `<button class="mr-nuance ${ch ? 'choisie' : ''}" data-sol="${s.id}"><canvas data-sol="${s.id}"></canvas>${esc(s.nom)}<small>${ch ? '✓ posé' : a ? 'Acheté' : fmt(s.prix) + ' 🪙'}</small></button>`; }).join('')}</div>
+  <div class="mr-nuances">${E.SOLS.map(s => { const a = s.prix === 0 || etat.solsAchetes.includes(s.id), ch = etat.sols[p.id] === s.id; return `<button class="mr-nuance ${ch ? 'choisie' : ''}" data-sol="${s.id}"><canvas data-sol="${s.id}"></canvas>${esc(s.nom)}<small>${ch ? '✓ posé' : 'Gratuit'}</small></button>`; }).join('')}</div>
   <h3 style="margin:.2rem 0 .4rem">La couleur des murs</h3>
-  <div class="mr-nuances">${E.PEINTURES.map(s => { const a = etat.peinturesAchetees.includes(s.id), ch = etat.mur === s.id; return `<button class="mr-nuance ${ch ? 'choisie' : ''}" data-peinture="${s.id}"><span class="pastille" style="background:${s.c}"></span>${esc(s.nom)}<small>${ch ? '✓ posée' : a ? 'Achetée' : fmt(s.prix) + ' 🪙'}</small></button>`; }).join('')}</div>`;
+  <div class="mr-nuances">${E.PEINTURES.map(s => { const a = etat.peinturesAchetees.includes(s.id), ch = etat.mur === s.id; return `<button class="mr-nuance ${ch ? 'choisie' : ''}" data-peinture="${s.id}"><span class="pastille" style="background:${s.c}"></span>${esc(s.nom)}<small>${ch ? '✓ posée' : 'Gratuit'}</small></button>`; }).join('')}</div>`;
 }
 function htmlAgrandir() {
-  const et = E.etoiles(etat.objets);
+  const et = E.etoiles(etat.objets, etat);
   return `<h2>${son('Agrandir mon restaurant.')}Agrandir</h2><p class="mr-sous">De nouveaux espaces s’ouvrent avec les étoiles du contrôle.</p><div class="mr-liste">` +
-   E.AGRANDISSEMENTS.map(a => { const fait = etat.agrandi.includes(a.id), ok = et >= a.etoiles; return `<div class="mr-carte ${fait ? 'ok' : ''}"><div class="ico">⛱️</div><div class="txt"><b>${esc(a.nom)}</b><small>${esc(a.texte)} ${fait ? '' : `Il faut ${'⭐'.repeat(a.etoiles)}.`}</small></div>${fait ? '✅' : `<button class="mr-btn ${ok && etat.pieces >= a.prix ? 'mr-vert' : 'mr-gris'}" data-agrandir="${a.id}">${fmt(a.prix)} 🪙</button>`}</div>`; }).join('') +
+   E.AGRANDISSEMENTS.map(a => { const fait = etat.agrandi.includes(a.id), ok = et >= a.etoiles; return `<div class="mr-carte ${fait ? 'ok' : ''}"><div class="ico">⛱️</div><div class="txt"><b>${esc(a.nom)}</b><small>${esc(a.texte)} ${fait ? '' : `Il faut ${'⭐'.repeat(a.etoiles)}.`}</small></div>${fait ? '✅' : `<button class="mr-btn ${ok ? 'mr-vert' : 'mr-gris'}" data-agrandir="${a.id}">${a.prix ? fmt(a.prix) + ' 🪙' : 'Ouvrir'}</button>`}</div>`; }).join('') +
    `<div class="mr-carte"><div class="ico">🏪</div><div class="txt"><b>Bientôt</b><small>Une deuxième salle, une boutique, un food truck… à venir.</small></div></div></div>`;
 }
 function htmlControle() {
   return `<h2>${son('Le contrôle du restaurant. Chaque point réussi donne une étoile et des pièces.')}Mon restaurant est-il prêt ?</h2><p class="mr-sous">Chaque point réussi : des pièces et des étoiles.</p><div class="mr-liste">` +
-   E.CONTROLES.map(c => { const ok = c.test(etat.objets); return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="ico">${c.icone}</div><div class="txt"><b>${esc(c.titre)}</b><small>${esc(c.aide)}</small></div>${son(c.titre + '. ' + c.aide)}<span style="font-size:1.4rem">${ok ? '✅' : '⬜'}</span></div>`; }).join('') + '</div>';
+   E.CONTROLES.map(c => { const ok = c.test(etat.objets, etat); return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="ico">${c.icone}</div><div class="txt"><b>${esc(c.titre)}</b><small>${esc(c.aide)}</small></div>${son(c.titre + '. ' + c.aide)}<span style="font-size:1.4rem">${ok ? '✅' : '⬜'}</span></div>`; }).join('') + '</div>';
 }
 function htmlNom() {
   return `<h2>Mon enseigne</h2><div class="mr-form"><label for="mr-in-nom">Le nom de mon restaurant</label><input id="mr-in-nom" maxlength="22" value="${esc(etat.nom)}" placeholder="Chez Toque">
@@ -463,6 +468,7 @@ function htmlNom() {
 }
 $('#mr-panneau').addEventListener('click', ev => {
   const t = ev.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (panneau === 'equipe' && !t.classList.contains('mr-son')) { if (vie.clicEquipe(t)) dessinerPanneau(); return; }
   if (d.magasin) { magasinOuvert = d.magasin; dessinerPanneau(); }
   else if (d.rue !== undefined) { magasinOuvert = null; dessinerPanneau(); }
   else if (d.acheter) acheter(d.acheter);
@@ -495,7 +501,7 @@ function choisirPeinture(id) {
 }
 function agrandir(id) {
   const a = E.AGRANDISSEMENTS.find(x => x.id === id);
-  if (E.etoiles(etat.objets) < a.etoiles) { toast(`⭐ Il faut ${a.etoiles} étoiles : regarde le contrôle du restaurant.`); return; }
+  if (E.etoiles(etat.objets, etat) < a.etoiles) { toast(`⭐ Il faut ${a.etoiles} étoiles : regarde le contrôle du restaurant.`); return; }
   if (etat.pieces < a.prix) { toast(`🔒 Il te manque ${fmt(a.prix - etat.pieces)} 🪙`); return; }
   etat.pieces -= a.prix; etat.agrandi.push(id); majBourse(true); construireSols(); majAller(); enregistrer(); verifierObjectifs(); dessinerPanneau();
   toast('⛱️ ' + esc(a.nom) + ' est ouverte !', true);
@@ -504,10 +510,10 @@ function majStock() { const n = etat.objets.filter(o => !o.place).length, i = $(
 
 // ───────────────────────── Contrôle, étoiles, guide ─────────────────────────
 function verifierControles() {
-  for (const c of E.CONTROLES) if (c.test(etat.objets) && !etat.controles[c.id]) { etat.controles[c.id] = aujourdhui(); toast(`🏅 Badge : ${esc(c.titre)}`); gagner(E.GAINS.controle, 'Contrôle : ' + c.titre); }
+  for (const c of E.CONTROLES) if (c.test(etat.objets, etat) && !etat.controles[c.id]) { etat.controles[c.id] = aujourdhui(); toast(`🏅 Badge : ${esc(c.titre)}`); gagner(E.GAINS.controle, 'Contrôle : ' + c.titre); }
   majEtoiles(); if (panneau === 'controle' || panneau === 'agrandir') dessinerPanneau();
 }
-function majEtoiles() { const n = E.etoiles(etat.objets); $('#mr-etoiles').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('#mr-etoiles').title = n + ' étoiles sur 5'; }
+function majEtoiles() { const n = E.etoiles(etat.objets, etat); $('#mr-etoiles').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('#mr-etoiles').title = n + ' étoiles sur 5'; }
 let dernierObjectif = null;
 function verifierObjectifs() {
   for (const ob of E.OBJECTIFS) {
@@ -527,7 +533,7 @@ function majGuide() {
 }
 $('#mr-guide').addEventListener('click', ev => {
   const a = ev.target.closest('[data-guide]')?.dataset.guide; if (!a) return;
-  if (a === 'gagner') ouvrirGagner(); else if (a === 'nom') ouvrirPanneau('nom'); else ouvrirPanneau(a === 'deco' ? 'deco' : a);
+  if (a === 'gagner') ouvrirGagner(); else if (a === 'service') vie.ouvrir(); else if (a === 'nom') ouvrirPanneau('nom'); else ouvrirPanneau(a === 'deco' ? 'deco' : a);
 });
 
 // ───────────────────────── Gagner des pièces ─────────────────────────
@@ -650,24 +656,30 @@ function demanderCode() {
 }
 let horloge = new THREE.Clock();
 function boucle() {
-  requestAnimationFrame(boucle); controls.update(); hauteurs();
+  requestAnimationFrame(boucle); controls.update(); hauteurs(); vie.tick(horloge.getDelta(), horloge.elapsedTime);
   if (choisi && objets3d.get(choisi.uid) && !glisse) cadreSel.setFromObject(objets3d.get(choisi.uid));
   renderer.render(scene, camera);
 }
 async function demarrer(c) {
   code = c; etat = S.lireLocal(code);
   matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c);
-  construireMurs(); construireSols(); construireEnseigne(); toutAfficher(); majAller();
+  construireMurs(); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller();
   majBourse(); majEtoiles(); majStock(); verifierObjectifs();
   redimensionner(); $('#mr-chargement').hidden = true; boucle();
-  if (!etat.maj) { for (const c of E.CONTROLES) if (c.test(etat.objets)) etat.controles[c.id] = 'depart'; etat.maj = new Date(0).toISOString(); S.ecrireLocal(code, etat); setTimeout(aide, 400); }
+  if (!etat.maj) { for (const c of E.CONTROLES) if (c.test(etat.objets, etat)) etat.controles[c.id] = 'depart'; etat.maj = new Date(0).toISOString(); S.ecrireLocal(code, etat); setTimeout(aide, 400); }
   statut(S.enLigne(code) ? 'Lecture de ton restaurant en ligne…' : 'Code d’essai : enregistré sur cet ordinateur seulement.');
   if (S.enLigne(code)) {
     const r = await S.lireEnLigne(code);
-    if (r.ok && r.s && (r.s.maj || '') > (etat.maj || '')) { etat = S.fusionner(etat, r.s); matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c); construireSols(); construireEnseigne(); toutAfficher(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
+    if (r.ok && r.s && (r.s.maj || '') > (etat.maj || '')) { etat = S.fusionner(etat, r.s); matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
     statut(r.ok ? '☁️ Ton restaurant est à jour.' : '⚠️ Pas de réseau : ton restaurant est sur cet ordinateur.');
   }
   verifierControles();
 }
+function viser(x, z) { const c = new THREE.Vector3(x, 0, z), dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(10)); }
+const vie = creerVie({ THREE, scene, camera, BY_ID, E, fabriquer, gagner, toast, message, dire, son, esc, fmt, enregistrer, objets3d, aujourdhui, pieceA, empreinte, viser,
+  etat: () => etat, animations: () => animations, verifierControles, verifierObjectifs: () => verifierObjectifs(),
+  vignettePerso: (type, outfit) => vignette(type, [300, 360], { outfit }),
+  avantService: () => { annulerPose(); deselectionner(); fermerPanneau(); } });
+$('#mr-ouvrir').onclick = () => (vie.enService() ? vie.finir(true) : vie.ouvrir());
 const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
-window.__monRestaurant = { get etat() { return etat; }, E, objets3d };
+window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie };

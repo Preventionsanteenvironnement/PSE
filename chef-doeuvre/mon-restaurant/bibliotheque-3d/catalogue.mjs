@@ -1,3 +1,4 @@
+import {RESTAURANT_MAGASINS_1} from './restaurant/catalogue.mjs';
 import {PSR_COMPLEMENTS} from './psr/catalogue.mjs';
 import {MACHINES} from './machines/catalogue.mjs';
 import {SECURITE} from './securite/catalogue.mjs';
@@ -1204,5 +1205,5 @@ export const CATALOGUE=[
     "quality": "Détail observé dans les photographies du plateau · dimensions estimées"
   }
 ];
-CATALOGUE.push(...EQUIPEMENTS_INDIVIDUELS,...PERSONNAGES,...SERVICE,...USTENSILES,...ENTRETIEN,...SECURITE,...MACHINES,...PSR_COMPLEMENTS);
+CATALOGUE.push(...EQUIPEMENTS_INDIVIDUELS,...PERSONNAGES,...SERVICE,...USTENSILES,...ENTRETIEN,...SECURITE,...MACHINES,...PSR_COMPLEMENTS,...RESTAURANT_MAGASINS_1);
 export const BY_ID=Object.fromEntries(CATALOGUE.map(x=>[x.id,x]));

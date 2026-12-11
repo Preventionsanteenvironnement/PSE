@@ -25,6 +25,7 @@ export function etatNeuf(code) {
     sols: Object.fromEntries(E.PIECES.map(p => [p.id, p.sol])), mur: 'creme', solsAchetes: [], peinturesAchetees: ['creme'],
     objets: E.DEPART.map((d, i) => ({ uid: 'd' + i, type: d.type, x: d.x, z: d.z, r: d.r, y: null, piece: d.piece, place: true, prix: 0 })),
     agrandi: [], exos: {}, quiz: { total: 0, jours: {} }, bonus3d: {}, controles: {}, objectifs: {},
+    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {},
     stats: { achats: 0, poses: 0, deco: 0 }, maj: '',
   };
 }
@@ -32,7 +33,8 @@ function reparer(s, code) {
   const n = etatNeuf(code);
   if (!s || typeof s !== 'object' || s.v !== E.VERSION) return n;
   for (const k of Object.keys(n)) if (s[k] === undefined) s[k] = n[k];
-  s.stats = { ...n.stats, ...s.stats }; s.quiz = { ...n.quiz, ...s.quiz };
+  s.stats = { ...n.stats, ...s.stats }; s.quiz = { ...n.quiz, ...s.quiz }; s.services = { ...n.services, ...s.services };
+  s.equipe = { chef: { ...n.equipe.chef, ...s.equipe?.chef }, serveur: { ...n.equipe.serveur, ...s.equipe?.serveur } };
   return s;
 }
 export function lireLocal(code) {
@@ -89,6 +91,6 @@ export function fusionner(a, b) {
   if (!a) return b; if (!b) return a;
   const r = (a.maj || '') >= (b.maj || '') ? a : b, o = r === a ? b : a;
   const out = JSON.parse(JSON.stringify(r));
-  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs']) out[k] = { ...o[k], ...r[k] };
+  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs', 'incidents']) out[k] = { ...o[k], ...r[k] };
   return out;
 }
