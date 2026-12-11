@@ -10,6 +10,7 @@ import * as H from './bibliotheque-3d/helpers.mjs';
 import * as E from './economie.mjs';
 import * as S from './sauvegarde.mjs';
 import { creerVie } from './vie.mjs';
+import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
 import { creerBatimentModele, libererObjet, vignetteSol, creerMarquePose, creerCadreSelection } from './batiment/index.mjs';
 
@@ -66,6 +67,7 @@ let minuterie = null;
 let essaisEnvoi = 0;
 function enregistrer() {
   etat.maj = new Date().toISOString();
+  missions?.majNiveau();
   const local = S.ecrireLocal(code, etat);
   clearTimeout(minuterie);
   if (!S.enLigne(code)) { statut(local ? 'Code d’essai : enregistré sur cet ordinateur seulement.' : '⚠️ Impossible d’enregistrer sur cet ordinateur (mémoire pleine ou navigation privée).', !local); return; }
@@ -134,7 +136,7 @@ function hauteurs() {
 }
 // Les portes s'ouvrent quand quelqu'un approche, puis se referment.
 function portes(dt) {
-  if (!batiment) return; const gens = vie.personnes();
+  if (!batiment) return; const gens = [...vie.personnes(), ...missions.personnes()];
   for (const p of batiment.userData.portes) {
     if (p.g.userData.guichet) continue;
     const but = gens.some(g => g.visible && Math.hypot(g.position.x - p.centre[0], g.position.z - p.centre[1]) < 1.3) ? 1 : 0, k = p.k || 0;
@@ -417,6 +419,7 @@ function dessinerPanneau() {
   if (panneau === 'nom') c.innerHTML = htmlNom();
   if (panneau === 'carte') c.innerHTML = htmlCarte();
   if (panneau === 'equipe') { c.innerHTML = vie.htmlEquipe(); vie.apresRendu(c); }
+  if (panneau === 'missions') c.innerHTML = missions.html();
   remplirVignettes(c);
   c.querySelectorAll('canvas[data-sol]').forEach(cv => { const src = vignetteSol(cv.dataset.sol, 96); cv.width = cv.height = 96; cv.getContext('2d').drawImage(src, 0, 0); });
 }
@@ -499,6 +502,7 @@ function htmlNom() {
 $('#mr-panneau').addEventListener('click', ev => {
   const t = ev.target.closest('button'); if (!t) return; const d = t.dataset;
   if (panneau === 'equipe' && !t.classList.contains('mr-son')) { if (vie.clicEquipe(t)) dessinerPanneau(); return; }
+  if (panneau === 'missions' && !t.classList.contains('mr-son')) { if (missions.clic(t, $('#mr-panneau-contenu'))) dessinerPanneau(); return; }
   if (d.magasin) { magasinOuvert = d.magasin; dessinerPanneau(); }
   else if (d.rue !== undefined) { magasinOuvert = null; dessinerPanneau(); }
   else if (d.acheter) acheter(d.acheter);
@@ -612,7 +616,7 @@ function verifierControles() {
   for (const c of E.CONTROLES) if (c.test(etat.objets, etat) && !etat.controles[c.id]) { etat.controles[c.id] = aujourdhui(); toast(`🏅 Badge : ${esc(c.titre)}`); gagner(E.GAINS.controle, 'Contrôle : ' + c.titre); }
   majEtoiles(); if (panneau === 'controle' || panneau === 'agrandir') dessinerPanneau();
 }
-function majEtoiles() { const n = E.etoiles(etat.objets, etat); $('#mr-etoiles').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('#mr-etoiles').title = n + ' étoiles sur 5'; }
+function majEtoiles() { missions.majNiveau(); const n = E.etoiles(etat.objets, etat); $('#mr-etoiles').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('#mr-etoiles').title = n + ' étoiles sur 5'; }
 let dernierObjectif = null;
 function verifierObjectifs() {
   for (const ob of E.OBJECTIFS) {
@@ -755,7 +759,7 @@ function demanderCode() {
 }
 let horloge = new THREE.Clock();
 function boucle() {
-  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); portes(dt);
+  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); missions.tick(dt, horloge.elapsedTime); portes(dt);
   if (choisi && objets3d.get(choisi.uid) && !glisse) cadrer(objets3d.get(choisi.uid));
   renderer.render(scene, camera);
 }
@@ -798,6 +802,7 @@ async function demarrer(c) {
     statut(r.ok ? '☁️ Ton restaurant est à jour.' : '⚠️ Pas de réseau : ton restaurant est sur cet ordinateur.');
   }
   verifierControles();
+  missions.lienRecu();
 }
 function viser(x, z) { if (!mursBas) $('#mr-murs').click(); /* sinon un mur haut peut cacher le danger */ const c = new THREE.Vector3(x, 0, z), dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(10)); }
 const vie = creerVie({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, afficherObjet, gagner, toast, message, dire, son, esc, fmt, enregistrer, objets3d, aujourdhui, pieceA, empreinte, viser,
@@ -805,6 +810,13 @@ const vie = creerVie({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, affi
   vignettePerso: (type, outfit) => vignette(type, [300, 360], { outfit }),
   avantService: () => { annulerPose(); deselectionner(); fermerPanneau(); },
   redessiner: () => { if (panneau === 'equipe') dessinerPanneau(); } });
-$('#mr-ouvrir').onclick = () => (vie.enService() ? vie.finir(true) : vie.ouvrir());
+const missions = creerMissions({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, afficherObjet, gagner, toast, message, dire, son, esc, enregistrer, objets3d, aujourdhui, empreinte, viser,
+  etat: () => etat, animations: () => animations, verifierObjectifs: () => verifierObjectifs(), majStock: () => majStock(),
+  vignette: type => vignette(type), enService: () => vie.enService(),
+  avantMission: () => { annulerPose(); deselectionner(); fermerPanneau(); },
+  redessiner: () => { if (panneau === 'missions') dessinerPanneau(); } });
+$('#mr-niveau').onclick = () => { missions.voir('album'); ouvrirPanneau('missions'); };
+$('#mr-panneau').addEventListener('change', ev => { if (panneau === 'missions' && missions.changement(ev.target)) dessinerPanneau(); });
+$('#mr-ouvrir').onclick = () => (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : vie.ouvrir());
 const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
 window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, calculerPlace, posesDessus };
