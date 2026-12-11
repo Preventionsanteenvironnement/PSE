@@ -1,0 +1,94 @@
+// sauvegarde.mjs — le restaurant de chaque élève : sur l'ordinateur (localStorage) et en ligne
+// (Firebase devoirs-pse, resultats/{code}/stats/cdo-psr-2026-restaurant). Seul le code part, jamais un nom.
+// Les codes ESSAI / PROF ne sont jamais envoyés.
+import * as E from './economie.mjs';
+
+const CLE = 'cdo-psr-2026';
+export const CODES_ESSAI = ['ESSAI', 'PROF', 'PROFPSE', 'PROFPSR'];
+const DOC = 'cdo-psr-2026-restaurant';
+
+export function codeValide(c) {
+  c = String(c || '').trim().toUpperCase();
+  if (CODES_ESSAI.includes(c)) return c;
+  const e = (window.BDD_ELEVES || []).find(x => String(x.userCode || '').toUpperCase() === c);
+  return e && /^C1PSR$/i.test(String(e.classe || '')) ? c : null;
+}
+export function codeSession() {
+  try { return codeValide(sessionStorage.getItem(CLE + '-session')); } catch (e) { return null; }
+}
+export function ouvrirSession(c) { try { sessionStorage.setItem(CLE + '-session', c); } catch (e) {} }
+
+export function etatNeuf(code) {
+  const essai = CODES_ESSAI.includes(code);
+  return {
+    v: E.VERSION, nom: '', genre: 'restaurant', pieces: essai ? E.PIECES_ESSAI : E.PIECES_DEPART, gagne: 0,
+    sols: Object.fromEntries(E.PIECES.map(p => [p.id, p.sol])), mur: 'creme', solsAchetes: [], peinturesAchetees: ['creme'],
+    objets: E.DEPART.map((d, i) => ({ uid: 'd' + i, type: d.type, x: d.x, z: d.z, r: d.r, y: null, piece: d.piece, place: true, prix: 0 })),
+    agrandi: [], exos: {}, quiz: { total: 0, jours: {} }, bonus3d: {}, controles: {}, objectifs: {},
+    stats: { achats: 0, poses: 0, deco: 0 }, maj: '',
+  };
+}
+function reparer(s, code) {
+  const n = etatNeuf(code);
+  if (!s || typeof s !== 'object' || s.v !== E.VERSION) return n;
+  for (const k of Object.keys(n)) if (s[k] === undefined) s[k] = n[k];
+  s.stats = { ...n.stats, ...s.stats }; s.quiz = { ...n.quiz, ...s.quiz };
+  return s;
+}
+export function lireLocal(code) {
+  try { return reparer(JSON.parse(localStorage.getItem(CLE + '-restaurant:' + code) || 'null'), code); } catch (e) { return etatNeuf(code); }
+}
+export function ecrireLocal(code, s) {
+  try { localStorage.setItem(CLE + '-restaurant:' + code, JSON.stringify(s)); return true; } catch (e) { return false; }
+}
+// Notes des parcours du plateau 3D (lues dans le parcours du chef-d'œuvre, sur cet ordinateur).
+export function notesParcours3d(code) {
+  try {
+    const p = JSON.parse(localStorage.getItem(CLE + ':' + code) || 'null');
+    const out = {};
+    for (const x of E.PARCOURS_3D) { const ev = p?.seances?.[x.id]?.evaluation; if (ev && Number.isFinite(ev.note)) out[x.id] = ev.note; }
+    return out;
+  } catch (e) { return {}; }
+}
+
+// ── En ligne ──
+let fb = null;
+async function firebase() {
+  if (fb) return fb;
+  try {
+    const app = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js');
+    const fs = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+    const a = app.initializeApp({ apiKey: 'AIzaSyAWdCMvOiAJln3eT9LIAQD3RWJUD0lQcLI', authDomain: 'devoirs-pse.firebaseapp.com', projectId: 'devoirs-pse', storageBucket: 'devoirs-pse.appspot.com', messagingSenderId: '614730413904', appId: '1:614730413904:web:a5dd478af5de30f6bede55' }, 'cdo-restaurant');
+    fb = { db: fs.getFirestore(a), fs };
+    return fb;
+  } catch (e) { return null; }
+}
+export const enLigne = code => !CODES_ESSAI.includes(code);
+export async function lireEnLigne(code) {
+  if (!enLigne(code)) return { ok: true, s: null };
+  const f = await firebase(); if (!f) return { ok: false };
+  try {
+    const snap = await f.fs.getDoc(f.fs.doc(f.db, 'resultats', code, 'stats', DOC));
+    return { ok: true, s: snap.exists() ? reparer(JSON.parse(snap.data().restaurant || 'null'), code) : null };
+  } catch (e) { return { ok: false }; }
+}
+export async function ecrireEnLigne(code, s) {
+  if (!enLigne(code)) return true;
+  const f = await firebase(); if (!f) return false;
+  try {
+    await f.fs.setDoc(f.fs.doc(f.db, 'resultats', code, 'stats', DOC), {
+      eleveCode: code, classe: 'C1PSR', type: 'cdo_restaurant', restaurant: JSON.stringify(s),
+      pieces: s.pieces, gagne: s.gagne, etoiles: E.etoiles(s.objets), maj: s.maj, updatedAt: f.fs.serverTimestamp(),
+    }, { merge: true });
+    return true;
+  } catch (e) { return false; }
+}
+// Deux versions (ordinateur / en ligne) : on garde la plus récente ; les récompenses déjà
+// touchées sont réunies, pour qu'aucune ne soit payée deux fois.
+export function fusionner(a, b) {
+  if (!a) return b; if (!b) return a;
+  const r = (a.maj || '') >= (b.maj || '') ? a : b, o = r === a ? b : a;
+  const out = JSON.parse(JSON.stringify(r));
+  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs']) out[k] = { ...o[k], ...r[k] };
+  return out;
+}

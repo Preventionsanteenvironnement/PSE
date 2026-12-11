@@ -1,0 +1,673 @@
+// jeu.mjs — « Mon restaurant », jeu de construction du chef-d'œuvre CAP PSR (11/12/2026).
+// Boucle : je fais des exercices → je gagne des pièces → j'achète dans les magasins → je construis → contrôle du restaurant.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
+import { CATALOGUE, BY_ID } from './bibliotheque-3d/catalogue.mjs';
+import { makeEquipment } from './bibliotheque-3d/models.mjs';
+import * as H from './bibliotheque-3d/helpers.mjs';
+import * as E from './economie.mjs';
+import * as S from './sauvegarde.mjs';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = n => Math.round(n).toLocaleString('fr-FR');
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
+const HELP = { box: H.box, rod: H.rod, tube: H.tube, materials: H.materials, labelTexture: H.labelTexture, fridgeModel: H.fridgeModel, tableModel: H.tableModel, chairModel: H.chairModel };
+const EN_VENTE = []; { const vus = new Set(); for (const it of CATALOGUE) if (E.enVente(it) && !vus.has(it.name)) { vus.add(it.name); EN_VENTE.push(it); } }
+
+let code = null, etat = null, animations = true;
+
+// ───────────────────────── Voix ─────────────────────────
+function dire(t) {
+  if (!t) return;
+  try { if (window.CDO_AUDIO?.lire) { window.CDO_AUDIO.lire(t); return; } } catch (e) {}
+  try { const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
+const son = t => `<button class="mr-son" data-dire="${esc(t)}" title="Écouter" aria-label="Écouter">🔊</button>`;
+document.addEventListener('click', ev => { const b = ev.target.closest('.mr-son'); if (b) { ev.stopPropagation(); dire(b.dataset.dire); } });
+
+// ───────────────────────── Récompenses et messages ─────────────────────────
+function toast(html, gain) {
+  const t = document.createElement('div'); t.className = 'mr-toast' + (gain ? ' gain' : ''); t.innerHTML = html;
+  $('#mr-toasts').append(t); setTimeout(() => t.remove(), 3800);
+}
+function pluie(n) {
+  if (!animations) return;
+  const cible = $('.mr-bourse').getBoundingClientRect();
+  for (let i = 0; i < Math.min(14, 3 + n / 10); i++) {
+    const p = document.createElement('span'); p.className = 'mr-pluie'; p.textContent = '🪙';
+    const x = innerWidth / 2 + (Math.random() - .5) * 300, y = innerHeight / 2 + (Math.random() - .5) * 200;
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    p.style.setProperty('--dx', (cible.left + 20 - x) + 'px'); p.style.setProperty('--dy', (cible.top + 10 - y) + 'px');
+    p.style.animationDelay = (i * 45) + 'ms'; document.body.append(p); setTimeout(() => p.remove(), 1400 + i * 45);
+  }
+}
+function gagner(n, pourquoi) {
+  if (!n) return;
+  etat.pieces += n; etat.gagne += n; majBourse(true); pluie(n);
+  toast(`+${fmt(n)} 🪙 <small style="display:block;font-weight:400">${esc(pourquoi)}</small>`, true);
+  enregistrer(); verifierObjectifs();
+}
+function majBourse(saute) {
+  $('#mr-pieces').textContent = fmt(etat.pieces);
+  if (saute) { const b = $('.mr-bourse'); b.classList.remove('saute'); void b.offsetWidth; b.classList.add('saute'); }
+}
+function message(html) { $('#mr-message-contenu').innerHTML = html; const d = $('#mr-message'); if (!d.open) d.showModal(); }
+$('#mr-message').addEventListener('click', e => { if (e.target.closest('[data-fermer]') || e.target.id === 'mr-message') $('#mr-message').close(); });
+
+// ───────────────────────── Enregistrement ─────────────────────────
+let minuterie = null;
+function enregistrer() {
+  etat.maj = new Date().toISOString(); S.ecrireLocal(code, etat);
+  clearTimeout(minuterie);
+  if (!S.enLigne(code)) { statut('Code d’essai : enregistré sur cet ordinateur seulement.'); return; }
+  statut('Enregistrement…');
+  minuterie = setTimeout(async () => { statut(await S.ecrireEnLigne(code, etat) ? '☁️ Enregistré en ligne.' : '⚠️ Pas de réseau : enregistré sur cet ordinateur, envoi plus tard.'); if (!navigator.onLine) minuterie = setTimeout(enregistrer, 10000); }, 1500);
+}
+const statut = t => { $('#mr-statut').textContent = t; };
+
+// ───────────────────────── Scène 3D ─────────────────────────
+const canvas = $('#mr-scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe3e8');
+const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+scene.add(new THREE.HemisphereLight('#fff6e6', '#9db08e', 1.2));
+const soleil = new THREE.DirectionalLight('#fff3dc', 2.1); soleil.position.set(-8, 16, 10); soleil.castShadow = true;
+Object.assign(soleil.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 50 }); soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -.0005;
+scene.add(soleil);
+const camera = new THREE.PerspectiveCamera(38, 1, .1, 200); camera.position.set(9, 15, 17);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0, 1); controls.enableDamping = true; controls.maxPolarAngle = 1.32; controls.minDistance = 4; controls.maxDistance = 42;
+controls.screenSpacePanning = false;
+
+function redimensionner() { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
+new ResizeObserver(redimensionner).observe(canvas.parentElement);
+
+// Sol extérieur et trottoir
+const dehors = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: '#a9bf9c', roughness: 1 }));
+dehors.rotation.x = -Math.PI / 2; dehors.position.y = -.02; dehors.receiveShadow = true; scene.add(dehors);
+const trottoir = new THREE.Mesh(new THREE.PlaneGeometry(22, 3), new THREE.MeshStandardMaterial({ color: '#c9c4ba', roughness: .95 }));
+trottoir.rotation.x = -Math.PI / 2; trottoir.position.set(0, -.01, 10.2); trottoir.receiveShadow = true; scene.add(trottoir);
+
+// Textures de sol dessinées
+const cacheSol = new Map();
+function dessinSol(id, taille = 256) {
+  const s = E.SOLS.find(x => x.id === id) || E.SOLS[0];
+  const c = document.createElement('canvas'); c.width = c.height = taille; const g = c.getContext('2d'), t = taille;
+  g.fillStyle = s.c1; g.fillRect(0, 0, t, t);
+  if (s.motif === 'carreaux') { g.strokeStyle = s.c2; g.lineWidth = t / 90; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * t / 4, 0); g.lineTo(i * t / 4, t); g.stroke(); g.beginPath(); g.moveTo(0, i * t / 4); g.lineTo(t, i * t / 4); g.stroke(); } }
+  else if (s.motif === 'damier') { g.fillStyle = s.c2; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(i * t / 4, j * t / 4, t / 4, t / 4); }
+  else if (s.motif === 'parquet' || s.motif === 'lames') { const n = s.motif === 'lames' ? 6 : 8; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? s.c2 : s.c1; g.fillRect(0, i * t / n, t, t / n); g.strokeStyle = 'rgba(60,35,15,.35)'; g.lineWidth = 1.5; g.strokeRect(((i * 37) % 4) * t / 4, i * t / n, t / 2, t / n); g.strokeRect(((i * 37) % 4) * t / 4 - t / 2, i * t / n, t / 2, t / n); } }
+  else if (s.motif === 'hexa') { g.strokeStyle = s.c2; g.lineWidth = t / 70; for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const x = i * t / 4 + (j % 2) * t / 8, y = j * t / 4; g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k; g.lineTo(x + Math.cos(a) * t / 8.5, y + Math.sin(a) * t / 8.5); } g.closePath(); g.stroke(); } }
+  else { for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < .5 ? s.c2 : 'rgba(255,255,255,.18)'; g.fillRect(Math.random() * t, Math.random() * t, 2, 2); } }
+  return c;
+}
+function textureSol(id) {
+  if (cacheSol.has(id)) return cacheSol.get(id);
+  const tx = new THREE.CanvasTexture(dessinSol(id, 512)); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  cacheSol.set(id, tx); return tx;
+}
+const sols = new Map();
+function construireSols() {
+  for (const m of sols.values()) { scene.remove(m); m.geometry.dispose(); }
+  sols.clear();
+  for (const p of E.PIECES) {
+    const ouverte = !p.achat || etat.agrandi.includes(p.achat);
+    const w = p.x1 - p.x0, d = p.z1 - p.z0;
+    let mat;
+    if (ouverte) { const tx = textureSol(etat.sols[p.id] || p.sol).clone(); tx.needsUpdate = true; tx.repeat.set(w / 2, d / 2); mat = new THREE.MeshStandardMaterial({ map: tx, roughness: .8 }); }
+    else mat = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .35, roughness: 1 });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+    m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.exterieur ? .015 : .005, (p.z0 + p.z1) / 2); m.receiveShadow = true;
+    m.userData.piece = p.id; scene.add(m); sols.set(p.id, m);
+  }
+  if (etat.agrandi.includes('terrasse')) construireBarriereTerrasse(); else if (barriere) { scene.remove(barriere); barriere = null; }
+}
+let barriere = null;
+function construireBarriereTerrasse() {
+  if (barriere) return; barriere = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: '#6b4c33', roughness: .7 });
+  const p = E.PIECES.find(x => x.id === 'terrasse');
+  for (const [a, b] of [[[p.x0, p.z1], [p.x1, p.z1]], [[p.x0, p.z0], [p.x0, p.z1]], [[p.x1, p.z0], [p.x1, p.z1]]]) {
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = new THREE.Mesh(new THREE.BoxGeometry(L, .06, .06), mat);
+    m.position.set((a[0] + b[0]) / 2, .8, (a[1] + b[1]) / 2); m.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); barriere.add(m);
+    for (let t = 0; t <= L; t += 1) { const po = new THREE.Mesh(new THREE.BoxGeometry(.06, .8, .06), mat); po.position.set(a[0] + (b[0] - a[0]) * t / L, .4, a[1] + (b[1] - a[1]) * t / L); barriere.add(po); }
+  }
+  barriere.traverse(o => { o.castShadow = true; }); scene.add(barriere);
+}
+
+// Murs : des tronçons entre les ouvertures ; les murs extérieurs s'abaissent face à la caméra.
+const matMur = new THREE.MeshStandardMaterial({ color: '#efe7d6', roughness: .9 });
+const matVitre = new THREE.MeshPhysicalMaterial({ color: '#cfe8f0', transparent: true, opacity: .35, roughness: .05, metalness: .1, depthWrite: false });
+const matCadre = new THREE.MeshStandardMaterial({ color: '#4d5a5e', roughness: .5 });
+const troncons = []; let mursBas = true;
+function construireMurs() {
+  for (const m of E.MURS) {
+    const [ax, az] = m.a, [bx, bz] = m.b, horiz = az === bz, L = horiz ? bx - ax : bz - az, debut = horiz ? ax : az;
+    const coupures = [...m.portes.map(p => ({ t0: p[0], t1: p[1], type: 'porte' })), ...(m.vitres || []).map(v => ({ t0: v[0], t1: v[1], type: 'vitre' }))].sort((a, b) => a.t0 - b.t0);
+    let t = debut; const parts = [];
+    for (const c of coupures) { if (c.t0 > t) parts.push({ t0: t, t1: c.t0, type: 'plein' }); parts.push(c); t = c.t1; }
+    if (t < debut + L) parts.push({ t0: t, t1: debut + L, type: 'plein' });
+    const centre = horiz ? [0, az] : [ax, 0], normale = m.ext ? (horiz ? [0, Math.sign(az)] : [Math.sign(ax), 0]) : null;
+    for (const p of parts) {
+      if (p.type === 'porte') continue;
+      const lg = p.t1 - p.t0, mid = (p.t0 + p.t1) / 2, x = horiz ? mid : ax, z = horiz ? az : mid;
+      const g = new THREE.Group(); g.position.set(x, 0, z); if (!horiz) g.rotation.y = Math.PI / 2;
+      const bas = new THREE.Mesh(new THREE.BoxGeometry(lg, 1, .16), matMur); bas.castShadow = bas.receiveShadow = true; g.add(bas);
+      let vitre = null, haut = null;
+      if (p.type === 'vitre') {
+        vitre = new THREE.Mesh(new THREE.BoxGeometry(lg - .1, 1.4, .04), matVitre); vitre.position.y = 1.6; g.add(vitre);
+        const cadre = new THREE.Mesh(new THREE.BoxGeometry(lg, .06, .18), matCadre); cadre.position.y = .92; g.add(cadre);
+        haut = new THREE.Mesh(new THREE.BoxGeometry(lg, .3, .16), matMur); haut.position.y = 2.45; g.add(haut);
+      }
+      scene.add(g);
+      troncons.push({ g, bas, vitre, haut, ext: !!m.ext, normale, centre: [x, z], hBas: p.type === 'vitre' ? .9 : E.HAUTEUR_MUR });
+    }
+  }
+}
+function hauteurs() {
+  const cam = camera.position;
+  for (const t of troncons) {
+    let baisse = mursBas && !t.ext;
+    if (t.ext) baisse = (cam.x - t.centre[0]) * t.normale[0] + (cam.z - t.centre[1]) * t.normale[1] > 0;
+    const h = baisse ? .35 : t.hBas;
+    t.bas.scale.y = h; t.bas.position.y = h / 2;
+    if (t.vitre) { t.vitre.visible = !baisse; t.haut.visible = !baisse; }
+  }
+}
+// Enseigne au-dessus de la porte
+let enseigne = null;
+function construireEnseigne() {
+  if (enseigne) { scene.remove(enseigne); enseigne.traverse(o => o.material?.map?.dispose()); }
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 200; const g = c.getContext('2d');
+  g.fillStyle = '#1f6f6b'; g.beginPath(); g.roundRect(0, 0, 1024, 200, 40); g.fill();
+  g.fillStyle = '#ffe9a8'; g.font = 'bold 96px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const type = E.TYPES_RESTAURANT.find(t => t.id === etat.genre) || E.TYPES_RESTAURANT[0];
+  g.fillText((etat.nom || 'Mon restaurant').slice(0, 22), 512, 104);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  // Un totem sur le trottoir, lisible depuis la rue, qui ne cache jamais la salle.
+  enseigne = new THREE.Group();
+  const panneau = new THREE.Mesh(new THREE.BoxGeometry(3.6, .7, .1), [matCadre, matCadre, matCadre, matCadre, new THREE.MeshStandardMaterial({ map: tx, roughness: .6 }), matCadre]);
+  panneau.position.y = 1.55; enseigne.add(panneau);
+  for (const x of [-1.5, 1.5]) { const po = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.2, .08), matCadre); po.position.set(x, .6, 0); enseigne.add(po); }
+  enseigne.position.set(-3.6, 0, 9.4); enseigne.traverse(o => { o.castShadow = true; }); scene.add(enseigne);
+  $('#mr-nom').textContent = etat.nom || 'Mon restaurant'; $('#mr-icone').textContent = type.icone;
+}
+
+// ───────────────────────── Objets ─────────────────────────
+const objets3d = new Map(); // uid → groupe
+function fabriquer(type, extra = {}) {
+  const spec = BY_ID[type]; const g = new THREE.Group();
+  try { g.add(makeEquipment({ ...spec, ...extra }, HELP)); } catch (e) { console.warn('Modèle', type, e); g.add(new THREE.Mesh(new THREE.BoxGeometry(...spec.size), H.materials.steel)); }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+function empreinte(o) { const s = BY_ID[o.type].size; const quart = Math.round(Math.abs(o.r) / (Math.PI / 2)) % 2; return quart ? [s[2], s[0]] : [s[0], s[2]]; }
+function afficherObjet(o) {
+  retirerObjet(o.uid); if (!o.place) return;
+  const g = fabriquer(o.type, o.outfit ? { outfit: o.outfit } : {}); g.userData.uid = o.uid;
+  g.position.set(o.x, o.y ?? BY_ID[o.type].defaultY ?? 0, o.z); g.rotation.y = o.r; scene.add(g); objets3d.set(o.uid, g);
+}
+function retirerObjet(uid) { const g = objets3d.get(uid); if (g) { scene.remove(g); objets3d.delete(uid); } }
+function toutAfficher() { for (const uid of [...objets3d.keys()]) retirerObjet(uid); for (const o of etat.objets) afficherObjet(o); }
+
+const piecesOuvertes = () => E.PIECES.filter(p => !p.achat || etat.agrandi.includes(p.achat));
+function pieceA(x, z) { return piecesOuvertes().find(p => x >= p.x0 && x <= p.x1 && z >= p.z0 && z <= p.z1); }
+const MARGE = .09, PAS = .25;
+// Calcule la place d'un objet près du point visé. Renvoie {ok, x, z, r, y, piece, raison}.
+function calculerPlace(o, px, pz, rVoulu) {
+  const spec = BY_ID[o.type], mode = E.pose(spec), p = pieceA(px, pz);
+  if (!p) return { ok: false, raison: 'Ici, ce n’est pas dans ton restaurant.', x: px, z: pz, r: rVoulu, y: spec.defaultY || 0 };
+  let x = Math.round(px / PAS) * PAS, z = Math.round(pz / PAS) * PAS, r = rVoulu, y = spec.defaultY || 0;
+  if (mode === 'dessus') { x = Math.round(px / .05) * .05; z = Math.round(pz / .05) * .05; }
+  if (mode === 'mur') {
+    const cotes = [{ d: pz - p.z0, r: 0, axe: 'z', v: p.z0 + MARGE }, { d: p.z1 - pz, r: Math.PI, axe: 'z', v: p.z1 - MARGE }, { d: px - p.x0, r: Math.PI / 2, axe: 'x', v: p.x0 + MARGE }, { d: p.x1 - px, r: -Math.PI / 2, axe: 'x', v: p.x1 - MARGE }].sort((a, b) => a.d - b.d);
+    const c = cotes[0], [w, , d] = spec.size; r = c.r;
+    if (c.axe === 'z') { z = c.v + (c.r === 0 ? d / 2 : -d / 2); x = Math.min(p.x1 - w / 2 - MARGE, Math.max(p.x0 + w / 2 + MARGE, x)); }
+    else { x = c.v + (c.r > 0 ? d / 2 : -d / 2); z = Math.min(p.z1 - w / 2 - MARGE, Math.max(p.z0 + w / 2 + MARGE, z)); }
+    return { ok: true, x, z, r, y, piece: p.id };
+  }
+  const [w, d] = empreinte({ type: o.type, r });
+  x = Math.min(p.x1 - w / 2 - MARGE, Math.max(p.x0 + w / 2 + MARGE, x)); z = Math.min(p.z1 - d / 2 - MARGE, Math.max(p.z0 + d / 2 + MARGE, z));
+  if (w > p.x1 - p.x0 - 2 * MARGE || d > p.z1 - p.z0 - 2 * MARGE) return { ok: false, raison: 'Cet objet est trop grand pour cette pièce.', x, z, r, y };
+  if (mode === 'dessus') { y = hauteurSupport(x, z, o.uid); return { ok: true, x, z, r, y, piece: p.id }; }
+  if (mode === 'plafond') return { ok: true, x, z, r, y, piece: p.id };
+  for (const a of etat.objets) {
+    if (!a.place || a.uid === o.uid || E.pose(BY_ID[a.type]) !== 'sol') continue;
+    const [aw, ad] = empreinte(a);
+    if (Math.abs(a.x - x) < (aw + w) / 2 - .02 && Math.abs(a.z - z) < (ad + d) / 2 - .02) return { ok: false, raison: 'Pas assez de place : un autre objet est déjà là.', x, z, r, y, piece: p.id };
+  }
+  return { ok: true, x, z, r, y: 0, piece: p.id };
+}
+function hauteurSupport(x, z, sauf) {
+  let h = 0;
+  for (const a of etat.objets) {
+    if (!a.place || a.uid === sauf || E.pose(BY_ID[a.type]) !== 'sol') continue;
+    const [aw, ad] = empreinte(a); if (Math.abs(a.x - x) > aw / 2 || Math.abs(a.z - z) > ad / 2) continue;
+    const g = objets3d.get(a.uid); if (!g) continue;
+    const b = new THREE.Box3().setFromObject(g); if (b.max.y < 1.4) h = Math.max(h, b.max.y);
+  }
+  return h;
+}
+
+// ───────────────────────── Souris : choisir, déplacer, poser ─────────────────────────
+const ray = new THREE.Raycaster(), souris = new THREE.Vector2(), planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function pointeur(ev) { const r = canvas.getBoundingClientRect(); souris.set((ev.clientX - r.left) / r.width * 2 - 1, -(ev.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(souris, camera); }
+function pointSol() { const v = new THREE.Vector3(); return ray.ray.intersectPlane(planSol, v) ? v : null; }
+function objetVise() {
+  const hits = ray.intersectObjects([...objets3d.values()], true);
+  for (const h of hits) { let o = h.object; while (o && !o.userData.uid) o = o.parent; if (o) return etat.objets.find(x => x.uid === o.userData.uid); }
+  return null;
+}
+let choisi = null, pose = null, glisse = null; // pose = {o, r, place} ; glisse = {o, depart, bouge}
+const cadreSel = new THREE.BoxHelper(new THREE.Object3D(), '#f2b632'); cadreSel.visible = false; scene.add(cadreSel);
+const marque = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#3c9a5f', transparent: true, opacity: .45, depthWrite: false }));
+marque.rotation.x = -Math.PI / 2; marque.visible = false; scene.add(marque);
+function montrerMarque(o, pl) {
+  const [w, d] = E.pose(BY_ID[o.type]) === 'mur' ? [BY_ID[o.type].size[0], .3] : empreinte({ type: o.type, r: pl.r });
+  marque.scale.set(w + .1, d + .1, 1); marque.rotation.z = E.pose(BY_ID[o.type]) === 'mur' ? -pl.r : 0; marque.rotation.z = 0;
+  marque.position.set(pl.x, .03, pl.z); marque.material.color.set(pl.ok ? '#3c9a5f' : '#c94236'); marque.visible = true;
+}
+
+canvas.addEventListener('pointerdown', ev => {
+  pointeur(ev);
+  if (pose) return;
+  const o = objetVise();
+  if (o) { choisir(o); glisse = { o, depart: [ev.clientX, ev.clientY], bouge: false, ancien: { x: o.x, z: o.z, y: o.y, piece: o.piece } }; controls.enabled = false; canvas.setPointerCapture(ev.pointerId); }
+});
+canvas.addEventListener('pointermove', ev => {
+  pointeur(ev);
+  if (pose) {
+    const p = pointSol(); if (!p) return; const pl = calculerPlace(pose.o, p.x, p.z, pose.r);
+    pose.place = pl; pose.g.position.set(pl.x, pl.y, pl.z); pose.g.rotation.y = pl.r; pose.g.visible = true; montrerMarque(pose.o, pl);
+    $('#mr-pose').classList.toggle('invalide', !pl.ok); $('#mr-pose-texte').textContent = pl.ok ? 'Toucher pour poser ici.' : pl.raison; return;
+  }
+  if (glisse) {
+    if (!glisse.bouge && Math.hypot(ev.clientX - glisse.depart[0], ev.clientY - glisse.depart[1]) < 6) return;
+    glisse.bouge = true; const p = pointSol(); if (!p) return; const o = glisse.o, pl = calculerPlace(o, p.x, p.z, o.r);
+    glisse.place = pl; const g = objets3d.get(o.uid); g.position.set(pl.x, pl.y, pl.z); g.rotation.y = pl.r; montrerMarque(o, pl); cadreSel.setFromObject(g); return;
+  }
+  const o = objetVise(), b = $('#mr-bulle');
+  if (o) { b.hidden = false; b.textContent = BY_ID[o.type].name; const r = canvas.getBoundingClientRect(); b.style.left = (ev.clientX - r.left) + 'px'; b.style.top = (ev.clientY - r.top) + 'px'; canvas.style.cursor = 'grab'; }
+  else { b.hidden = true; canvas.style.cursor = ''; }
+});
+canvas.addEventListener('pointerup', ev => {
+  pointeur(ev);
+  if (pose) { const p = pointSol(); if (p) { const pl = calculerPlace(pose.o, p.x, p.z, pose.r); if (pl.ok) terminerPose(pl); else toast('⚠️ ' + esc(pl.raison)); } return; }
+  if (glisse) {
+    const { o, place, bouge, ancien } = glisse; glisse = null; controls.enabled = true; marque.visible = false;
+    if (bouge) {
+      if (place?.ok) { Object.assign(o, { x: place.x, z: place.z, r: place.r, y: place.y, piece: place.piece }); enregistrer(); verifierControles(); }
+      else { Object.assign(o, ancien); toast('⚠️ ' + esc(place?.raison || 'Place impossible.')); }
+      afficherObjet(o); choisir(o);
+    }
+  }
+});
+canvas.addEventListener('pointerleave', () => { $('#mr-bulle').hidden = true; });
+addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && pose) annulerPose();
+  if ((ev.key === 'r' || ev.key === 'R') && (pose || choisi) && !ev.target.closest('input')) tourner();
+});
+
+function choisir(o) {
+  choisi = o; const g = objets3d.get(o.uid); if (g) { cadreSel.setFromObject(g); cadreSel.visible = true; }
+  const spec = BY_ID[o.type], revente = Math.round((o.prix || 0) * E.REVENTE), mur = E.pose(spec) === 'mur';
+  const s = $('#mr-selection'); s.hidden = false;
+  s.innerHTML = `<h3>${son(spec.name)}${esc(spec.name)}</h3>
+   ${mur ? '' : '<button class="mr-btn" data-act="tourner">↻ Tourner</button>'}
+   <button class="mr-btn" data-act="deplacer">✋ Déplacer</button>
+   <button class="mr-btn mr-gris" data-act="ranger">📦 Ranger</button>
+   ${o.prix ? `<button class="mr-btn mr-gris" data-act="vendre">Revendre +${fmt(revente)} 🪙</button>` : '<small style="color:#6f665d">Offert au départ</small>'}
+   <button class="mr-btn mr-rond mr-gris" data-act="fermer" aria-label="Fermer">✕</button>`;
+}
+function deselectionner() { choisi = null; cadreSel.visible = false; $('#mr-selection').hidden = true; }
+$('#mr-selection').addEventListener('click', ev => {
+  const a = ev.target.closest('[data-act]')?.dataset.act; if (!a || !choisi) return; const o = choisi;
+  if (a === 'fermer') deselectionner();
+  if (a === 'tourner') tourner();
+  if (a === 'deplacer') { deselectionner(); commencerPose(o); }
+  if (a === 'ranger') { o.place = false; retirerObjet(o.uid); deselectionner(); enregistrer(); verifierControles(); majStock(); toast('📦 Rangé dans ton stock.'); }
+  if (a === 'vendre') { const v = Math.round(o.prix * E.REVENTE); etat.objets = etat.objets.filter(x => x !== o); retirerObjet(o.uid); deselectionner(); etat.pieces += v; majBourse(true); enregistrer(); verifierControles(); toast(`Revendu : +${fmt(v)} 🪙`, true); }
+});
+function tourner() {
+  if (pose) { pose.r = (pose.r + Math.PI / 2) % (2 * Math.PI); if (pose.place) { const pl = calculerPlace(pose.o, pose.place.x, pose.place.z, pose.r); pose.place = pl; pose.g.rotation.y = pl.r; pose.g.position.set(pl.x, pl.y, pl.z); montrerMarque(pose.o, pl); } return; }
+  const o = choisi; if (!o || E.pose(BY_ID[o.type]) === 'mur') return;
+  const pl = calculerPlace(o, o.x, o.z, (o.r + Math.PI / 2) % (2 * Math.PI));
+  if (!pl.ok) { toast('⚠️ ' + esc(pl.raison)); return; }
+  Object.assign(o, { x: pl.x, z: pl.z, r: pl.r, y: pl.y }); afficherObjet(o); choisir(o); enregistrer();
+}
+function commencerPose(o) {
+  annulerPose(); fermerPanneau();
+  const g = fabriquer(o.type, o.outfit ? { outfit: o.outfit } : {}); g.visible = false; g.traverse(m => { if (m.isMesh) m.castShadow = false; }); scene.add(g);
+  if (o.place) retirerObjet(o.uid);
+  pose = { o, g, r: o.r || 0, place: null, etaitPlace: o.place, ancien: { x: o.x, z: o.z, y: o.y, r: o.r, piece: o.piece } };
+  $('#mr-pose').hidden = false; $('#mr-pose').classList.remove('invalide'); $('#mr-pose-texte').textContent = 'Toucher le sol pour poser : ' + BY_ID[o.type].name + '.';
+  $('#mr-guide').hidden = true;
+}
+function terminerPose(pl) {
+  const o = pose.o; scene.remove(pose.g); pose = null; marque.visible = false; $('#mr-pose').hidden = true; $('#mr-guide').hidden = false;
+  Object.assign(o, { x: pl.x, z: pl.z, r: pl.r, y: pl.y, piece: pl.piece, place: true });
+  etat.stats.poses++; afficherObjet(o); enregistrer(); majStock(); verifierControles(); verifierObjectifs();
+  toast('✅ ' + esc(BY_ID[o.type].name) + ' : posé.');
+}
+function annulerPose() {
+  if (!pose) return; const { o, g, etaitPlace, ancien } = pose; scene.remove(g); pose = null; marque.visible = false;
+  $('#mr-pose').hidden = true; $('#mr-guide').hidden = false;
+  if (etaitPlace) { Object.assign(o, ancien); afficherObjet(o); }
+}
+$('#mr-pose-annuler').onclick = annulerPose; $('#mr-pose-tourner').onclick = tourner;
+
+// ───────────────────────── Vues ─────────────────────────
+function pivoter(a) { const t = controls.target, v = camera.position.clone().sub(t); v.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); camera.position.copy(t).add(v); }
+function zoomer(f) { const t = controls.target, v = camera.position.clone().sub(t).multiplyScalar(f); if (v.length() > controls.minDistance && v.length() < controls.maxDistance) camera.position.copy(t).add(v); }
+$('#mr-g').onclick = () => pivoter(Math.PI / 4); $('#mr-d').onclick = () => pivoter(-Math.PI / 4);
+$('#mr-plus').onclick = () => zoomer(.8); $('#mr-moins').onclick = () => zoomer(1.25);
+$('#mr-murs').onclick = () => { mursBas = !mursBas; $('#mr-murs').textContent = mursBas ? 'Murs bas' : 'Murs hauts'; };
+function majAller() {
+  $('#mr-aller').innerHTML = '<option value="">Tout voir</option>' + piecesOuvertes().map(p => `<option value="${p.id}">${esc(p.nom)}</option>`).join('');
+}
+$('#mr-aller').onchange = () => {
+  const p = E.PIECES.find(x => x.id === $('#mr-aller').value);
+  const c = p ? new THREE.Vector3((p.x0 + p.x1) / 2, 0, (p.z0 + p.z1) / 2) : new THREE.Vector3(0, 0, 1), dist = p ? 9 : 24;
+  const dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(dist));
+};
+$('#mr-anim').onclick = () => { animations = !animations; document.body.classList.toggle('reduit', !animations); $('#mr-anim').textContent = animations ? '⏸' : '▶'; $('#mr-anim').setAttribute('aria-pressed', String(!animations)); };
+
+// ───────────────────────── Vignettes 3D des objets ─────────────────────────
+const vignettes = new Map(); let rendVig = null; const fileVig = [];
+function vignette(type, taille = [240, 180]) {
+  const cle = type + taille.join('x'); if (vignettes.has(cle)) return Promise.resolve(vignettes.get(cle));
+  return new Promise(res => { fileVig.push({ type, taille, cle, res }); if (fileVig.length === 1) setTimeout(traiterVig, 0); });
+}
+function traiterVig() {
+  const t = fileVig[0]; if (!t) return;
+  if (!rendVig) { rendVig = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rendVig.outputColorSpace = THREE.SRGBColorSpace; rendVig.toneMapping = THREE.ACESFilmicToneMapping; rendVig.toneMappingExposure = 1; }
+  rendVig.setSize(t.taille[0], t.taille[1]);
+  const sc = new THREE.Scene(); sc.environment = scene.environment; sc.add(new THREE.HemisphereLight('#fff', '#ccc', 1.6)); const l = new THREE.DirectionalLight('#fff', 1.8); l.position.set(3, 5, 4); sc.add(l);
+  const g = fabriquer(t.type); sc.add(g);
+  const b = new THREE.Box3().setFromObject(g), c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3());
+  const cam = new THREE.PerspectiveCamera(30, t.taille[0] / t.taille[1], .01, 60), d = Math.max(s.y, s.x / 1.33, s.z) * 2.3 + .05;
+  cam.position.copy(c).add(new THREE.Vector3(1, .75, 1.35).normalize().multiplyScalar(d)); cam.lookAt(c);
+  rendVig.render(sc, cam); const url = rendVig.domElement.toDataURL('image/png');
+  g.traverse(o => { o.geometry?.dispose?.(); });
+  vignettes.set(t.cle, url); fileVig.shift(); t.res(url); if (fileVig.length) setTimeout(traiterVig, 0);
+}
+function remplirVignettes(racine) { racine.querySelectorAll('img[data-vig]').forEach(im => vignette(im.dataset.vig, im.dataset.grand ? [480, 360] : [240, 180]).then(u => { im.src = u; })); }
+
+// ───────────────────────── Panneaux ─────────────────────────
+let panneau = null, magasinOuvert = null, pieceDeco = 'salle';
+function ouvrirPanneau(nom) {
+  panneau = nom; annulerPose(); deselectionner();
+  document.querySelectorAll('.mr-dock button').forEach(b => b.classList.toggle('actif', b.dataset.panneau === nom));
+  $('#mr-panneau').hidden = false; dessinerPanneau(); requestAnimationFrame(redimensionner);
+}
+function fermerPanneau() { panneau = null; $('#mr-panneau').hidden = true; document.querySelectorAll('.mr-dock button').forEach(b => b.classList.remove('actif')); requestAnimationFrame(redimensionner); }
+document.querySelectorAll('.mr-dock button').forEach(b => b.onclick = () => panneau === b.dataset.panneau ? fermerPanneau() : (magasinOuvert = null, ouvrirPanneau(b.dataset.panneau)));
+$('#mr-fermer-panneau').onclick = fermerPanneau;
+
+function dessinerPanneau() {
+  const c = $('#mr-panneau-contenu');
+  if (panneau === 'magasins') c.innerHTML = magasinOuvert ? htmlMagasin(magasinOuvert) : htmlRue();
+  if (panneau === 'stock') c.innerHTML = htmlStock();
+  if (panneau === 'deco') c.innerHTML = htmlDeco();
+  if (panneau === 'agrandir') c.innerHTML = htmlAgrandir();
+  if (panneau === 'controle') c.innerHTML = htmlControle();
+  if (panneau === 'nom') c.innerHTML = htmlNom();
+  remplirVignettes(c);
+  c.querySelectorAll('canvas[data-sol]').forEach(cv => { const src = dessinSol(cv.dataset.sol, 96); cv.width = cv.height = 96; cv.getContext('2d').drawImage(src, 0, 0); });
+}
+function htmlRue() {
+  return `<h2>${son('La rue des magasins. Choisis un magasin.')}La rue des magasins</h2><p class="mr-sous">Choisis un magasin, puis achète avec tes pièces.</p>
+  <div class="mr-rue">${E.MAGASINS.map(m => `<button class="mr-boutique" data-magasin="${m.id}" style="--c:${m.couleur}"><div class="store">${m.icone}</div><b>${esc(m.nom)}</b><small>${esc(m.texte)}</small></button>`).join('')}</div>`;
+}
+function htmlMagasin(id) {
+  const m = E.MAGASINS.find(x => x.id === id), items = EN_VENTE.filter(it => E.magasinDe(it) === id).sort((a, b) => E.prix(a) - E.prix(b));
+  return `<div class="mr-entete-magasin" style="--c:${m.couleur}"><button data-rue>← Rue</button><span style="font-size:1.8rem">${m.icone}</span><h2>${esc(m.nom)}</h2></div>
+  <div class="mr-articles">${items.map(it => { const p = E.prix(it), manque = p - etat.pieces; return `<div class="mr-article"><div class="vignette"><img data-vig="${it.id}" alt=""></div>
+   <div class="ligne"><b>${esc(it.name)}</b>${son(it.name)}</div>
+   <div class="ligne"><span class="mr-prix">${fmt(p)} 🪙</span><button class="mr-btn ${manque > 0 ? 'mr-gris' : 'mr-vert'}" data-acheter="${it.id}">${manque > 0 ? '🔒' : 'Acheter'}</button></div>
+   ${manque > 0 ? `<span class="mr-manque">Il te manque ${fmt(manque)} 🪙</span>` : ''}</div>`; }).join('')}</div>`;
+}
+function htmlStock() {
+  const dispo = etat.objets.filter(o => !o.place);
+  return `<h2>${son('Mon stock : les objets achetés mais pas encore posés.')}Mon stock</h2><p class="mr-sous">Les objets achetés, pas encore posés.</p>` +
+   (dispo.length ? `<div class="mr-liste">${dispo.map(o => `<div class="mr-carte"><img data-vig="${o.type}" alt=""><div class="txt"><b>${esc(BY_ID[o.type].name)}</b></div><button class="mr-btn mr-vert" data-poser="${o.uid}">Poser</button></div>`).join('')}</div>`
+    : `<p class="mr-vide">Ton stock est vide.<br><button class="mr-btn mr-brique" data-ouvrir="magasins" style="margin-top:.6rem">🛍️ Aller aux magasins</button></p>`);
+}
+function htmlDeco() {
+  const p = E.PIECES.find(x => x.id === pieceDeco) || E.PIECES[3];
+  return `<h2>${son('Sols et murs. Choisis une pièce, puis un sol.')}Sols et murs</h2>
+  <div class="mr-onglets">${piecesOuvertes().map(x => `<button data-piece="${x.id}" class="${x.id === p.id ? 'actif' : ''}">${esc(x.nom)}</button>`).join('')}</div>
+  <h3 style="margin:.2rem 0 .4rem">Le sol : ${esc(p.nom)}</h3>
+  <div class="mr-nuances">${E.SOLS.map(s => { const a = s.prix === 0 || etat.solsAchetes.includes(s.id), ch = etat.sols[p.id] === s.id; return `<button class="mr-nuance ${ch ? 'choisie' : ''}" data-sol="${s.id}"><canvas data-sol="${s.id}"></canvas>${esc(s.nom)}<small>${ch ? '✓ posé' : a ? 'Acheté' : fmt(s.prix) + ' 🪙'}</small></button>`; }).join('')}</div>
+  <h3 style="margin:.2rem 0 .4rem">La couleur des murs</h3>
+  <div class="mr-nuances">${E.PEINTURES.map(s => { const a = etat.peinturesAchetees.includes(s.id), ch = etat.mur === s.id; return `<button class="mr-nuance ${ch ? 'choisie' : ''}" data-peinture="${s.id}"><span class="pastille" style="background:${s.c}"></span>${esc(s.nom)}<small>${ch ? '✓ posée' : a ? 'Achetée' : fmt(s.prix) + ' 🪙'}</small></button>`; }).join('')}</div>`;
+}
+function htmlAgrandir() {
+  const et = E.etoiles(etat.objets);
+  return `<h2>${son('Agrandir mon restaurant.')}Agrandir</h2><p class="mr-sous">De nouveaux espaces s’ouvrent avec les étoiles du contrôle.</p><div class="mr-liste">` +
+   E.AGRANDISSEMENTS.map(a => { const fait = etat.agrandi.includes(a.id), ok = et >= a.etoiles; return `<div class="mr-carte ${fait ? 'ok' : ''}"><div class="ico">⛱️</div><div class="txt"><b>${esc(a.nom)}</b><small>${esc(a.texte)} ${fait ? '' : `Il faut ${'⭐'.repeat(a.etoiles)}.`}</small></div>${fait ? '✅' : `<button class="mr-btn ${ok && etat.pieces >= a.prix ? 'mr-vert' : 'mr-gris'}" data-agrandir="${a.id}">${fmt(a.prix)} 🪙</button>`}</div>`; }).join('') +
+   `<div class="mr-carte"><div class="ico">🏪</div><div class="txt"><b>Bientôt</b><small>Une deuxième salle, une boutique, un food truck… à venir.</small></div></div></div>`;
+}
+function htmlControle() {
+  return `<h2>${son('Le contrôle du restaurant. Chaque point réussi donne une étoile et des pièces.')}Mon restaurant est-il prêt ?</h2><p class="mr-sous">Chaque point réussi : des pièces et des étoiles.</p><div class="mr-liste">` +
+   E.CONTROLES.map(c => { const ok = c.test(etat.objets); return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="ico">${c.icone}</div><div class="txt"><b>${esc(c.titre)}</b><small>${esc(c.aide)}</small></div>${son(c.titre + '. ' + c.aide)}<span style="font-size:1.4rem">${ok ? '✅' : '⬜'}</span></div>`; }).join('') + '</div>';
+}
+function htmlNom() {
+  return `<h2>Mon enseigne</h2><div class="mr-form"><label for="mr-in-nom">Le nom de mon restaurant</label><input id="mr-in-nom" maxlength="22" value="${esc(etat.nom)}" placeholder="Chez Toque">
+   <label>Le genre de restaurant</label><div class="mr-onglets">${E.TYPES_RESTAURANT.map(t => `<button data-genre="${t.id}" class="${etat.genre === t.id ? 'actif' : ''}">${t.icone} ${esc(t.nom)}</button>`).join('')}</div>
+   <button class="mr-btn mr-vert" data-nommer style="margin-top:.6rem;width:100%">Poser l’enseigne</button><p class="mr-sous" style="margin-top:.6rem">Pas de vrai prénom ni de nom de famille.</p></div>`;
+}
+$('#mr-panneau').addEventListener('click', ev => {
+  const t = ev.target.closest('button'); if (!t) return; const d = t.dataset;
+  if (d.magasin) { magasinOuvert = d.magasin; dessinerPanneau(); }
+  else if (d.rue !== undefined) { magasinOuvert = null; dessinerPanneau(); }
+  else if (d.acheter) acheter(d.acheter);
+  else if (d.poser) commencerPose(etat.objets.find(o => o.uid === d.poser));
+  else if (d.ouvrir) ouvrirPanneau(d.ouvrir);
+  else if (d.piece) { pieceDeco = d.piece; dessinerPanneau(); }
+  else if (d.sol) choisirSol(d.sol);
+  else if (d.peinture) choisirPeinture(d.peinture);
+  else if (d.agrandir) agrandir(d.agrandir);
+  else if (d.genre) { etat.genre = d.genre; dessinerPanneau(); }
+  else if (d.nommer !== undefined) { etat.nom = $('#mr-in-nom').value.trim().slice(0, 22); construireEnseigne(); enregistrer(); verifierObjectifs(); toast('🪧 Enseigne posée !'); }
+});
+function acheter(type) {
+  const it = BY_ID[type], p = E.prix(it);
+  if (etat.pieces < p) { message(`<h2>Il te manque ${fmt(p - etat.pieces)} 🪙</h2><p>Fais des exercices pour gagner des pièces.</p><div class="mr-haut"><button class="mr-btn mr-or" data-fermer onclick="document.querySelector('#mr-gagner').click()">🎓 Gagner des pièces</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>`); return; }
+  etat.pieces -= p; majBourse(true);
+  const o = { uid: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type, x: 0, z: 0, r: 0, y: null, piece: null, place: false, prix: p };
+  etat.objets.push(o); etat.stats.achats++; enregistrer(); verifierObjectifs(); majStock();
+  dire(it.name); commencerPose(o);
+}
+function choisirSol(id) {
+  const s = E.SOLS.find(x => x.id === id), a = s.prix === 0 || etat.solsAchetes.includes(id);
+  if (!a) { if (etat.pieces < s.prix) { toast(`🔒 Il te manque ${fmt(s.prix - etat.pieces)} 🪙`); return; } etat.pieces -= s.prix; etat.solsAchetes.push(id); majBourse(true); }
+  etat.sols[pieceDeco] = id; etat.stats.deco++; construireSols(); enregistrer(); verifierObjectifs(); dessinerPanneau();
+}
+function choisirPeinture(id) {
+  const s = E.PEINTURES.find(x => x.id === id);
+  if (!etat.peinturesAchetees.includes(id)) { if (etat.pieces < s.prix) { toast(`🔒 Il te manque ${fmt(s.prix - etat.pieces)} 🪙`); return; } etat.pieces -= s.prix; etat.peinturesAchetees.push(id); majBourse(true); }
+  etat.mur = id; matMur.color.set(s.c); etat.stats.deco++; enregistrer(); verifierObjectifs(); dessinerPanneau();
+}
+function agrandir(id) {
+  const a = E.AGRANDISSEMENTS.find(x => x.id === id);
+  if (E.etoiles(etat.objets) < a.etoiles) { toast(`⭐ Il faut ${a.etoiles} étoiles : regarde le contrôle du restaurant.`); return; }
+  if (etat.pieces < a.prix) { toast(`🔒 Il te manque ${fmt(a.prix - etat.pieces)} 🪙`); return; }
+  etat.pieces -= a.prix; etat.agrandi.push(id); majBourse(true); construireSols(); majAller(); enregistrer(); verifierObjectifs(); dessinerPanneau();
+  toast('⛱️ ' + esc(a.nom) + ' est ouverte !', true);
+}
+function majStock() { const n = etat.objets.filter(o => !o.place).length, i = $('#mr-nb-stock'); i.hidden = !n; i.textContent = n; if (panneau === 'stock') dessinerPanneau(); }
+
+// ───────────────────────── Contrôle, étoiles, guide ─────────────────────────
+function verifierControles() {
+  for (const c of E.CONTROLES) if (c.test(etat.objets) && !etat.controles[c.id]) { etat.controles[c.id] = aujourdhui(); toast(`🏅 Badge : ${esc(c.titre)}`); gagner(E.GAINS.controle, 'Contrôle : ' + c.titre); }
+  majEtoiles(); if (panneau === 'controle' || panneau === 'agrandir') dessinerPanneau();
+}
+function majEtoiles() { const n = E.etoiles(etat.objets); $('#mr-etoiles').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('#mr-etoiles').title = n + ' étoiles sur 5'; }
+let dernierObjectif = null;
+function verifierObjectifs() {
+  for (const ob of E.OBJECTIFS) {
+    if (etat.objectifs[ob.id]) continue;
+    if (ob.test(etat)) { etat.objectifs[ob.id] = aujourdhui(); gagner(E.GAINS.objectif, 'Étape réussie : ' + ob.texte); return; }
+    break;
+  }
+  majGuide();
+}
+function majGuide() {
+  const ob = E.OBJECTIFS.find(o => !etat.objectifs[o.id]);
+  const g = $('#mr-guide');
+  if (!ob) { g.innerHTML = `<span class="chef">👩‍🍳</span><div class="txt"><small>Bravo !</small><b>Ton restaurant grandit. Continue à apprendre et à décorer.</b></div><button class="mr-btn mr-or" data-guide="gagner">🎓 Gagner des pièces</button>`; return; }
+  g.innerHTML = `<span class="chef">👩‍🍳</span><div class="txt"><small>Ma prochaine étape · +${E.GAINS.objectif} 🪙</small><b>${esc(ob.texte)}</b></div>${son(ob.texte)}<button class="mr-btn mr-brique" data-guide="${ob.action}">${esc(ob.bouton)}</button>`;
+  if (ob.id !== dernierObjectif && dernierObjectif !== null && window.CDO_REGLAGES?.parlerRetours) dire(ob.texte);
+  dernierObjectif = ob.id;
+}
+$('#mr-guide').addEventListener('click', ev => {
+  const a = ev.target.closest('[data-guide]')?.dataset.guide; if (!a) return;
+  if (a === 'gagner') ouvrirGagner(); else if (a === 'nom') ouvrirPanneau('nom'); else ouvrirPanneau(a === 'deco' ? 'deco' : a);
+});
+
+// ───────────────────────── Gagner des pièces ─────────────────────────
+const fen = $('#mr-gagner-fenetre'), fc = $('#mr-gagner-contenu');
+let ongletGagner = 'exos';
+function seances() { return (window.CDO_SEANCES || []).filter(s => Array.isArray(s.exercices) && s.exercices.some(b => window.CDO_EX?.TYPES[b.type])).sort((a, b) => (a.numero ?? 0) - (b.numero ?? 0)); }
+function ouvrirGagner(onglet) { if (onglet) ongletGagner = onglet; dessinerGagner(); if (!fen.open) fen.showModal(); }
+$('#mr-gagner').onclick = () => ouvrirGagner();
+fen.addEventListener('close', () => { window.CDO_AUDIO?.arreter?.(); majGuide(); });
+function enteteGagner(titre, retour) {
+  return `<div class="mr-haut">${retour ? `<button class="mr-btn mr-gris" data-g="${retour}">← Retour</button>` : ''}<h2>${titre}</h2><div class="mr-bourse" style="font-size:1.1rem;min-width:0"><span>🪙</span><b>${fmt(etat.pieces)}</b></div><button class="mr-btn mr-rond mr-gris" data-g="fermer" aria-label="Fermer">✕</button></div>`;
+}
+function dessinerGagner() {
+  const onglets = `<div class="mr-onglets">${[['exos', '📚 Exercices du cours'], ['quiz', '🔎 Quiz des équipements'], ['p3d', '🧊 Mes parcours 3D']].map(([k, t]) => `<button data-g="onglet:${k}" class="${ongletGagner === k ? 'actif' : ''}">${t}</button>`).join('')}</div>`;
+  let corps = '';
+  if (ongletGagner === 'exos') {
+    corps = `<p class="mr-sous">${son('Choisis un exercice. La première réussite rapporte 30 pièces. Commence par les exercices à une étoile : ce sont les plus faciles.')}Première réussite : <b>+${E.GAINS.exoPremier} 🪙</b>. Refait un autre jour : <b>+${E.GAINS.exoRefait} 🪙</b>. ★ = facile.</p>` +
+     seances().map(s => {
+       const exos = s.exercices.map((b, i) => ({ b, i })).filter(x => window.CDO_EX.TYPES[x.b.type]).sort((x, y) => (E.DIFFICULTE[x.b.type] || 2) - (E.DIFFICULTE[y.b.type] || 2));
+       return `<div class="mr-seance"><h3>Séance ${s.numero ?? ''} · ${esc(s.titre)}</h3><button class="mr-btn mr-gris" data-g="cours:${s.id}">📖 Revoir le cours</button></div><div class="mr-exos">` +
+        exos.map(({ b, i }) => { const k = s.id + '#' + i, f = etat.exos[k], niv = E.DIFFICULTE[b.type] || 2, deja = f && f.jour === aujourdhui();
+          return `<button class="mr-exo ${f ? 'fait' : ''}" data-g="exo:${s.id}:${i}"><b>${esc(b.titre || 'Exercice')}</b><div class="bas"><span class="mr-niveau">${'★'.repeat(niv)}${'☆'.repeat(3 - niv)}</span><span class="mr-gain">${f ? (deja ? '✅ fait aujourd’hui' : `✅ +${E.GAINS.exoRefait} 🪙`) : `+${E.GAINS.exoPremier} 🪙`}</span></div></button>`; }).join('') + '</div>';
+     }).join('');
+  }
+  if (ongletGagner === 'quiz') {
+    const j = etat.quiz.jours[aujourdhui()] || 0;
+    corps = `<div class="mr-quiz"><p style="font-size:1.1rem">${son('Le quiz des équipements. Regarde l’objet et choisis son nom professionnel.')}Regarde l’objet et choisis son <b>nom professionnel</b>.</p><p class="mr-sous">5 questions. +${E.GAINS.quizBonne} 🪙 par bonne réponse, +${E.GAINS.quizParfait} 🪙 si tout est juste. Manches récompensées aujourd’hui : ${j} / ${E.GAINS.quizParJour}.</p><button class="mr-btn mr-or" data-g="quiz-go" style="font-size:1.2rem;padding:.7rem 1.6rem">Commencer le quiz</button></div>`;
+  }
+  if (ongletGagner === 'p3d') {
+    const notes = S.notesParcours3d(code);
+    corps = `<p class="mr-sous">${son('Les parcours de Mon plateau 3D rapportent des pièces une fois : cinq pièces par point de la note sur vingt.')}Chaque parcours de « Mon plateau 3D » rapporte une fois : <b>${E.GAINS.parcours3d} 🪙 par point</b> de ta meilleure note.</p><div class="mr-liste">` +
+     E.PARCOURS_3D.map(p => { const n = notes[p.id], pris = etat.bonus3d[p.id];
+       return `<div class="mr-carte ${pris ? 'ok' : ''}"><div class="ico">🧊</div><div class="txt"><b>${esc(p.nom)}</b><small>${n != null ? 'Ma note : ' + n + ' / 20' : 'Pas encore fait sur cet ordinateur.'}</small></div>${pris ? `✅ +${fmt(pris)} 🪙` : n != null ? `<button class="mr-btn mr-or" data-g="p3d:${p.id}">Récupérer +${fmt(Math.round(n * E.GAINS.parcours3d))} 🪙</button>` : `<a class="mr-btn mr-gris" href="index.html#plateau" style="text-decoration:none;display:inline-flex;align-items:center">Y aller</a>`}</div>`; }).join('') + '</div>';
+  }
+  fc.innerHTML = enteteGagner('🎓 Gagner des pièces') + onglets + corps;
+}
+function dessinerExo(sid, i) {
+  const s = seances().find(x => x.id === sid), b = s.exercices[i];
+  fc.innerHTML = enteteGagner(esc(s.titre), 'onglet:exos') +
+   `<div class="mr-haut" style="margin-top:-.3rem"><span class="mr-sous" style="margin:0;flex:1">Tu bloques ? Relis le cours, puis réessaie : les essais sont illimités.</span><button class="mr-btn mr-gris" data-g="cours:${sid}:${i}">📖 Revoir le cours</button><a class="mr-btn mr-gris" target="_blank" rel="noopener" href="index.html#seance/${esc(sid)}/1" style="text-decoration:none;display:inline-flex;align-items:center">🌐 Le cours en ligne</a></div><div id="mr-zone-exo"></div>`;
+  window.CDO_EX.rendre($('#mr-zone-exo'), b, { fini: () => recompenserExo(sid, i) });
+}
+function recompenserExo(sid, i) {
+  const k = sid + '#' + i, f = etat.exos[k], j = aujourdhui();
+  if (!f) { etat.exos[k] = { n: 1, jour: j }; gagner(E.GAINS.exoPremier, 'Exercice réussi !'); }
+  else if (f.jour !== j) { f.n++; f.jour = j; gagner(E.GAINS.exoRefait, 'Exercice refait : bravo !'); }
+  else { f.n++; enregistrer(); toast('✅ Bien joué ! Déjà récompensé aujourd’hui : reviens demain.'); }
+  const z = $('#mr-zone-exo'); if (z) { const p = document.createElement('div'); p.className = 'mr-haut'; p.style.marginTop = '1rem'; p.innerHTML = `<button class="mr-btn mr-or" data-g="suivant:${sid}:${i}">Exercice suivant →</button><button class="mr-btn mr-gris" data-g="fermer">🏠 Retour au restaurant</button>`; z.after(p); }
+}
+function dessinerCours(sid, retourExo) {
+  const s = seances().find(x => x.id === sid) || (window.CDO_SEANCES || []).find(x => x.id === sid);
+  const cartes = (s.decouvrir || []).map(c => `<figure>${c.image ? `<img src="${esc(c.image)}" alt="">` : ''}<figcaption><b>${esc(c.titre || '')}</b> ${son([c.titre, c.texte].filter(Boolean).join('. '))}<br><small>${esc(c.texte || '')}</small></figcaption></figure>`).join('');
+  fc.innerHTML = enteteGagner('📖 ' + esc(s.titre), retourExo != null ? `exo:${sid}:${retourExo}` : 'onglet:exos') +
+   (s.objectif ? `<p class="mr-sous">${son(s.objectif)}${esc(s.objectif)}</p>` : '') + `<div class="mr-cours">${cartes}</div>` +
+   (s.retenir ? `<div class="mr-retenir">${son(s.retenir)} À retenir : ${esc(s.retenir)}</div>` : '') +
+   `<p><a href="index.html#seance/${esc(sid)}/1" target="_blank" rel="noopener">🌐 Ouvrir toute la séance sur mapse.fr</a></p>`;
+}
+// Quiz : 5 objets, 3 noms possibles, de préférence du même magasin.
+let quiz = null;
+function nouveauQuiz() {
+  const pool = EN_VENTE.filter(it => !/—/.test(it.name)), tirer = a => a[Math.floor(Math.random() * a.length)];
+  const qs = [], vus = new Set();
+  while (qs.length < 5) {
+    const it = tirer(pool); if (vus.has(it.name)) continue; vus.add(it.name);
+    const memes = pool.filter(x => x.name !== it.name && E.magasinDe(x) === E.magasinDe(it)), autres = pool.filter(x => x.name !== it.name);
+    const faux = new Set(); while (faux.size < 2) faux.add(tirer(memes.length >= 2 && faux.size < memes.length ? memes : autres).name);
+    qs.push({ it, choix: [it.name, ...faux].sort(() => Math.random() - .5), rep: null });
+  }
+  quiz = { qs, i: 0, bonnes: 0 }; dessinerQuiz();
+}
+function dessinerQuiz() {
+  const q = quiz.qs[quiz.i];
+  fc.innerHTML = enteteGagner('🔎 Quiz des équipements', 'onglet:quiz') + `<div class="mr-quiz"><div class="mr-progres">${quiz.qs.map((x, k) => `<i class="${x.rep == null ? '' : x.rep ? 'ok' : 'ko'}"></i>`).join('')}</div>
+   <p style="font-size:1.1rem">${son('Comment s’appelle cet équipement ?')}Comment s’appelle cet équipement ?</p><div class="grande"><img data-vig="${q.it.id}" data-grand="1" alt="Équipement à reconnaître"></div>
+   <div class="mr-choix">${q.choix.map(c => `<div style="display:flex;gap:.4rem;align-items:center"><button class="mr-btn" style="flex:1" data-g="rep:${esc(c)}">${esc(c)}</button>${son(c)}</div>`).join('')}</div></div>`;
+  remplirVignettes(fc);
+}
+function repondre(c) {
+  const q = quiz.qs[quiz.i]; if (q.rep != null) return; q.rep = c === q.it.name; if (q.rep) quiz.bonnes++;
+  fc.querySelectorAll('[data-g^="rep:"]').forEach(b => { const v = b.dataset.g.slice(4); if (v === q.it.name) b.classList.add('bon'); else if (v === c) b.classList.add('faux'); b.disabled = true; });
+  dire(q.rep ? 'Oui ! ' + q.it.name : 'C’est : ' + q.it.name);
+  setTimeout(() => { quiz.i++; if (quiz.i < quiz.qs.length) dessinerQuiz(); else finirQuiz(); }, 1500);
+}
+function finirQuiz() {
+  const j = aujourdhui(), n = etat.quiz.jours[j] || 0, b = quiz.bonnes; etat.quiz.total++;
+  let gain = 0; if (n < E.GAINS.quizParJour) { gain = b * E.GAINS.quizBonne + (b === 5 ? E.GAINS.quizParfait : 0); etat.quiz.jours = { [j]: n + 1 }; }
+  fc.innerHTML = enteteGagner('🔎 Quiz des équipements', 'onglet:quiz') + `<div class="mr-quiz"><p style="font-size:2.4rem;margin:.4rem">${b === 5 ? '🏆' : b >= 3 ? '👏' : '💪'}</p><h2>${b} bonne${b > 1 ? 's' : ''} réponse${b > 1 ? 's' : ''} sur 5</h2>
+   <p>${gain ? `+${fmt(gain)} 🪙` : n >= E.GAINS.quizParJour ? 'Les manches récompensées sont finies pour aujourd’hui : reviens demain !' : 'Réessaie pour gagner des pièces.'}</p>
+   <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-or" data-g="quiz-go">Rejouer</button><button class="mr-btn mr-gris" data-g="fermer">🏠 Retour au restaurant</button></div></div>`;
+  if (gain) gagner(gain, 'Quiz des équipements'); else enregistrer();
+}
+fc.addEventListener('click', ev => {
+  const g = ev.target.closest('[data-g]')?.dataset.g; if (!g) return;
+  const [a, x, y] = g.split(':');
+  if (a === 'fermer') fen.close();
+  else if (a === 'onglet') { ongletGagner = x; dessinerGagner(); }
+  else if (a === 'exo') dessinerExo(x, +y);
+  else if (a === 'cours') dessinerCours(x, y);
+  else if (a === 'suivant') { const s = seances().find(z => z.id === x), ordre = s.exercices.map((b, i) => i).filter(i => window.CDO_EX.TYPES[s.exercices[i].type]); const k = ordre.indexOf(+y); if (k >= 0 && k < ordre.length - 1) dessinerExo(x, ordre[k + 1]); else { ongletGagner = 'exos'; dessinerGagner(); } }
+  else if (a === 'quiz-go') nouveauQuiz();
+  else if (a === 'rep') repondre(g.slice(4));
+  else if (a === 'p3d') { const n = S.notesParcours3d(code)[x]; if (n != null && !etat.bonus3d[x]) { const v = Math.round(n * E.GAINS.parcours3d); etat.bonus3d[x] = v; gagner(v, 'Parcours 3D : ' + E.PARCOURS_3D.find(p => p.id === x).nom); dessinerGagner(); } }
+});
+
+// ───────────────────────── Aide ─────────────────────────
+function aide() {
+  message(`<h2>${son('Comment jouer. Un : fais des exercices pour gagner des pièces. Deux : achète dans les magasins. Trois : pose et déplace tes objets. Quatre : remplis le contrôle pour gagner des étoiles.')}Comment jouer ?</h2>
+  <div class="mr-etapes"><div><span>🎓</span><b>1. J’apprends</b><br>Je fais des exercices : je gagne des pièces 🪙.</div><div><span>🛍️</span><b>2. J’achète</b><br>Je choisis dans les magasins.</div><div><span>✋</span><b>3. Je construis</b><br>Je pose, je glisse, je tourne (touche R).</div><div><span>⭐</span><b>4. Je contrôle</b><br>Le contrôle donne des étoiles et ouvre la terrasse.</div></div>
+  <p class="mr-sous">Je bloque sur un exercice ? « 📖 Revoir le cours », puis je réessaie. Je ne perds jamais mes pièces. Tout est enregistré avec mon code.</p>
+  <div class="mr-haut"><button class="mr-btn mr-vert" data-fermer>C’est compris</button></div>`);
+}
+$('#mr-aide').onclick = aide;
+
+// ───────────────────────── Démarrage ─────────────────────────
+function demanderCode() {
+  $('#mr-chargement').textContent = '';
+  message(`<div class="mr-code"><h2>Mon restaurant</h2><p>Entre ton code du chef-d’œuvre.</p><input id="mr-in-code" maxlength="8" autocomplete="off" aria-label="Mon code"><button class="mr-btn mr-vert" id="mr-ok-code" style="width:100%">Entrer</button><p class="mr-sous" id="mr-err-code"></p></div>`);
+  const go = () => { const c = S.codeValide($('#mr-in-code').value); if (!c) { $('#mr-err-code').textContent = 'Ce code n’est pas reconnu.'; return; } S.ouvrirSession(c); $('#mr-message').close(); demarrer(c); };
+  $('#mr-ok-code').onclick = go; $('#mr-in-code').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+let horloge = new THREE.Clock();
+function boucle() {
+  requestAnimationFrame(boucle); controls.update(); hauteurs();
+  if (choisi && objets3d.get(choisi.uid) && !glisse) cadreSel.setFromObject(objets3d.get(choisi.uid));
+  renderer.render(scene, camera);
+}
+async function demarrer(c) {
+  code = c; etat = S.lireLocal(code);
+  matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c);
+  construireMurs(); construireSols(); construireEnseigne(); toutAfficher(); majAller();
+  majBourse(); majEtoiles(); majStock(); verifierObjectifs();
+  redimensionner(); $('#mr-chargement').hidden = true; boucle();
+  if (!etat.maj) { for (const c of E.CONTROLES) if (c.test(etat.objets)) etat.controles[c.id] = 'depart'; etat.maj = new Date(0).toISOString(); S.ecrireLocal(code, etat); setTimeout(aide, 400); }
+  statut(S.enLigne(code) ? 'Lecture de ton restaurant en ligne…' : 'Code d’essai : enregistré sur cet ordinateur seulement.');
+  if (S.enLigne(code)) {
+    const r = await S.lireEnLigne(code);
+    if (r.ok && r.s && (r.s.maj || '') > (etat.maj || '')) { etat = S.fusionner(etat, r.s); matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c); construireSols(); construireEnseigne(); toutAfficher(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
+    statut(r.ok ? '☁️ Ton restaurant est à jour.' : '⚠️ Pas de réseau : ton restaurant est sur cet ordinateur.');
+  }
+  verifierControles();
+}
+const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
+window.__monRestaurant = { get etat() { return etat; }, E, objets3d };

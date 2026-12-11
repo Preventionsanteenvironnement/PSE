@@ -1,0 +1,169 @@
+// economie.mjs — règles du jeu « Mon restaurant » (chef-d'œuvre CAP PSR).
+// Tout est réglable ici : prix, gains, magasins, sols, contrôle du restaurant, objectifs.
+// Les montants sont une PROPOSITION à valider par Brahim (11/12/2026).
+
+export const VERSION = 1;
+export const PIECES_DEPART = 150;
+export const PIECES_ESSAI = 5000;            // codes ESSAI / PROF : tout essayer
+export const GAINS = {
+  exoPremier: 30,      // exercice d'une séance réussi la première fois
+  exoRefait: 5,        // refait plus tard (une fois par jour et par exercice)
+  quizBonne: 2,        // quiz des équipements : par bonne réponse
+  quizParfait: 10,     // 5 sur 5
+  quizParJour: 5,      // manches de quiz récompensées par jour
+  controle: 25,        // point du contrôle du restaurant rempli (une seule fois)
+  parcours3d: 5,       // × la note sur 20 d'un parcours du plateau 3D (une seule fois)
+  objectif: 20,        // étape du guide terminée
+};
+export const REVENTE = 0.5;                  // revendre = la moitié du prix
+
+// ── Le bâtiment de départ (mètres ; origine au centre ; z positif = façade) ──
+export const PIECES = [
+  { id: 'reserve',  nom: 'Réserve',               x0: -7,   x1: -3,  z0: -5, z1: 0, sol: 'carrelage-gris' },
+  { id: 'cuisine',  nom: 'Cuisine',               x0: -3,   x1: 3.5, z0: -5, z1: 0, sol: 'carrelage-beige' },
+  { id: 'plonge',   nom: 'Plonge',                x0: 3.5,  x1: 7,   z0: -5, z1: 0, sol: 'carrelage-gris' },
+  { id: 'salle',    nom: 'Salle de restaurant',   x0: -7,   x1: 7,   z0: 0,  z1: 5, sol: 'parquet-clair' },
+  { id: 'terrasse', nom: 'Terrasse',              x0: -7,   x1: 7,   z0: 5.2, z1: 8.6, sol: 'terrasse-bois', exterieur: true, achat: 'terrasse' },
+];
+// Murs droits ; « portes » = ouvertures [début, fin] le long du mur ; ext = mur extérieur (s'abaisse face à la caméra).
+export const MURS = [
+  { id: 'fond',     a: [-7, -5], b: [7, -5],  ext: true, portes: [[-5.5, -4.5, 'Porte de livraison']] },
+  { id: 'gauche',   a: [-7, -5], b: [-7, 5],  ext: true, portes: [] },
+  { id: 'droite',   a: [7, -5],  b: [7, 5],   ext: true, portes: [] },
+  { id: 'facade',   a: [-7, 5],  b: [7, 5],   ext: true, portes: [[-0.8, 0.8, 'Porte d’entrée']], vitres: [[-6, -2], [2, 6]] },
+  { id: 'separation', a: [-7, 0], b: [7, 0],  portes: [[-0.6, 0.6, 'Passe de la cuisine'], [4.8, 5.8, 'Retour de vaisselle']] },
+  { id: 'res-cui',  a: [-3, -5], b: [-3, 0],  portes: [[-2.6, -1.6, 'Porte de la réserve']] },
+  { id: 'cui-plo',  a: [3.5, -5], b: [3.5, 0], portes: [[-1.7, -0.7, 'Porte de la plonge']] },
+];
+export const HAUTEUR_MUR = 2.6;
+
+// ── Sols (texture dessinée par le jeu) ──
+export const SOLS = [
+  { id: 'carrelage-beige', nom: 'Carrelage beige',   prix: 0,  motif: 'carreaux', c1: '#e6d7b8', c2: '#d6c39d' },
+  { id: 'carrelage-gris',  nom: 'Carrelage gris',    prix: 0,  motif: 'carreaux', c1: '#d9dcd8', c2: '#c3c8c3' },
+  { id: 'parquet-clair',   nom: 'Parquet clair',     prix: 0,  motif: 'parquet',  c1: '#d8b483', c2: '#c69c66' },
+  { id: 'terrasse-bois',   nom: 'Lames de terrasse', prix: 0,  motif: 'lames',    c1: '#b98a5b', c2: '#9f7347' },
+  { id: 'carrelage-blanc', nom: 'Carrelage blanc',   prix: 40, motif: 'carreaux', c1: '#f4f3ee', c2: '#dedcd4' },
+  { id: 'resine-verte',    nom: 'Résine verte',      prix: 60, motif: 'uni',      c1: '#7fa58f', c2: '#6f9580' },
+  { id: 'resine-bleue',    nom: 'Résine bleue',      prix: 60, motif: 'uni',      c1: '#7d9fb7', c2: '#6c8ea6' },
+  { id: 'damier',          nom: 'Damier noir et blanc', prix: 80, motif: 'damier', c1: '#f1efe8', c2: '#33363a' },
+  { id: 'parquet-fonce',   nom: 'Parquet foncé',     prix: 70, motif: 'parquet',  c1: '#8d5f3c', c2: '#74492b' },
+  { id: 'terre-cuite',     nom: 'Tomettes',          prix: 70, motif: 'hexa',     c1: '#c9774e', c2: '#b0623c' },
+  { id: 'beton-cire',      nom: 'Béton ciré',        prix: 50, motif: 'uni',      c1: '#b8b5ae', c2: '#a7a39b' },
+  { id: 'moquette-rouge',  nom: 'Moquette bordeaux', prix: 90, motif: 'uni',      c1: '#8e3b46', c2: '#7d313c' },
+];
+export const PEINTURES = [
+  { id: 'creme', nom: 'Crème', c: '#efe7d6', prix: 0 }, { id: 'blanc', nom: 'Blanc', c: '#f7f6f2', prix: 20 },
+  { id: 'sauge', nom: 'Vert sauge', c: '#b9c9b0', prix: 20 }, { id: 'ciel', nom: 'Bleu ciel', c: '#bcd3e3', prix: 20 },
+  { id: 'lavande', nom: 'Lavande', c: '#cbbfe0', prix: 20 }, { id: 'violet', nom: 'Violet du Petit Gourmet', c: '#815b80', prix: 30 },
+  { id: 'abricot', nom: 'Abricot', c: '#f2c39a', prix: 20 }, { id: 'terracotta', nom: 'Terracotta', c: '#d88563', prix: 30 },
+  { id: 'jaune', nom: 'Jaune soleil', c: '#f3d77a', prix: 20 }, { id: 'ardoise', nom: 'Gris ardoise', c: '#6e7a82', prix: 30 },
+];
+export const AGRANDISSEMENTS = [
+  { id: 'terrasse', nom: 'La terrasse', texte: 'Des tables dehors, au soleil.', prix: 250, etoiles: 3 },
+];
+
+// ── Ce qui se vend dans les magasins ──
+const EXCLUS = /à confirmer|non identifié|repère|absent|retiré|démonstration|masse à préciser|scénario|intrus/i;
+const EXCLUS_ID = new Set(['drain', 'grating', 'electrical-box', 'indicator-box', 'water-heater', 'radiator', 'blackboard', 'rotary-ladder', 'sterilizer', 'personnage-homme', 'personnage-femme']);
+export function enVente(it) {
+  if (EXCLUS_ID.has(it.id) || EXCLUS.test(it.name)) return false;
+  if (/^(epi-|repere-|psr-|sec-flaque|sec-verre-casse|sec-cable|sec-conserve|sec-carton-abime|sec-protecteur|sec-etiquette|sec-couvercle)/.test(it.id)) return false;
+  if (/^Vestiaire|^Équipements individuels|^Personnages/.test(it.category)) return false;
+  return true;
+}
+// Magasins de la « rue commerçante ». Un objet va dans le premier magasin qui l'accepte.
+export const MAGASINS = [
+  { id: 'salle',     nom: 'Salle et décoration', icone: '🪑', couleur: '#d9822b', texte: 'Tables, chaises, service.',          test: it => /Restaurant/.test(it.category) || ['screen', 'napkins', 'pendant', 'coffee-counter', 'bread-counter'].includes(it.id) },
+  { id: 'vaisselle', nom: 'La vaisselle',        icone: '🍽️', couleur: '#3f7f9a', texte: 'Assiettes, verres, couverts.',      test: it => /^Service à table|Vaisselle/.test(it.category) },
+  { id: 'cuisson',   nom: 'Cuisson',             icone: '🔥', couleur: '#c2452d', texte: 'Fourneaux, fours, friteuse.',       test: it => /Cuisson$/.test(it.category) && !/^Préparation culinaire/.test(it.category) },
+  { id: 'froid',     nom: 'Le froid',            icone: '❄️', couleur: '#4b8fc2', texte: 'Armoires froides, enregistreur.',   test: it => /Froid/.test(it.category) },
+  { id: 'prepa',     nom: 'Préparation',         icone: '🔪', couleur: '#6e8b3d', texte: 'Tables, machines, ustensiles.',     test: it => /Préparation|Ustensiles|Machines/.test(it.category) },
+  { id: 'lavage',    nom: 'Lavage et plonge',    icone: '🫧', couleur: '#2f8f87', texte: 'Plonges, lave-vaisselle.',          test: it => /Lavage/.test(it.category) },
+  { id: 'rangement', nom: 'Rangement et chariots', icone: '📦', couleur: '#8a6a4b', texte: 'Armoires, étagères, chariots.',   test: it => /Rangement|Chariots|Mobilier|Manutention/.test(it.category) },
+  { id: 'service',   nom: 'Le self et le service', icone: '🧾', couleur: '#9a5aa5', texte: 'Banque, bain-marie, caisse.',     test: it => /Service/.test(it.category) },
+  { id: 'hygiene',   nom: 'Hygiène et entretien', icone: '🧼', couleur: '#3c9a5f', texte: 'Lave-mains, poubelles, nettoyage.', test: it => /Hygiène|Entretien/.test(it.category) },
+  { id: 'securite',  nom: 'Sécurité',            icone: '🧯', couleur: '#d23c3c', texte: 'Extincteur, pharmacie, sorties.',   test: it => /Sécurité|Bâtiment/.test(it.category) },
+];
+export function magasinDe(it) { const m = MAGASINS.find(m => m.test(it)); return m ? m.id : 'rangement'; }
+
+// Prix : selon la taille de l'objet (un gros équipement coûte plus cher), arrondi à 5.
+const PRIX_FIXES = { extinguisher: 40, 'first-aid': 40, 'exit-sign': 30, soap: 15, paper: 15, handwash: 60, bin: 25, alarm: 20, emergency: 20 };
+export function prix(it) {
+  if (PRIX_FIXES[it.id] != null) return PRIX_FIXES[it.id];
+  const [w, h, d] = it.size, v = w * h * d, s = Math.max(w, d);
+  let p = 15 + v * 70 + s * 25;
+  if (/Cuisson|Froid|Lavage|Machines/.test(it.category)) p *= 1.25;
+  return Math.max(10, Math.min(320, Math.round(p / 5) * 5));
+}
+
+// Où se pose un objet.
+const MURAUX = new Set(['handwash', 'soap', 'paper', 'emergency', 'first-aid', 'clock', 'notice', 'dilution', 'recorder', 'alarm', 'napkins', 'exit-sign', 'sec-consigne', 'sec-couverture', 'sec-vanne', 'sec-telephone', 'sec-prise', 'mop-rack', 'board-rack']);
+const PLAFOND = new Set(['pendant', 'hood']);
+export function pose(it) {
+  if (PLAFOND.has(it.id)) return 'plafond';
+  if (MURAUX.has(it.id)) return 'mur';
+  if (/^Service à table|^Préparation culinaire/.test(it.category) || (it.defaultY > 0.5 && Math.max(...it.size) < 0.6)) return 'dessus';
+  const [w, h, d] = it.size;
+  if (Math.max(w, d) < 0.6 && h < 0.45 && !/Sécurité|Bâtiment|Lavage/.test(it.category) && !['bin', 'bucket'].includes(it.id)) return 'dessus';
+  return 'sol';
+}
+
+// ── Le restaurant au départ : un minimum, surtout la sécurité (précaution proposée dans la vision). ──
+export const DEPART = [
+  { type: 'handwash', piece: 'cuisine', x: -2.6, z: -4.6, r: 0 },
+  { type: 'soap', piece: 'cuisine', x: -2.1, z: -4.86, r: 0 },
+  { type: 'paper', piece: 'cuisine', x: -1.6, z: -4.84, r: 0 },
+  { type: 'table', piece: 'cuisine', x: 0.4, z: -2.5, r: 0 },
+  { type: 'range', piece: 'cuisine', x: 1.8, z: -4.45, r: 0 },
+  { type: 'fridge', piece: 'cuisine', x: 3.0, z: -4.5, r: 0 },
+  { type: 'bin', piece: 'cuisine', x: -2.65, z: -0.5, r: 0 },
+  { type: 'shelf', piece: 'reserve', x: -5, z: -4.6, r: 0 },
+  { type: 'double-sink', piece: 'plonge', x: 5.3, z: -4.55, r: 0 },
+  { type: 'extinguisher', piece: 'salle', x: -6.75, z: 0.4, r: Math.PI / 2 },
+  { type: 'dining-table', piece: 'salle', x: -3.5, z: 2.5, r: 0 },
+  { type: 'psr-chair', piece: 'salle', x: -3.5, z: 1.85, r: 0 },
+  { type: 'psr-chair', piece: 'salle', x: -3.5, z: 3.15, r: Math.PI },
+];
+
+// ── Le contrôle du restaurant (proposition à valider par Brahim) ──
+const dans = (objs, piece, types) => objs.filter(o => o.place && (!piece || o.piece === piece) && types.includes(o.type)).length;
+export const CONTROLES = [
+  { id: 'mains',    titre: 'Se laver les mains en cuisine', icone: '🧼', aide: 'Un lave-mains, du savon et de l’essuie-mains dans la cuisine.', test: o => dans(o, 'cuisine', ['handwash']) && dans(o, 'cuisine', ['soap']) && dans(o, 'cuisine', ['paper']) },
+  { id: 'froid',    titre: 'Garder les aliments au froid', icone: '❄️', aide: 'Une armoire frigorifique positive dans la cuisine ou la réserve.', test: o => dans(o, 'cuisine', ['fridge']) || dans(o, 'reserve', ['fridge']) },
+  { id: 'sec',      titre: 'Ranger les denrées sèches', icone: '📦', aide: 'Un rangement dans la réserve : étagère ou armoire.', test: o => dans(o, 'reserve', ['shelf', 'blue-cabinet', 'cabinet', 'open-cabinet']) },
+  { id: 'cuire',    titre: 'Cuire les plats', icone: '🔥', aide: 'Un appareil de cuisson dans la cuisine.', test: o => dans(o, 'cuisine', ['range', 'island', 'island-hood', 'oven', 'convection', 'griddle']) },
+  { id: 'vaisselle', titre: 'Laver la vaisselle', icone: '🫧', aide: 'Un lave-vaisselle dans la plonge.', test: o => dans(o, 'plonge', ['dishwasher']) },
+  { id: 'dechets',  titre: 'Jeter les déchets', icone: '🗑️', aide: 'Une poubelle à pédale dans la cuisine et une dans la plonge.', test: o => dans(o, 'cuisine', ['bin', 'bag-holder']) && dans(o, 'plonge', ['bin', 'bag-holder']) },
+  { id: 'incendie', titre: 'Agir en cas d’incendie', icone: '🧯', aide: 'Un extincteur et un bloc de signalisation sortie dans la salle.', test: o => dans(o, null, ['extinguisher']) && dans(o, 'salle', ['exit-sign']) },
+  { id: 'secours',  titre: 'Soigner une petite blessure', icone: '⛑️', aide: 'Une armoire à pharmacie.', test: o => dans(o, null, ['first-aid']) },
+  { id: 'clients',  titre: 'Accueillir les clients', icone: '🍽️', aide: 'Au moins 2 tables et 4 chaises dans la salle.', test: o => dans(o, 'salle', ['dining-table', 'round-table']) >= 2 && dans(o, 'salle', ['psr-chair', 'chair']) >= 4 },
+];
+export function etoiles(objs) { const n = CONTROLES.filter(c => c.test(objs)).length; return Math.round(n / CONTROLES.length * 5); }
+
+// ── Le guide : une seule étape à la fois ──
+export const OBJECTIFS = [
+  { id: 'nom',      texte: 'Donner un nom à ton restaurant.', bouton: 'Choisir le nom', action: 'nom', test: e => !!e.nom },
+  { id: 'exo',      texte: 'Faire un exercice pour gagner des pièces.', bouton: 'Gagner des pièces', action: 'gagner', test: e => Object.keys(e.exos).length > 0 || e.quiz.total > 0 },
+  { id: 'achat',    texte: 'Acheter un objet dans un magasin.', bouton: 'Aller aux magasins', action: 'magasins', test: e => e.stats.achats > 0 },
+  { id: 'poser',    texte: 'Poser ton nouvel objet dans le restaurant.', bouton: 'Ouvrir mon stock', action: 'stock', test: e => e.stats.poses > 0 },
+  { id: 'sol',      texte: 'Changer le sol ou la couleur d’une pièce.', bouton: 'Sols et murs', action: 'deco', test: e => e.stats.deco > 0 },
+  { id: 'controle', texte: 'Réussir 3 points du contrôle du restaurant.', bouton: 'Voir le contrôle', action: 'controle', test: e => Object.keys(e.controles).length >= 3 },
+  { id: 'cinq',     texte: 'Faire 5 exercices différents.', bouton: 'Gagner des pièces', action: 'gagner', test: e => Object.keys(e.exos).length >= 5 },
+  { id: 'terrasse', texte: 'Ouvrir la terrasse.', bouton: 'Agrandir', action: 'agrandir', test: e => e.agrandi.includes('terrasse') },
+  { id: 'etoiles',  texte: 'Obtenir 5 étoiles au contrôle.', bouton: 'Voir le contrôle', action: 'controle', test: e => Object.keys(e.controles).length >= CONTROLES.length },
+];
+
+// Difficulté affichée des exercices (le plus simple d'abord).
+export const DIFFICULTE = { mots: 1, vfserie: 1, qcm: 1, quisuisje: 1, trous: 2, intrus: 2, relier: 2, classer: 2, ordre: 3, tableau: 3, chaine: 3, chasse: 3 };
+export const PARCOURS_3D = [
+  { id: 'plateau-reception-3d', nom: 'Réception et déconditionnement' },
+  { id: 'plateau-legumerie-3d', nom: 'Légumerie et plonge' },
+  { id: 'plateau-production-3d', nom: 'Cuisine de production' },
+  { id: 'plateau-distribution-3d', nom: 'Distribution des repas' },
+  { id: 'plateau-restaurant-3d', nom: 'Le Petit Gourmet' },
+];
+export const TYPES_RESTAURANT = [
+  { id: 'restaurant', nom: 'Restaurant', icone: '🍽️' }, { id: 'cafeteria', nom: 'Cafétéria', icone: '☕' },
+  { id: 'self', nom: 'Self', icone: '🥗' }, { id: 'rapide', nom: 'Restauration rapide', icone: '🍔' },
+];
