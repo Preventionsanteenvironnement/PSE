@@ -466,7 +466,7 @@ export function creerMissions(ctx) {
   function majNiveau() {
     majPastille();
     const el = document.getElementById('mr-niveau'); if (!el || !etat()) return;
-    const v = niveau(); el.textContent = v.n.emoji + ' ' + v.n.nom; el.title = `Niveau du chef : ${v.n.nom} (${v.pts} points${v.suivant ? `, prochain niveau à ${v.suivant.pts}` : ''})`;
+    const v = niveau(); el.innerHTML = v.n.emoji + '<span class="mr-niveau-nom"> ' + esc(v.n.nom) + '</span>'; el.title = `Niveau du chef : ${v.n.nom} (${v.pts} points${v.suivant ? `, prochain niveau à ${v.suivant.pts}` : ''})`;
     const s = etat(); s.niveauxPayes = s.niveauxPayes || {};
     if (v.i > 0 && !s.niveauxPayes[v.i]) {
       s.niveauxPayes[v.i] = aujourdhui();
