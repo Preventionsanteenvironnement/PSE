@@ -133,9 +133,13 @@ export function creerVie(ctx) {
     if (!pl.length) manque.push('🪑 une table avec des chaises dans la salle (ou sur la terrasse)');
     if (!E.CONTROLES.find(c => c.id === 'cuire').test(e.objets, e)) manque.push('🔥 un appareil de cuisson qui marche, dans la cuisine');
     if (Object.keys(e.pannes || {}).length) manque.push('🔧 un appareil est en panne : touche « En panne » pour le signaler');
+    // Hygiène et sécurité : pas de service sans ces moyens essentiels (relecture Codex 10, point 13).
+    if (!E.CONTROLES.find(c => c.id === 'mains').test(e.objets, e)) manque.push('🧼 un lave-mains avec savon et essuie-mains dans la cuisine (tout le monde se lave les mains avant de cuisiner)');
+    if (!E.CONTROLES.find(c => c.id === 'froid').test(e.objets, e)) manque.push('❄️ une armoire froide positive dans la cuisine ou la réserve (pour garder les aliments au froid)');
+    if (!E.tenueComplete(e.equipe?.chef?.tenue)) manque.push('👩‍🍳 la tenue complète du cuisinier : cheveux couverts, veste, pantalon, tablier, chaussures de travail (« Mon équipe »)');
     if (manque.length) {
       if (manque.length === 1 && manque[0].startsWith('🔧')) { /* une panne seule n'empêche pas d'ouvrir */ } else {
-      message(`<h2>${son('Avant d’ouvrir, il manque : ' + manque.join(', '))}Avant d’ouvrir, il manque :</h2><ul class="mr-manques">${manque.map(m => `<li>${esc(m)}</li>`).join('')}</ul><div class="mr-haut"><button class="mr-btn mr-brique" data-fermer onclick="document.querySelector('[data-panneau=magasins]').click()">🛍️ Aller aux magasins</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>`);
+      message(`<h2>${son('Avant d’ouvrir, il manque : ' + manque.join(', '))}Avant d’ouvrir, il manque :</h2><ul class="mr-manques">${manque.map(m => `<li>${esc(m)}</li>`).join('')}</ul><div class="mr-haut">${manque.some(m => m.startsWith('👩‍🍳')) ? `<button class="mr-btn mr-vert" data-fermer onclick="document.querySelector('[data-panneau=equipe]').click()">👩‍🍳 Mon équipe</button>` : ''}<button class="mr-btn mr-brique" data-fermer onclick="document.querySelector('[data-panneau=magasins]').click()">🛍️ Aller aux magasins</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>`);
       return; }
     }
     ctx.avantService();
