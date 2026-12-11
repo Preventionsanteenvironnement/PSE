@@ -14,6 +14,7 @@
 //   { type:'cadeau', objets:['resto9-centre-noel'], texte }  des objets offerts, rangés dans « Mon stock »
 //   { type:'maquestion', q, choix:[bon, faux, faux], retenir }   une question écrite par le professeur
 //   { type:'chercher', objet:'resto2-huile', piece:'cuisine', q, choix:[bon,…], retenir }  n'importe quel objet 3D posé dans
+import { SCENARIOS_R3 } from './scenarios-r3.mjs';
 //        une pièce ; l'élève le trouve, le touche, et répond à la question
 import { NON_CONFORMITES, TRIS, QUESTIONS, CLIENTS } from './missions-contenus.mjs';
 import { INCIDENTS } from './incidents.mjs';
@@ -103,6 +104,9 @@ export const SCENARIOS = [
 
 // ── La mission du jour : la même pour toute la classe ce jour-là, tirée au hasard des banques ──
 function graine(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; }
+// Les 10 missions de la relecture R3 de Codex (à valider par Brahim) rejoignent la liste.
+SCENARIOS.push(...SCENARIOS_R3);
+
 export function missionDuJour(jour) {
   const r = graine('mission' + jour), un = a => a[Math.floor(r() * a.length)];
   const tris = Object.keys(TRIS), qs = Object.keys(QUESTIONS);
@@ -116,16 +120,18 @@ export function missionDuJour(jour) {
 
 // ── Vérifier un scénario (venu d'un lien ou de l'éditeur) : on ne garde que ce que le jeu sait jouer ──
 const court = (s, n) => String(s ?? '').slice(0, n);
+const propre = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
+const empreinte = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 export function nettoyer(sc) {
   if (!sc || typeof sc !== 'object' || !Array.isArray(sc.etapes)) return null;
   const etapes = [];
   for (const e of sc.etapes.slice(0, 20)) {
     if (!e || !TYPES_ETAPE[e.type]) continue;
-    const n = Math.max(1, Math.min(20, +e.n || 0)) || undefined;
+    const n = Number.isInteger(+e.n) && +e.n >= 1 ? Math.min(20, +e.n) : undefined; // sans nombre : la valeur par défaut de l'étape
     if (e.type === 'texte') etapes.push({ type: 'texte', emoji: court(e.emoji, 4) || '📖', titre: court(e.titre, 80), texte: court(e.texte, 600) });
-    else if (e.type === 'inspection') { const nc = Array.isArray(e.nc) ? e.nc.filter(id => NON_CONFORMITES.some(x => x.id === id)) : []; etapes.push(nc.length ? { type: 'inspection', nc } : { type: 'inspection', n: n || 3 }); }
-    else if (e.type === 'trier' && TRIS[e.banque]) etapes.push({ type: 'trier', banque: e.banque, n: n || 6 });
-    else if (e.type === 'questions' && QUESTIONS[e.banque]) etapes.push({ type: 'questions', banque: e.banque, n: n || 3 });
+    else if (e.type === 'inspection') { const nc = Array.isArray(e.nc) ? [...new Set(e.nc)].filter(id => NON_CONFORMITES.some(x => x.id === id)).slice(0, NON_CONFORMITES.length) : []; etapes.push(nc.length ? { type: 'inspection', nc } : { type: 'inspection', n: Math.min(n || 3, NON_CONFORMITES.length) }); }
+    else if (e.type === 'trier' && propre(TRIS, e.banque)) etapes.push({ type: 'trier', banque: e.banque, n: Math.min(n || 6, TRIS[e.banque].items.length) });
+    else if (e.type === 'questions' && propre(QUESTIONS, e.banque)) etapes.push({ type: 'questions', banque: e.banque, n: Math.min(n || 3, QUESTIONS[e.banque].items.length) });
     else if (e.type === 'danger' && (e.id === 'hasard' || INCIDENTS.some(x => x.id === e.id))) etapes.push({ type: 'danger', id: e.id });
     else if (e.type === 'panne' && (e.id === 'hasard' || PANNES.some(x => x.id === e.id))) etapes.push({ type: 'panne', id: e.id });
     else if (e.type === 'client' && CLIENTS.some(x => x.id === e.id)) etapes.push({ type: 'client', id: e.id });
@@ -139,11 +145,14 @@ export function nettoyer(sc) {
     else if (e.type === 'cadeau' && Array.isArray(e.objets)) etapes.push({ type: 'cadeau', objets: e.objets.slice(0, 6).map(x => court(x, 60)), texte: court(e.texte, 200) });
   }
   if (!etapes.length) return null;
-  return { id: court(sc.id, 40) || 'perso-' + Date.now().toString(36), titre: court(sc.titre, 80) || 'Mon scénario', emoji: court(sc.emoji, 4) || '⭐', texte: court(sc.texte, 300), etapes, perso: true };
+  // Un scénario créé a toujours un identifiant « perso-… » : il ne partage jamais la progression d'une mission officielle.
+  let id = court(sc.id, 40);
+  if (!/^perso-[A-Za-z0-9_-]{1,34}$/.test(id)) id = 'perso-' + empreinte(JSON.stringify(etapes) + (sc.titre || ''));
+  return { id, titre: court(sc.titre, 80) || 'Mon scénario', emoji: court(sc.emoji, 4) || '⭐', texte: court(sc.texte, 300), etapes, perso: true };
 }
 // Lien de partage : le scénario tient dans l'adresse (aucune donnée personnelle).
 export function versLien(sc) { const j = JSON.stringify({ ...sc, perso: undefined, officiel: undefined }); return btoa(unescape(encodeURIComponent(j))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-export function depuisLien(t) { try { const b = t.replace(/-/g, '+').replace(/_/g, '/'); return nettoyer(JSON.parse(decodeURIComponent(escape(atob(b))))); } catch { return null; } }
+export function depuisLien(t) { try { if (typeof t !== 'string' || t.length > 12000) return null; const b = t.replace(/-/g, '+').replace(/_/g, '/'); return nettoyer(JSON.parse(decodeURIComponent(escape(atob(b))))); } catch { return null; } }
 export function decrireEtape(e) {
   const T = TYPES_ETAPE[e.type], nom = T ? T.emoji + ' ' + T.nom : e.type;
   if (e.type === 'texte') return nom + ' : ' + (e.titre || '');

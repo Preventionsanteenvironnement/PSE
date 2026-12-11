@@ -130,21 +130,32 @@ export function creerMissions(ctx) {
   function trier(banque, n) {
     const B = TRIS[banque], items = melanger(B.items).slice(0, n || B.items.length);
     return new Promise(res => {
-      let i = 0, erreurs = 0, faux = new Set(), bon = false;
+      let i = 0, erreurs = 0, faux = new Set(), bon = false, choisis = new Set();
+      const tous = B.mode === 'tous'; // « trouve TOUS les … » : plusieurs cases à cocher, puis Valider
+      const attendus = it => [].concat(it.bonne);
       const dessiner = () => {
         const it = items[i], img = it.modele && BY_ID[it.modele] ? `<img class="mr-tri-img" data-tri-vig="${esc(it.modele)}" alt="">` : `<span class="mr-tri-emoji">${it.emoji || '📦'}</span>`;
         montrer(`<div class="mr-incident mr-tri">
           <p class="mr-sous">${B.emoji} ${esc(B.titre)} · ${i + 1} / ${items.length}</p>
           ${i === 0 && !bon && !faux.size ? `<p class="mr-situation">${son(B.consigne)}${esc(B.consigne)}</p>` : ''}
           <div class="mr-tri-objet">${img}<b>${son(it.nom)}${esc(it.nom)}</b></div>
-          <div class="mr-tri-cases">${B.cases.map(c => `<button class="mr-btn ${faux.has(c.id) ? 'faux' : ''} ${bon && [].concat(it.bonne).includes(c.id) ? 'bon' : ''}" data-tri="${c.id}" ${faux.has(c.id) || bon ? 'disabled' : ''}><span>${c.emoji}</span>${esc(c.nom)}</button>`).join('')}</div>
-          <p class="mr-retour">${bon ? '✅ Oui !' : faux.size ? 'Pas là. Réfléchis, puis essaie une autre case.' : ''}</p>
+          ${tous && !bon ? `<p class="mr-sous">${son('Touche tous les allergènes de ce produit, puis valide.')}Touche <b>tous</b> les allergènes de ce produit (${attendus(it).length === 1 ? 'il y en a 1' : 'il y en a ' + attendus(it).length}), puis valide.</p>` : ''}
+          <div class="mr-tri-cases">${B.cases.map(c => `<button class="mr-btn ${faux.has(c.id) ? 'faux' : ''} ${choisis.has(c.id) && !bon ? 'choisi' : ''} ${bon && attendus(it).includes(c.id) ? 'bon' : ''}" data-tri="${c.id}" ${faux.has(c.id) || bon ? 'disabled' : ''} ${tous ? `aria-pressed="${choisis.has(c.id)}"` : ''}><span>${c.emoji}</span>${esc(c.nom)}</button>`).join('')}</div>
+          ${tous && !bon ? `<div class="mr-haut"><button class="mr-btn mr-vert" data-tri-valider ${choisis.size ? '' : 'disabled'}>Valider ✔</button></div>` : ''}
+          <p class="mr-retour">${bon ? '✅ Oui !' : tous && faux.size ? 'Il y a une erreur ou il en manque : les cases barrées ne conviennent pas. Relis la fiche, puis valide de nouveau.' : faux.size ? 'Pas là. Réfléchis, puis essaie une autre case.' : ''}</p>
           ${bon ? `<p class="mr-retenir">${son(it.pourquoi)}${esc(it.pourquoi)}</p><div class="mr-haut"><button class="mr-btn mr-vert" data-tri-suite>${i + 1 < items.length ? 'Suivant ▶' : 'Terminer ✔'}</button></div>` : ''}</div>`, dessiner);
         contenu.querySelectorAll('img[data-tri-vig]').forEach(im => vignette(im.dataset.triVig).then(u => { im.src = u; }));
       };
       contenu.onclick = ev => {
-        if (ev.target.closest('[data-tri-suite]')) { i++; faux = new Set(); bon = false; if (i >= items.length) { contenu.onclick = null; if (M) M.reprendre = null; res(erreurs); } else dessiner(); return; }
+        if (tous && ev.target.closest('[data-tri-valider]')) {
+          const att = attendus(items[i]), mauvais = [...choisis].filter(x => !att.includes(x)), manque = att.filter(x => !choisis.has(x));
+          if (!mauvais.length && !manque.length) { bon = true; dire('Oui ! ' + items[i].pourquoi); }
+          else { erreurs++; mauvais.forEach(x => { faux.add(x); choisis.delete(x); }); dire(manque.length && !mauvais.length ? 'Il en manque. Relis la fiche.' : 'Pas tout à fait. Essaie encore.'); }
+          dessiner(); return;
+        }
+        if (ev.target.closest('[data-tri-suite]')) { i++; faux = new Set(); bon = false; choisis = new Set(); if (i >= items.length) { contenu.onclick = null; if (M) M.reprendre = null; res(erreurs); } else dessiner(); return; }
         const b = ev.target.closest('[data-tri]'); if (!b || b.disabled) return;
+        if (tous) { const k = b.dataset.tri; choisis.has(k) ? choisis.delete(k) : choisis.add(k); dessiner(); return; }
         if ([].concat(items[i].bonne).includes(b.dataset.tri)) { bon = true; dire('Oui ! ' + items[i].pourquoi); } else { faux.add(b.dataset.tri); erreurs++; dire('Pas là. Essaie encore.'); }
         dessiner();
       };
@@ -286,7 +297,7 @@ export function creerMissions(ctx) {
     await new Promise(res => {
       montrer(`<div class="mr-incident" style="text-align:center"><p style="font-size:3rem;margin:.2rem">🎁</p><h2>${son(e.texte || 'Un cadeau pour ton restaurant !')}${esc(e.texte || 'Un cadeau pour ton restaurant !')}</h2>
         <div class="mr-tri-cadeaux">${ok.map(id => `<figure><img data-tri-vig="${esc(id)}" alt=""><figcaption>${esc(BY_ID[id].name)}</figcaption></figure>`).join('')}</div>
-        <p class="mr-sous">${note}</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-mt-suite>Merci ! ▶</button></div></div>`, null);
+        <p class="mr-sous">${note}</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-mt-suite>Merci ! ▶</button></div></div>`);
       contenu.querySelectorAll('img[data-tri-vig]').forEach(im => vignette(im.dataset.triVig).then(u => { im.src = u; }));
       contenu.onclick = ev => { if (ev.target.closest('[data-mt-suite]')) { contenu.onclick = null; res(); } };
     });
@@ -320,6 +331,7 @@ export function creerMissions(ctx) {
     return n;
   }
   function recompense(sc, erreurs) {
+    if (sc.essai) return { g: 0, pourquoi: '', essai: true }; // « Essayer » dans l'éditeur : un aperçu, sans progression ni gains
     const s = etat(), j = aujourdhui(); s.missions = s.missions || {}; const m = s.missions[sc.id] || { fois: 0, meilleur: null, jours: {} };
     let g = 0, pourquoi = 'Mission : ' + sc.titre;
     if (sc.jour) g = m.fois ? 0 : GAINS_MISSION.jour;
@@ -358,10 +370,10 @@ export function creerMissions(ctx) {
     }
     if (!M) return;
     const erreurs = M.erreurs, cadeaux = M.cadeaux; for (const r of [...anneaux]) oterAnneau(r); contenu.onclick = null; M = null; majBandeau();
-    const { g, pourquoi } = recompense(sc, erreurs); const nCadeaux = remettreCadeaux(sc, cadeaux);
+    const { g, pourquoi } = recompense(sc, erreurs); const nCadeaux = sc.essai ? 0 : remettreCadeaux(sc, cadeaux);
     message(`<div class="mr-incident" style="text-align:center"><p style="font-size:3rem;margin:.2rem">🏆</p><h2>${son('Mission réussie ! ' + sc.titre)}Mission réussie !</h2>
       <div class="mr-bilan"><div><span>${esc(sc.emoji)}</span><small>Mission</small><b>${esc(sc.titre)}</b></div><div><span>🎯</span><small>Erreurs</small><b>${erreurs}</b></div><div><span>🪙</span><small>Gagné</small><b>${g ? '+' + g : '—'}</b></div></div>
-      <p class="mr-sous">${g ? '' : 'Déjà récompensée aujourd’hui : reviens demain, ou essaie une autre mission.'}${nCadeaux ? ' 🎁 Ton cadeau est dans « 📦 Mon stock ».' : ''}</p>
+      <p class="mr-sous">${sc.essai ? 'C’était un essai : il ne rapporte pas de pièces.' : g ? '' : 'Déjà récompensée aujourd’hui : reviens demain, ou essaie une autre mission.'}${nCadeaux ? ' 🎁 Ton cadeau est dans « 📦 Mon stock ».' : ''}</p>
       <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div></div>`);
     if (g) gagner(g, pourquoi); else enregistrer();
     confettis(); ctx.verifierObjectifs(); ctx.redessiner();
@@ -392,7 +404,9 @@ export function creerMissions(ctx) {
       <p class="mr-sous">Chaque mission raconte un moment au restaurant : livraison, inspection, plonge, clients… Elles rapportent des pièces 🪙.</p>
       <button class="mr-niveau-carte mr-niveau-bouton" data-m-album>${(v => `<span>${v.n.emoji}</span><div><b>${esc(v.n.nom)}</b><small>${v.pts} points · 🏅 Ouvrir mon album</small></div>`)(niveau())}</button>
       <h3>📅 Aujourd’hui</h3><div class="mr-liste">${carteMission(jour, 'jour')}</div>
-      <h3>🏅 Les missions du restaurant</h3><div class="mr-liste">${off.map(sc => carteMission(sc, 'off:' + sc.id)).join('')}</div>
+      <h3>🏅 Les missions du restaurant</h3>${[...new Set(off.map(sc => sc.chapitre))].sort((x, y) => x - y).map(c => {
+        const l = off.filter(sc => sc.chapitre === c), n = l.filter(sc => etat().missions?.[sc.id]).length;
+        return `<details class="mr-m-chap" ${n < l.length ? 'open' : ''}><summary>${esc(NOMS_CHAP[c] || 'Chapitre ' + c)} <small>${n} / ${l.length}</small></summary><div class="mr-liste">${l.map(sc => carteMission(sc, 'off:' + sc.id)).join('')}</div></details>`; }).join('')}
       <h3>✏️ Les scénarios créés</h3>
       ${mes.length ? `<div class="mr-liste">${mes.map((sc, i) => carteMission(sc, 'perso:' + i).replace('</div><button', `</div><button class="mr-btn mr-gris" data-m-modif="${i}" title="Modifier">✏️</button><button`)).join('')}</div>` : '<p class="mr-sous">Aucun pour l’instant.</p>'}
       <div class="mr-haut"><button class="mr-btn mr-brique" data-m-creer>➕ Créer un scénario</button><button class="mr-btn mr-gris" data-m-coller>🔗 J’ai reçu un lien</button></div>
@@ -460,7 +474,7 @@ export function creerMissions(ctx) {
     if (d.edHaut !== undefined) { const i = +d.edHaut; [brouillon.etapes[i - 1], brouillon.etapes[i]] = [brouillon.etapes[i], brouillon.etapes[i - 1]]; return true; }
     const propre = () => nettoyer({ id: brouillon.id || 'perso-' + Date.now().toString(36), titre: brouillon.titre || 'Mon scénario', emoji: brouillon.emoji, texte: brouillon.texte, etapes: brouillon.etapes });
     if (d.edGarder !== undefined) { const sc = propre(); if (!sc) return false; const l = perso(); if (brouillon.index !== undefined) l[brouillon.index] = sc; else l.push(sc); garderPerso(l); toast('💾 Scénario enregistré : ' + sc.titre); vue = 'liste'; return true; }
-    if (d.edEssayer !== undefined) { const sc = propre(); if (sc) jouer(sc); return false; }
+    if (d.edEssayer !== undefined) { const sc = propre(); if (sc) jouer({ ...sc, essai: true }); return false; }
     if (d.edLien !== undefined) { const sc = propre(); if (!sc) return false; const url = location.href.split(/[?#]/)[0] + '?scenario=' + versLien(sc); navigator.clipboard?.writeText(url).then(() => toast('🔗 Lien copié : colle-le où tu veux.'), () => {}); racine.querySelector('#mr-ed-info').innerHTML = `Lien du scénario (copié) :<br><input readonly value="${esc(url)}" style="width:100%" onclick="this.select()">`; return false; }
     if (d.edSuppr !== undefined) { if (!confirm('Supprimer ce scénario ?')) return false; const l = perso(); l.splice(brouillon.index, 1); garderPerso(l); vue = 'liste'; return true; }
     if (d.edAnnuler !== undefined) { vue = 'liste'; return true; }

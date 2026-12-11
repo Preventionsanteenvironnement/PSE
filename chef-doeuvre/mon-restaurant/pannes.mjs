@@ -13,7 +13,7 @@ export const ETAPES_PANNE = [
 const SIGNALER = ['Au responsable, et je l’écris sur le cahier de signalement', 'À personne, ce n’est pas mon problème', 'À un client'];
 
 export const PANNES = [
-  { id: 'froid', types: ['fridge', 'freezer', 'glass-fridge', 'resto8-anime-froid-positif', 'resto8-anime-froid-negatif'], titre: 'L’armoire froide ne fait plus de froid', signe: '🌡️',
+  { id: 'froid', types: ['fridge', 'glass-fridge', 'resto8-anime-froid-positif'], titre: 'L’armoire froide ne fait plus de froid', signe: '🌡️',
     situation: 'Le thermomètre de l’armoire froide positive indique 9 °C. Le restaurant la règle entre 0 et 4 °C.',
     geste: ['Ne plus l’utiliser et prévenir pour que les aliments soient vérifiés', 'Servir vite les aliments qui sont dedans', 'Baisser le thermostat et attendre'],
     qui: SIGNALER,
@@ -21,10 +21,10 @@ export const PANNES = [
     explication: 'Quand il fait plus chaud, les microbes se multiplient plus vite : c’est pour cela qu’on respecte la chaîne du froid. Le responsable décide quoi faire des aliments. Un frigoriste qualifié répare.' },
   { id: 'lave-vaisselle', types: ['dishwasher', 'resto8-anime-capot'], titre: 'Le lave-vaisselle fuit', signe: '💧',
     situation: 'Une flaque d’eau s’agrandit sous le lave-vaisselle, près d’une prise électrique.',
-    geste: ['Arrêter la machine sans toucher la prise, éloigner tout le monde de la flaque et prévenir', 'Éponger tout de suite autour de la prise', 'Continuer la vaisselle en marchant à côté'],
+    geste: ['Rester loin de l’eau et de la prise, éloigner tout le monde de la flaque et prévenir le responsable', 'Éponger tout de suite autour de la prise', 'Continuer la vaisselle en marchant à côté'],
     qui: SIGNALER,
     repare: ['Un technicien de maintenance qualifié', 'Le plongeur, en ouvrant la machine', 'Un client'],
-    explication: 'L’eau près de l’électricité et un sol mouillé : deux dangers. On arrête la machine, on éloigne les personnes et on prévient. Une personne compétente met l’électricité en sécurité avant le nettoyage. Le technicien répare.' },
+    explication: 'L’eau près de l’électricité et un sol mouillé : deux dangers. On reste à distance, on éloigne les personnes et on prévient. Une personne compétente arrête la machine et met l’électricité en sécurité avant le nettoyage. Le technicien répare.' },
   { id: 'friteuse', types: ['fryer'], titre: 'Le cordon de la friteuse est abîmé', signe: '⚡',
     situation: 'Le cordon électrique de la friteuse est coupé : on voit les fils de cuivre.',
     geste: ['Ne plus l’utiliser, sans toucher le cordon, et prévenir', 'Mettre du ruban adhésif autour', 'Continuer la cuisson, la friteuse marche encore'],
