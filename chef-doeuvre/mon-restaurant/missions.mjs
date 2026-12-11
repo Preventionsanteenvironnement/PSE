@@ -399,14 +399,16 @@ export function creerMissions(ctx) {
       <div class="mr-haut"><button class="mr-btn mr-brique" data-ed-garder ${b.etapes.length ? '' : 'disabled'}>💾 Enregistrer</button><button class="mr-btn mr-or" data-ed-essayer ${b.etapes.length ? '' : 'disabled'}>▶ Essayer</button><button class="mr-btn mr-gris" data-ed-lien ${b.etapes.length ? '' : 'disabled'}>🔗 Lien à partager</button>${b.index !== undefined ? '<button class="mr-btn mr-gris" data-ed-suppr>🗑️ Supprimer</button>' : ''}<button class="mr-btn mr-gris" data-ed-annuler>Retour</button></div>
       <p class="mr-sous" id="mr-ed-info"></p>`;
   }
+  let _liste = null;
+  const listeObjets = () => (_liste ||= `<datalist id="mr-ed-objets">${Object.values(BY_ID).filter((it, i, a) => a.findIndex(x => x.name === it.name) === i).map(it => `<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}</datalist>`);
   function htmlOptions(type) {
     if (type === 'texte') return `<input data-ed-o="titre" placeholder="Titre de la carte" maxlength="80"><textarea data-ed-o="texte" placeholder="Le récit (lu à voix haute)" maxlength="600" rows="3"></textarea>`;
     if (type === 'inspection') return `<div class="mr-ed-cases">${NON_CONFORMITES.map(x => `<label><input type="checkbox" data-ed-nc="${x.id}"> ${esc(x.titre)}</label>`).join('')}</div><small>Rien de coché : <input type="number" data-ed-o="n" min="1" max="13" value="3" style="width:3.5rem"> problèmes au hasard.</small>`;
     const champsQ = `<input data-ed-o="q" placeholder="La question" maxlength="200"><input data-ed-o="bon" placeholder="✅ La bonne réponse" maxlength="160"><input data-ed-o="f1" placeholder="❌ Une mauvaise réponse" maxlength="160"><input data-ed-o="f2" placeholder="❌ Une autre mauvaise réponse (facultatif)" maxlength="160"><input data-ed-o="retenir" placeholder="À retenir (facultatif, lu après la bonne réponse)" maxlength="400">`;
     if (type === 'maquestion') return champsQ;
-    if (type === 'chercher') return `<input data-ed-o="objet" list="mr-ed-objets" placeholder="L’objet (tape un nom : flaque, couteau, extincteur…)"><datalist id="mr-ed-objets">${Object.values(BY_ID).filter((it, i, a) => a.findIndex(x => x.name === it.name) === i).map(it => `<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}</datalist>
+    if (type === 'chercher') return `<input data-ed-o="objet" list="mr-ed-objets" placeholder="L’objet (tape un nom : flaque, couteau, extincteur…)">${listeObjets()}
       <select data-ed-o="piece">${[['cuisine', 'Cuisine'], ['reserve', 'Réserve'], ['plonge', 'Plonge'], ['salle', 'Salle'], ['terrasse', 'Terrasse (si ouverte)']].map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>${champsQ}`;
-    if (type === 'cadeau') return `<input data-ed-o="objets" placeholder="Identifiants d’objets séparés par des virgules (ex. resto9-centre-noel)"><input data-ed-o="texte" placeholder="Message" maxlength="200">`;
+    if (type === 'cadeau') return `<input data-ed-o="objets" list="mr-ed-objets" placeholder="L’objet offert (tape un nom : sapin, plante, tableau…)">${listeObjets()}<input data-ed-o="texte" placeholder="Message" maxlength="200">`;
     const liste = OPTIONS_ETAPE[type](), nb = type === 'trier' || type === 'questions';
     return `<select data-ed-o="choix">${liste.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('')}</select>${nb ? `<label>Nombre <input type="number" data-ed-o="n" min="1" max="20" value="${type === 'trier' ? 6 : 3}" style="width:3.5rem"></label>` : ''}`;
   }
@@ -460,7 +462,9 @@ export function creerMissions(ctx) {
     return { pts, i, n: NIVEAUX[i], suivant: NIVEAUX[i + 1] || null };
   }
   let dernierNiveau = null;
+  function majPastille() { const b = document.querySelector('.mr-dock-missions'); if (b && etat()) b.classList.toggle('a-faire', !etat().missions?.['jour-' + aujourdhui()]); }
   function majNiveau() {
+    majPastille();
     const el = document.getElementById('mr-niveau'); if (!el || !etat()) return;
     const v = niveau(); el.textContent = v.n.emoji + ' ' + v.n.nom; el.title = `Niveau du chef : ${v.n.nom} (${v.pts} points${v.suivant ? `, prochain niveau à ${v.suivant.pts}` : ''})`;
     const s = etat(); s.niveauxPayes = s.niveauxPayes || {};
