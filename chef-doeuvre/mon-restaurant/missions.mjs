@@ -284,7 +284,20 @@ export function creerMissions(ctx) {
     });
     return 0;
   }
-  const JOUEURS = { texte: etapeTexte, inspection: etapeInspection, trier: etapeTrier, questions: e => questions(e.banque, e.n), danger: etapeDanger, panne: etapePanne, client: etapeClient, cadeau: etapeCadeau };
+  async function etapeChercher(e) {
+    if (!BY_ID[e.objet]) return qcm({ q: e.q, choix: e.choix, retenir: e.retenir });
+    dialogue.close();
+    const surTable = E.pose(BY_ID[e.objet]) !== 'sol', pos = (surTable && surUnMeuble(e.piece)) || pointLibre(e.piece);
+    const g = fabriquer(e.objet); if (Math.max(...BY_ID[e.objet].size) < .45 && !pos.y) g.scale.setScalar(1.8); g.position.set(pos.x, pos.y, pos.z); g.rotation.y = Math.random() * Math.PI * 2; ajouter(g);
+    const ring = anneau(pos.x, pos.y, pos.z); viser(pos.x, pos.z);
+    const piece = { reserve: 'la réserve', cuisine: 'la cuisine', plonge: 'la plonge', salle: 'la salle', terrasse: 'la terrasse' }[e.piece] || 'le restaurant';
+    toast('🔎 Quelque chose t’attend dans ' + piece + ' : touche le point rouge.'); dire('Regarde dans ' + piece + ', et touche le point rouge.');
+    await new Promise(res => { const b = bulle(pos, '🔎 <small>Toucher</small>', { h: pos.y + .9, classe: 'danger', bouton: () => { oterBulle(b); res(); } }); M.reprendre = null; majBandeau(); });
+    const err = await qcm({ entete: `<p class="mr-sous">🔎 ${esc(BY_ID[e.objet].name)}</p>`, q: e.q, choix: e.choix, retenir: e.retenir });
+    dialogue.close(); scene.remove(g); oterAnneau(ring);
+    return err;
+  }
+  const JOUEURS = { maquestion: e => qcm({ q: e.q, choix: e.choix, retenir: e.retenir }), chercher: etapeChercher, texte: etapeTexte, inspection: etapeInspection, trier: etapeTrier, questions: e => questions(e.banque, e.n), danger: etapeDanger, panne: etapePanne, client: etapeClient, cadeau: etapeCadeau };
 
   // ───────── Jouer un scénario ─────────
   function recompense(sc, erreurs) {
@@ -389,6 +402,10 @@ export function creerMissions(ctx) {
   function htmlOptions(type) {
     if (type === 'texte') return `<input data-ed-o="titre" placeholder="Titre de la carte" maxlength="80"><textarea data-ed-o="texte" placeholder="Le récit (lu à voix haute)" maxlength="600" rows="3"></textarea>`;
     if (type === 'inspection') return `<div class="mr-ed-cases">${NON_CONFORMITES.map(x => `<label><input type="checkbox" data-ed-nc="${x.id}"> ${esc(x.titre)}</label>`).join('')}</div><small>Rien de coché : <input type="number" data-ed-o="n" min="1" max="13" value="3" style="width:3.5rem"> problèmes au hasard.</small>`;
+    const champsQ = `<input data-ed-o="q" placeholder="La question" maxlength="200"><input data-ed-o="bon" placeholder="✅ La bonne réponse" maxlength="160"><input data-ed-o="f1" placeholder="❌ Une mauvaise réponse" maxlength="160"><input data-ed-o="f2" placeholder="❌ Une autre mauvaise réponse (facultatif)" maxlength="160"><input data-ed-o="retenir" placeholder="À retenir (facultatif, lu après la bonne réponse)" maxlength="400">`;
+    if (type === 'maquestion') return champsQ;
+    if (type === 'chercher') return `<input data-ed-o="objet" list="mr-ed-objets" placeholder="L’objet (tape un nom : flaque, couteau, extincteur…)"><datalist id="mr-ed-objets">${Object.values(BY_ID).filter((it, i, a) => a.findIndex(x => x.name === it.name) === i).map(it => `<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}</datalist>
+      <select data-ed-o="piece">${[['cuisine', 'Cuisine'], ['reserve', 'Réserve'], ['plonge', 'Plonge'], ['salle', 'Salle'], ['terrasse', 'Terrasse (si ouverte)']].map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>${champsQ}`;
     if (type === 'cadeau') return `<input data-ed-o="objets" placeholder="Identifiants d’objets séparés par des virgules (ex. resto9-centre-noel)"><input data-ed-o="texte" placeholder="Message" maxlength="200">`;
     const liste = OPTIONS_ETAPE[type](), nb = type === 'trier' || type === 'questions';
     return `<select data-ed-o="choix">${liste.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('')}</select>${nb ? `<label>Nombre <input type="number" data-ed-o="n" min="1" max="20" value="${type === 'trier' ? 6 : 3}" style="width:3.5rem"></label>` : ''}`;
@@ -397,6 +414,7 @@ export function creerMissions(ctx) {
     const t = brouillon.type, o = k => racine.querySelector(`[data-ed-o="${k}"]`)?.value;
     if (t === 'texte') return o('titre') || o('texte') ? { type: 'texte', emoji: '📖', titre: o('titre'), texte: o('texte') } : null;
     if (t === 'inspection') { const nc = [...racine.querySelectorAll('[data-ed-nc]:checked')].map(x => x.dataset.edNc); return nc.length ? { type: 'inspection', nc } : { type: 'inspection', n: +o('n') || 3 }; }
+    if (t === 'maquestion' || t === 'chercher') { const e = { type: t, q: o('q'), choix: [o('bon'), o('f1'), o('f2')].filter(Boolean), retenir: o('retenir') }; if (t === 'chercher') { e.objet = (o('objet') || '').trim(); e.piece = o('piece'); if (!BY_ID[e.objet]) return null; } return e; }
     if (t === 'cadeau') return { type: 'cadeau', objets: (o('objets') || '').split(',').map(s => s.trim()).filter(s => BY_ID[s]), texte: o('texte') };
     if (t === 'trier' || t === 'questions') return { type: t, banque: o('choix'), n: +o('n') || 3 };
     return { type: t, id: o('choix') };

@@ -12,6 +12,9 @@
 //   { type:'panne', id:'froid' | 'hasard' }                une panne : premier geste → signaler → qui répare
 //   { type:'client', id:'allergenes' }                     un client particulier entre et pose sa question
 //   { type:'cadeau', objets:['resto9-centre-noel'], texte }  des objets offerts, rangés dans « Mon stock »
+//   { type:'maquestion', q, choix:[bon, faux, faux], retenir }   une question écrite par le professeur
+//   { type:'chercher', objet:'resto2-huile', piece:'cuisine', q, choix:[bon,…], retenir }  n'importe quel objet 3D posé dans
+//        une pièce ; l'élève le trouve, le touche, et répond à la question
 import { NON_CONFORMITES, TRIS, QUESTIONS, CLIENTS } from './missions-contenus.mjs';
 import { INCIDENTS } from './incidents.mjs';
 import { PANNES } from './pannes.mjs';
@@ -25,6 +28,8 @@ export const TYPES_ETAPE = {
   panne: { nom: 'Une panne', emoji: '🔧' },
   client: { nom: 'Un client particulier', emoji: '🧑‍🦽' },
   cadeau: { nom: 'Un cadeau', emoji: '🎁' },
+  maquestion: { nom: 'Ma question (je l’écris)', emoji: '✍️' },
+  chercher: { nom: 'Un objet à trouver dans le restaurant', emoji: '🔎' },
 };
 
 export const SCENARIOS = [
@@ -116,6 +121,13 @@ export function nettoyer(sc) {
     else if (e.type === 'danger' && (e.id === 'hasard' || INCIDENTS.some(x => x.id === e.id))) etapes.push({ type: 'danger', id: e.id });
     else if (e.type === 'panne' && (e.id === 'hasard' || PANNES.some(x => x.id === e.id))) etapes.push({ type: 'panne', id: e.id });
     else if (e.type === 'client' && CLIENTS.some(x => x.id === e.id)) etapes.push({ type: 'client', id: e.id });
+    else if (e.type === 'maquestion' || e.type === 'chercher') {
+      const choix = (Array.isArray(e.choix) ? e.choix : []).map(c => court(c, 160).trim()).filter(Boolean).slice(0, 4);
+      if (!court(e.q, 200).trim() || choix.length < 2) continue;
+      const base = { type: e.type, q: court(e.q, 200), choix, retenir: court(e.retenir, 400) };
+      if (e.type === 'chercher') { if (!/^[\w-]{2,60}$/.test(e.objet || '')) continue; etapes.push({ ...base, objet: e.objet, piece: ['reserve', 'cuisine', 'plonge', 'salle', 'terrasse'].includes(e.piece) ? e.piece : 'cuisine' }); }
+      else etapes.push(base);
+    }
     else if (e.type === 'cadeau' && Array.isArray(e.objets)) etapes.push({ type: 'cadeau', objets: e.objets.slice(0, 6).map(x => court(x, 60)), texte: court(e.texte, 200) });
   }
   if (!etapes.length) return null;
@@ -134,5 +146,7 @@ export function decrireEtape(e) {
   if (e.type === 'panne') return nom + ' : ' + (e.id === 'hasard' ? 'au hasard' : PANNES.find(x => x.id === e.id)?.titre);
   if (e.type === 'client') return nom + ' : ' + CLIENTS.find(x => x.id === e.id)?.titre;
   if (e.type === 'cadeau') return nom + ' : ' + e.objets.length + ' objet(s)';
+  if (e.type === 'maquestion') return nom + ' : ' + e.q;
+  if (e.type === 'chercher') return '🔎 Trouver un objet (' + e.piece + ') : ' + e.q;
   return nom;
 }
