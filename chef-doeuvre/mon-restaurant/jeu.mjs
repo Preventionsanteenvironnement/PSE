@@ -60,14 +60,26 @@ $('#mr-message').addEventListener('click', e => { if (e.target.closest('[data-fe
 
 // ───────────────────────── Enregistrement ─────────────────────────
 let minuterie = null;
+// Relecture R1 (B5) : on dit la vérité sur l'enregistrement, et un envoi raté est retenté tout seul.
+let essaisEnvoi = 0;
 function enregistrer() {
-  etat.maj = new Date().toISOString(); S.ecrireLocal(code, etat);
+  etat.maj = new Date().toISOString();
+  const local = S.ecrireLocal(code, etat);
   clearTimeout(minuterie);
-  if (!S.enLigne(code)) { statut('Code d’essai : enregistré sur cet ordinateur seulement.'); return; }
+  if (!S.enLigne(code)) { statut(local ? 'Code d’essai : enregistré sur cet ordinateur seulement.' : '⚠️ Impossible d’enregistrer sur cet ordinateur (mémoire pleine ou navigation privée).', !local); return; }
   statut('Enregistrement…');
-  minuterie = setTimeout(async () => { statut(await S.ecrireEnLigne(code, etat) ? '☁️ Enregistré en ligne.' : '⚠️ Pas de réseau : enregistré sur cet ordinateur, envoi plus tard.'); if (!navigator.onLine) minuterie = setTimeout(enregistrer, 10000); }, 1500);
+  minuterie = setTimeout(envoyer, 1500);
 }
-const statut = t => { $('#mr-statut').textContent = t; };
+async function envoyer() {
+  clearTimeout(minuterie);
+  const ok = await S.ecrireEnLigne(code, etat);
+  if (ok) { essaisEnvoi = 0; statut('☁️ Enregistré en ligne.'); return; }
+  essaisEnvoi++;
+  statut(S.ecrireLocal(code, etat) ? '⚠️ Pas encore envoyé : gardé sur cet ordinateur, nouvel essai bientôt.' : '⚠️ Rien n’a pu être enregistré. Ne ferme pas la page.', true);
+  minuterie = setTimeout(envoyer, Math.min(60000, 5000 * essaisEnvoi));
+}
+addEventListener('online', () => { if (essaisEnvoi) envoyer(); });
+const statut = (t, alerte = false) => { const e = $('#mr-statut'); e.textContent = t; e.classList.toggle('alerte', alerte); };
 
 // ───────────────────────── Scène 3D ─────────────────────────
 const canvas = $('#mr-scene');
@@ -231,12 +243,20 @@ function calculerPlace(o, px, pz, rVoulu) {
     const c = cotes[0], [w, , d] = spec.size; r = c.r;
     if (c.axe === 'z') { z = c.v + (c.r === 0 ? d / 2 : -d / 2); x = Math.min(p.x1 - w / 2 - MARGE, Math.max(p.x0 + w / 2 + MARGE, x)); }
     else { x = c.v + (c.r > 0 ? d / 2 : -d / 2); z = Math.min(p.z1 - w / 2 - MARGE, Math.max(p.z0 + w / 2 + MARGE, z)); }
+    // Relecture R1 (B6) : seulement sur un vrai mur plein, hors portes, passes et fenêtres, et sans chevaucher un autre objet mural.
+    const horiz = c.axe === 'z', ligne = horiz ? (c.r === 0 ? p.z0 : p.z1) : (c.r > 0 ? p.x0 : p.x1), le = horiz ? x : z;
+    if (!murPlein(horiz, ligne, le - w / 2, le + w / 2)) return { ok: false, raison: 'Il faut un mur plein ici (pas une porte, une passe ou une fenêtre).', x, z, r, y, piece: p.id };
+    for (const a of etat.objets) {
+      if (!a.place || a.uid === o.uid || E.pose(BY_ID[a.type]) !== 'mur' || Math.abs((a.r || 0) - r) > .01) continue;
+      const aw = BY_ID[a.type].size[0], al = horiz ? a.x : a.z, ac = horiz ? a.z : a.x, ce = horiz ? z : x;
+      if (Math.abs(ac - ce) < .3 && Math.abs(al - le) < (aw + w) / 2 - .02 && Math.abs((a.y ?? BY_ID[a.type].defaultY ?? 0) - y) < .5) return { ok: false, raison: 'Un autre objet est déjà accroché ici.', x, z, r, y, piece: p.id };
+    }
     return { ok: true, x, z, r, y, piece: p.id };
   }
   const [w, d] = empreinte({ type: o.type, r });
   x = Math.min(p.x1 - w / 2 - MARGE, Math.max(p.x0 + w / 2 + MARGE, x)); z = Math.min(p.z1 - d / 2 - MARGE, Math.max(p.z0 + d / 2 + MARGE, z));
   if (w > p.x1 - p.x0 - 2 * MARGE || d > p.z1 - p.z0 - 2 * MARGE) return { ok: false, raison: 'Cet objet est trop grand pour cette pièce.', x, z, r, y };
-  if (mode === 'dessus') { y = hauteurSupport(x, z, o.uid) - (spec.surfaceDrop || 0); return { ok: true, x, z, r, y, piece: p.id }; }
+  if (mode === 'dessus') { const h = hauteurSupport(x, z, o.uid); if (h < .3) return { ok: false, raison: 'Pose-le sur une table, un plan de travail ou une étagère.', x, z, r, y: 0, piece: p.id }; y = h - (spec.surfaceDrop || 0); return { ok: true, x, z, r, y, piece: p.id }; }
   if (mode === 'plafond') return { ok: true, x, z, r, y, piece: p.id };
   for (const a of etat.objets) {
     if (!a.place || a.uid === o.uid || E.pose(BY_ID[a.type]) !== 'sol') continue;
@@ -245,6 +265,27 @@ function calculerPlace(o, px, pz, rVoulu) {
   }
   return { ok: true, x, z, r, y: 0, piece: p.id };
 }
+function murPlein(horiz, ligne, t0, t1) {
+  for (const m of E.MURS) {
+    const [ax, az] = m.a, [bx, bz] = m.b, h = az === bz;
+    if (h !== horiz || Math.abs((h ? az : ax) - ligne) > .05) continue;
+    const d0 = h ? Math.min(ax, bx) : Math.min(az, bz), d1 = h ? Math.max(ax, bx) : Math.max(az, bz);
+    if (t0 < d0 - .01 || t1 > d1 + .01) continue;
+    return ![...m.portes, ...(m.vitres || [])].some(([a, b]) => t1 > a + .01 && t0 < b - .01);
+  }
+  return false;
+}
+// Relecture R1 (B7) : les objets posés sur un meuble le suivent quand on le déplace, le tourne, le range ou le vend.
+function posesDessus(o) {
+  if (E.pose(BY_ID[o.type]) !== 'sol') return [];
+  const [w, d] = empreinte(o);
+  return etat.objets.filter(a => a !== o && a.place && E.pose(BY_ID[a.type]) === 'dessus' && Math.abs(a.x - o.x) <= w / 2 + .01 && Math.abs(a.z - o.z) <= d / 2 + .01);
+}
+function suivre(enfants, ancien, o) {
+  const dr = (o.r || 0) - (ancien.r || 0), c = Math.cos(dr), s = Math.sin(dr);
+  for (const a of enfants) { const ox = a.x - ancien.x, oz = a.z - ancien.z; a.x = o.x + ox * c + oz * s; a.z = o.z - ox * s + oz * c; a.r = (a.r || 0) + dr; a.piece = o.piece; afficherObjet(a); }
+}
+function rangerDessus(o) { const e = posesDessus(o); for (const a of e) { a.place = false; retirerObjet(a.uid); } if (e.length) toast(`📦 ${e.length} objet${e.length > 1 ? 's' : ''} posé${e.length > 1 ? 's' : ''} dessus : rangé${e.length > 1 ? 's' : ''} dans ton stock.`); }
 function hauteurSupport(x, z, sauf) {
   let h = 0;
   for (const a of etat.objets) {
@@ -277,9 +318,11 @@ function montrerMarque(o, pl) {
 
 canvas.addEventListener('pointerdown', ev => {
   pointeur(ev);
-  if (pose || vie.enService()) return;
+  // Relecture R1 (U3) : pendant une pose, le doigt place l'objet et ne fait pas tourner la vue.
+  if (pose) { controls.enabled = false; try { canvas.setPointerCapture(ev.pointerId); } catch {} return; }
+  if (vie.enService()) return;
   const o = objetVise();
-  if (o) { choisir(o); glisse = { o, depart: [ev.clientX, ev.clientY], bouge: false, ancien: { x: o.x, z: o.z, y: o.y, piece: o.piece } }; controls.enabled = false; canvas.setPointerCapture(ev.pointerId); }
+  if (o) { choisir(o); glisse = { o, depart: [ev.clientX, ev.clientY], bouge: false, ancien: { x: o.x, z: o.z, y: o.y, r: o.r, piece: o.piece }, enfants: posesDessus(o) }; controls.enabled = false; canvas.setPointerCapture(ev.pointerId); }
 });
 canvas.addEventListener('pointermove', ev => {
   pointeur(ev);
@@ -299,17 +342,22 @@ canvas.addEventListener('pointermove', ev => {
 });
 canvas.addEventListener('pointerup', ev => {
   pointeur(ev);
-  if (pose) { const p = pointSol(); if (p) { const pl = calculerPlace(pose.o, p.x, p.z, pose.r); if (pl.ok) terminerPose(pl); else toast('⚠️ ' + esc(pl.raison)); } return; }
+  if (pose) { controls.enabled = true; const p = pointSol(); if (p) { const pl = calculerPlace(pose.o, p.x, p.z, pose.r); if (pl.ok) terminerPose(pl); else toast('⚠️ ' + esc(pl.raison)); } return; }
   if (glisse) {
-    const { o, place, bouge, ancien } = glisse; glisse = null; controls.enabled = true; marque.visible = false;
+    const { o, place, bouge, ancien, enfants } = glisse; glisse = null; controls.enabled = true; marque.visible = false;
     if (bouge) {
-      if (place?.ok) { Object.assign(o, { x: place.x, z: place.z, r: place.r, y: place.y, piece: place.piece }); enregistrer(); verifierControles(); vie.majEquipe(); }
+      if (place?.ok) { Object.assign(o, { x: place.x, z: place.z, r: place.r, y: place.y, piece: place.piece }); suivre(enfants, ancien, o); enregistrer(); verifierControles(); vie.majEquipe(); }
       else { Object.assign(o, ancien); toast('⚠️ ' + esc(place?.raison || 'Place impossible.')); }
       afficherObjet(o); choisir(o);
     }
   }
 });
 canvas.addEventListener('pointerleave', () => { $('#mr-bulle').hidden = true; });
+// Geste interrompu (appel, notification, perte du doigt) : on remet tout comme avant.
+canvas.addEventListener('pointercancel', () => {
+  controls.enabled = true; marque.visible = false;
+  if (glisse) { const { o, ancien } = glisse; glisse = null; Object.assign(o, ancien); afficherObjet(o); choisir(o); }
+});
 addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && pose) annulerPose();
   if ((ev.key === 'r' || ev.key === 'R') && (pose || choisi) && !ev.target.closest('input')) tourner();
@@ -334,32 +382,34 @@ $('#mr-selection').addEventListener('click', ev => {
   if (a === 'tourner') tourner();
   if (a === 'couleur') { const f = BY_ID[o.type].finishes, i = f.indexOf(o.finish); o.finish = f[(i + 1) % f.length]; afficherObjet(o); choisir(o); enregistrer(); }
   if (a === 'deplacer') { deselectionner(); commencerPose(o); }
-  if (a === 'ranger') { o.place = false; retirerObjet(o.uid); deselectionner(); enregistrer(); verifierControles(); majStock(); toast('📦 Rangé dans ton stock.'); }
-  if (a === 'vendre') { const v = Math.round(o.prix * E.REVENTE); etat.objets = etat.objets.filter(x => x !== o); retirerObjet(o.uid); deselectionner(); etat.pieces += v; majBourse(true); enregistrer(); verifierControles(); toast(`Revendu : +${fmt(v)} 🪙`, true); }
+  if (a === 'ranger') { rangerDessus(o); o.place = false; retirerObjet(o.uid); deselectionner(); enregistrer(); verifierControles(); majStock(); toast('📦 Rangé dans ton stock.'); }
+  if (a === 'vendre') { rangerDessus(o); const v = Math.round(o.prix * E.REVENTE); etat.objets = etat.objets.filter(x => x !== o); retirerObjet(o.uid); deselectionner(); etat.pieces += v; majBourse(true); enregistrer(); verifierControles(); toast(`Revendu : +${fmt(v)} 🪙`, true); }
 });
 function tourner() {
   if (pose) { pose.r = (pose.r + Math.PI / 2) % (2 * Math.PI); if (pose.place) { const pl = calculerPlace(pose.o, pose.place.x, pose.place.z, pose.r); pose.place = pl; pose.g.rotation.y = pl.r; pose.g.position.set(pl.x, pl.y, pl.z); montrerMarque(pose.o, pl); } return; }
   const o = choisi; if (!o || E.pose(BY_ID[o.type]) === 'mur') return;
   const pl = calculerPlace(o, o.x, o.z, (o.r + Math.PI / 2) % (2 * Math.PI));
   if (!pl.ok) { toast('⚠️ ' + esc(pl.raison)); return; }
-  Object.assign(o, { x: pl.x, z: pl.z, r: pl.r, y: pl.y }); afficherObjet(o); choisir(o); enregistrer();
+  const ancien = { x: o.x, z: o.z, r: o.r }, enfants = posesDessus(o);
+  Object.assign(o, { x: pl.x, z: pl.z, r: pl.r, y: pl.y }); suivre(enfants, ancien, o); afficherObjet(o); choisir(o); enregistrer();
 }
 function commencerPose(o) {
   annulerPose(); fermerPanneau();
   const g = fabriquer(o.type, extraDe(o)); g.visible = false; g.traverse(m => { if (m.isMesh) m.castShadow = false; }); scene.add(g);
   if (o.place) retirerObjet(o.uid);
-  pose = { o, g, r: o.r || 0, place: null, etaitPlace: o.place, ancien: { x: o.x, z: o.z, y: o.y, r: o.r, piece: o.piece } };
+  pose = { o, g, r: o.r || 0, place: null, etaitPlace: o.place, enfants: o.place ? posesDessus(o) : [], ancien: { x: o.x, z: o.z, y: o.y, r: o.r, piece: o.piece } };
   $('#mr-pose').hidden = false; $('#mr-pose').classList.remove('invalide'); $('#mr-pose-texte').textContent = BY_ID[o.type].name + ' : touche l’endroit choisi.';
   $('#mr-guide').hidden = true;
 }
 function terminerPose(pl) {
-  const o = pose.o; scene.remove(pose.g); pose = null; marque.visible = false; $('#mr-pose').hidden = true; $('#mr-guide').hidden = false;
+  const o = pose.o, { enfants, ancien, etaitPlace } = pose; scene.remove(pose.g); pose = null; controls.enabled = true; marque.visible = false; $('#mr-pose').hidden = true; $('#mr-guide').hidden = false;
   Object.assign(o, { x: pl.x, z: pl.z, r: pl.r, y: pl.y, piece: pl.piece, place: true });
+  if (etaitPlace && enfants.length) suivre(enfants, ancien, o);
   etat.stats.poses++; afficherObjet(o); enregistrer(); majStock(); verifierControles(); verifierObjectifs(); vie.majEquipe();
   toast('✅ ' + esc(BY_ID[o.type].name) + ' : posé.');
 }
 function annulerPose() {
-  if (!pose) return; const { o, g, etaitPlace, ancien } = pose; scene.remove(g); pose = null; marque.visible = false;
+  if (!pose) return; const { o, g, etaitPlace, ancien } = pose; scene.remove(g); pose = null; controls.enabled = true; marque.visible = false;
   $('#mr-pose').hidden = true; $('#mr-guide').hidden = false;
   if (etaitPlace) { Object.assign(o, ancien); afficherObjet(o); }
 }
@@ -814,4 +864,4 @@ const vie = creerVie({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, gagn
   redessiner: () => { if (panneau === 'equipe') dessinerPanneau(); } });
 $('#mr-ouvrir').onclick = () => (vie.enService() ? vie.finir(true) : vie.ouvrir());
 const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
-window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie };
+window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, calculerPlace, posesDessus };
