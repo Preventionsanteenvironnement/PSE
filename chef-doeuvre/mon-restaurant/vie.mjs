@@ -2,6 +2,8 @@
 // et les dangers qui surgissent pendant le service (séances 3 à 7). Aucun chronomètre : rien ne presse l'élève,
 // le service s'arrête tant qu'un danger n'est pas écarté.
 import { INCIDENTS, ETAPES } from './incidents.mjs';
+import { PANNES, ETAPES_PANNE } from './pannes.mjs';
+import { POSTES, ACCUEIL, CANDIDATS } from './recrutement.mjs';
 import { SKINS, HAIRS } from './bibliotheque-3d/personnages-core.mjs';
 import { creerPersonneAnimee } from './bibliotheque-3d/restaurant/animes.mjs';
 
@@ -66,6 +68,7 @@ export function creerVie(ctx) {
     chef = personne(e.equipe.chef, posteChef());
     serveur = personne(e.equipe.serveur, { x: POSTE_SERVEUR[0], z: POSTE_SERVEUR[1], r: 0 });
     serveur.taches = [];
+    majSalaries(); majPannes();
   }
 
   // ───────── Déplacements ─────────
@@ -126,10 +129,12 @@ export function creerVie(ctx) {
   function ouvrir() {
     const e = etat(), pl = places(), manque = [];
     if (!pl.length) manque.push('🪑 une table avec des chaises dans la salle (ou sur la terrasse)');
-    if (!E.CONTROLES.find(c => c.id === 'cuire').test(e.objets, e)) manque.push('🔥 un appareil de cuisson dans la cuisine');
+    if (!E.CONTROLES.find(c => c.id === 'cuire').test(e.objets, e)) manque.push('🔥 un appareil de cuisson qui marche, dans la cuisine');
+    if (Object.keys(e.pannes || {}).length) manque.push('🔧 un appareil est en panne : touche « En panne » pour le signaler');
     if (manque.length) {
+      if (manque.length === 1 && manque[0].startsWith('🔧')) { /* une panne seule n'empêche pas d'ouvrir */ } else {
       message(`<h2>${son('Avant d’ouvrir, il manque : ' + manque.join(', '))}Avant d’ouvrir, il manque :</h2><ul class="mr-manques">${manque.map(m => `<li>${esc(m)}</li>`).join('')}</ul><div class="mr-haut"><button class="mr-btn mr-brique" data-fermer onclick="document.querySelector('[data-panneau=magasins]').click()">🛍️ Aller aux magasins</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>`);
-      return;
+      return; }
     }
     ctx.avantService();
     const j = aujourdhui(), paye = (e.services.jours[j] || 0) < E.GAINS.servicesParJour;
@@ -179,7 +184,7 @@ export function creerVie(ctx) {
     c.assiette = a; c.etat = 'mange'; c.t = 0; oterBulle(c.bulle); c.bulle = bulle(c.g, c.plat ? '😋' + c.plat.emoji : '😋', { h: 1.55 });
   }
   function payer(c) {
-    const gain = E.GAINS.client + bonusDeco() + bonusCarte();
+    const gain = E.GAINS.client + bonusDeco() + bonusCarte() + bonusEquipe();
     service.servis++; if (service.paye) service.recette += gain;
     oterBulle(c.bulle); const b = bulle(c.g, service.paye ? `+${gain} 🪙` : '👋', { h: 1.7, classe: 'paie' }); setTimeout(() => oterBulle(b), 1600);
     if (c.assiette) { scene.remove(c.assiette); c.assiette = null; }
@@ -280,9 +285,10 @@ export function creerVie(ctx) {
     if (s.paye && (s.servis > 0 || s.recette > 0)) e.services.jours = { [j]: (e.services.jours[j] || 0) + 1 };
     const reste = E.GAINS.servicesParJour - (e.services.jours[j] || 0);
     message(`<h2>${son('Le service est fini. ' + s.servis + ' clients servis.')}${s.servis >= s.total && !force ? '🎉' : '🔔'} Le service est fini !</h2>
-      <div class="mr-bilan"><div><span>😋</span><small>Clients servis</small><b>${s.servis}</b></div><div><span>🪙</span><small>Recette</small><b>${s.paye ? '+' + fmt(gain) : '—'}</b></div><div><span>🪴</span><small>Bonus déco / client</small><b>+${bonusDeco()}</b></div><div><span>📜</span><small>Bonus carte / client</small><b>+${bonusCarte()}</b></div></div>
+      <div class="mr-bilan"><div><span>😋</span><small>Clients servis</small><b>${s.servis}</b></div><div><span>🪙</span><small>Recette</small><b>${s.paye ? '+' + fmt(gain) : '—'}</b></div><div><span>🪴</span><small>Bonus déco / client</small><b>+${bonusDeco()}</b></div><div><span>📜</span><small>Bonus carte / client</small><b>+${bonusCarte()}</b></div><div><span>👥</span><small>Bonus équipe / client</small><b>+${bonusEquipe()}</b></div></div>
       <p class="mr-sous">${s.paye ? `Services payés encore possibles aujourd’hui : ${Math.max(0, reste)}.` : 'Les services payés sont finis pour aujourd’hui : reviens demain ! Les exercices rapportent toujours.'} Plus de déco et plus de plats à ta carte = des clients plus contents.</p>
       <div class="mr-haut"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div>`);
+    setTimeout(declencherPanne, 2500);
     if (gain) gagner(gain, 'Service : ' + s.servis + ' client' + (s.servis > 1 ? 's' : '') + ' servi' + (s.servis > 1 ? 's' : '')); else enregistrer();
     ctx.verifierObjectifs();
   }
@@ -290,6 +296,8 @@ export function creerVie(ctx) {
   // ───────── Boucle ─────────
   function tick(dt, t) {
     dt = Math.min(dt, .05);
+    for (const s of salaries) s.g.userData.p?.userData.poser(s.action, anim() ? t : .5);
+    if (tech) tickTech(dt, t);
     if (chef) { chef.g.rotation.y = chef.base.r + (anim() ? Math.sin(t * .7) * .35 : 0); const m = chef.g.children[0]; if (m) m.position.y = anim() ? Math.abs(Math.sin(t * 2.2)) * .012 : 0; }
     if (service && !service.incident) {
       service.prochain -= dt;
@@ -327,8 +335,10 @@ export function creerVie(ctx) {
   function htmlEquipe() {
     const e = etat(), p = e.equipe[quiEquipe], chefOk = E.tenueComplete(e.equipe.chef.tenue);
     const rangee = (titre, cle, liste) => `<h3>${esc(titre)}</h3><div class="mr-nuances">${liste.map(([v, nom, style]) => `<button class="mr-nuance ${p[cle] === v ? 'choisie' : ''}" data-eq="${cle}:${v}">${style ? `<span class="pastille" style="${style}"></span>` : ''}${esc(nom)}</button>`).join('')}</div>`;
-    return `<h2>${son('Mon équipe. Choisis l’apparence, puis habille ton cuisinier avec la tenue professionnelle.')}Mon équipe</h2>
-     <div class="mr-onglets"><button data-qui="chef" class="${quiEquipe === 'chef' ? 'actif' : ''}">👩‍🍳 Le cuisinier</button><button data-qui="serveur" class="${quiEquipe === 'serveur' ? 'actif' : ''}">🧑‍🍽 Le serveur</button></div>
+    const debut = `<h2>${son('Mon équipe. Choisis l’apparence, puis habille ton cuisinier avec la tenue professionnelle. Tu peux aussi recruter des salariés.')}Mon équipe</h2>
+     <div class="mr-onglets"><button data-qui="chef" class="${quiEquipe === 'chef' ? 'actif' : ''}">👩‍🍳 Le cuisinier</button><button data-qui="serveur" class="${quiEquipe === 'serveur' ? 'actif' : ''}">🧑‍🍽 Le serveur</button><button data-qui="recruter" class="${quiEquipe === 'recruter' ? 'actif' : ''}">➕ Recruter</button></div>`;
+    if (quiEquipe === 'recruter') return debut + htmlRecruter();
+    return debut + `
      <div class="mr-portrait"><img data-perso="${quiEquipe}" alt="Aperçu du personnage"></div>
      ${rangee('Personnage', 'sex', [['femme', 'Femme'], ['homme', 'Homme']])}
      ${rangee('Peau', 'skin', SKINS.map((c, i) => [c, 'Teinte ' + (i + 1), 'background:' + c]))}
@@ -345,11 +355,176 @@ export function creerVie(ctx) {
   function clicEquipe(t) {
     const e = etat(), p = e.equipe[quiEquipe], d = t.dataset;
     if (d.qui) { quiEquipe = d.qui; return true; }
+    if (d.recruter) { lancerRecrutement(d.recruter); return false; }
     if (d.eq) { const [k, v] = d.eq.split(':'); p[k] = v; }
     else if (d.tenue) { const [k, v] = d.tenue.split(':'); p.tenue[k] = v || null; }
     else return false;
     majEquipe(); enregistrer(); ctx.verifierControles(); ctx.verifierObjectifs(); return true;
   }
 
-  return { majEquipe, ouvrir, finir, enService, tick, htmlEquipe, apresRendu, clicEquipe };
+  // ═════════ Les pannes et les signalements ═════════
+  let bullesPannes = [], P = null, tech = null;
+  const typePanne = type => PANNES.find(x => x.types.includes(type));
+  function majPannes() {
+    const e = etat(); e.pannes = e.pannes || {};
+    for (const b of bullesPannes) oterBulle(b); bullesPannes = [];
+    for (const [uid, pa] of Object.entries(e.pannes)) {
+      const o = e.objets.find(x => x.uid === uid); if (!o) { delete e.pannes[uid]; continue; }
+      o.panne = true; const g = ctx.objets3d.get(uid); if (!g || !o.place) continue;
+      const enReparation = tech?.uid === uid;
+      bullesPannes.push(bulle(g, enReparation ? '🔧 Réparation…' : `🔧 En panne <small>Signaler</small>`, { h: BY_ID[o.type].size[1] + .5, classe: 'danger', bouton: enReparation ? null : () => ouvrirPanne(uid) }));
+    }
+  }
+  function declencherPanne() {
+    const e = etat(); if (service || tech) return; e.pannes = e.pannes || {};
+    if (Object.keys(e.pannes).length || (e.services.total || 0) < 2 || Math.random() > .5) return;
+    const vues = e.pannesVues || {};
+    const possibles = e.objets.filter(o => o.place && typePanne(o.type));
+    if (!possibles.length) return;
+    const neufs = possibles.filter(o => !vues[typePanne(o.type).id]), o = hasard(neufs.length ? neufs : possibles), pa = typePanne(o.type);
+    e.pannes[o.uid] = { id: pa.id, depuis: aujourdhui() }; o.panne = true;
+    enregistrer(); majPannes(); ctx.verifierControles();
+    ctx.viser(o.x, o.z);
+    toast(`${pa.signe} ${esc(pa.titre)} ! Touche « En panne » pour le signaler.`); dire('Attention : ' + pa.titre + '. Touche « En panne » pour le signaler.');
+  }
+  function ouvrirPanne(uid) {
+    const e = etat(), pa = PANNES.find(x => x.id === e.pannes[uid]?.id); if (!pa) return;
+    if (!P || P.uid !== uid) P = { uid, pa, k: 0, erreurs: 0 };
+    if (P.k >= ETAPES_PANNE.length) { bilanPanne(); return; }
+    const et = ETAPES_PANNE[P.k]; P.choix = melanger(pa[et.id].map((t, i) => ({ t, bon: i === 0 })));
+    message(`<div class="mr-incident">
+      <div class="mr-chaine">${ETAPES_PANNE.map((x, i) => `<span class="${i < P.k ? 'fait' : i === P.k ? 'ici' : ''}">${x.icone} ${esc(x.titre)}</span>`).join('<i>→</i>')}</div>
+      <p class="mr-situation">${son(pa.situation)}<b>${pa.signe} Ce que tu vois :</b> ${esc(pa.situation)}</p>
+      <h2>${son(et.question)}${et.icone} ${esc(et.question)}</h2>
+      <div class="mr-choix">${P.choix.map((c, i) => `<div style="display:flex;gap:.4rem;align-items:center"><button class="mr-btn" style="flex:1" data-panne="${i}">${esc(c.t)}</button>${son(c.t)}</div>`).join('')}</div>
+      <p class="mr-retour" id="mr-panne-retour"></p></div>`);
+  }
+  document.getElementById('mr-message-contenu').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-panne]'); if (!b || !P || b.disabled) return;
+    const c = P.choix[+b.dataset.panne], r = document.getElementById('mr-panne-retour');
+    if (c.bon) {
+      b.classList.add('bon'); document.querySelectorAll('[data-panne]').forEach(x => { x.disabled = true; });
+      r.textContent = '✅ Oui : ' + c.t; dire('Oui ! ' + c.t); P.k++;
+      const cur = P; setTimeout(() => { if (P === cur && document.getElementById('mr-message').open) (P.k < ETAPES_PANNE.length ? ouvrirPanne(P.uid) : bilanPanne()); }, 1200);
+    } else { b.classList.add('faux'); b.disabled = true; P.erreurs++; r.textContent = 'Pas tout à fait. Relis ce que tu vois, puis choisis une autre réponse.'; dire('Pas tout à fait. Essaie encore.'); }
+  });
+  function bilanPanne() {
+    const pa = P.pa;
+    message(`<div class="mr-incident"><h2>${son('Bien signalé ! ' + pa.explication)}📣 Bien signalé !</h2>
+      <div class="mr-bilan">${ETAPES_PANNE.map(x => `<div><span>${x.icone}</span><small>${esc(x.titre)}</small><b>${esc(pa[x.id][0])}</b></div>`).join('')}</div>
+      <p class="mr-retenir">${esc(pa.explication)}</p>
+      <p class="mr-sous">Le contrat d’entretien du restaurant paie la réparation. Pour éviter les pannes : l’entretien et les vérifications régulières.</p>
+      <div class="mr-haut"><button class="mr-btn mr-vert" id="mr-technicien">🔧 Appeler le technicien</button></div></div>`);
+    document.getElementById('mr-technicien').onclick = () => { document.getElementById('mr-message').close(); appelerTechnicien(); };
+  }
+  function devant(o, d = .75) {
+    const x = o.x + Math.sin(o.r) * d, z = o.z + Math.cos(o.r) * d, k = E.PIECES.find(p => p.id === o.piece) || E.PIECES[0];
+    return [Math.min(k.x1 - .3, Math.max(k.x0 + .3, x)), Math.min(k.z1 - .3, Math.max(k.z0 + .3, z))];
+  }
+  function appelerTechnicien() {
+    const e = etat(), cur = P; P = null; if (!cur) return;
+    const o = e.objets.find(x => x.uid === cur.uid); if (!o) { delete e.pannes[cur.uid]; majPannes(); return; }
+    const cote = Math.random() < .5 ? -1 : 1, g = personneAnimee({ role: 'equipe', tenue: 'plonge', sex: Math.random() < .5 ? 'femme' : 'homme', skin: hasard(SKINS), hair: hasard(HAIRS.slice(0, 3)), hairStyle: 'court', finish: 'blue' });
+    g.position.set(cote * 11.5, 0, 10.6); scene.add(g);
+    const [fx, fz] = devant(o), dedans = o.z < 0 ? [[0, 4.2], [0, .6], [fx, Math.min(fz, -.3)]] : [[0, 4.2]];
+    tech = { g, uid: o.uid, pa: cur.pa, erreurs: cur.erreurs, cote, chemin: [[cote * 1.2, 10.3], [0, 9.2], [0, 5.9], ...dedans, [fx, fz]], vitesse: 1.6, etat: 'va', t: 0, cible: o };
+    tech.bulle = bulle(g, '🔧', { h: 2 }); majPannes(); ctx.viser(o.x, o.z);
+    dire('Le technicien arrive pour réparer.');
+  }
+  function tickTech(dt, t) {
+    const T = tech, p = T.g.userData.p?.userData;
+    if (T.etat === 'va') { p?.poser('marcher', anim() ? t : .5); if (avancer(T, dt)) { T.etat = 'repare'; T.t = 0; T.g.rotation.y = Math.atan2(T.cible.x - T.g.position.x, T.cible.z - T.g.position.z); } }
+    else if (T.etat === 'repare') { p?.poser('laver', anim() ? t : .5); T.t += dt; if (T.t > 4) finirReparation(); }
+    else if (T.etat === 'part') { p?.poser('marcher', anim() ? t : .5); if (avancer(T, dt)) { oterBulle(T.bulle); scene.remove(T.g); tech = null; } }
+  }
+  function finirReparation() {
+    const T = tech, e = etat(), o = e.objets.find(x => x.uid === T.uid);
+    if (o) delete o.panne; delete e.pannes[T.uid];
+    e.pannesVues = e.pannesVues || {}; const premiere = !e.pannesVues[T.pa.id]; e.pannesVues[T.pa.id] = (e.pannesVues[T.pa.id] || 0) + 1;
+    oterBulle(T.bulle); T.bulle = bulle(T.g, '✅ Réparé', { h: 2, classe: 'paie' });
+    const g = premiere ? E.GAINS.incident + (T.erreurs ? 0 : 5) : 5;
+    gagner(g, 'Panne signalée : ' + T.pa.titre);
+    T.etat = 'part'; const back = T.chemin; void back;
+    T.chemin = (T.cible.z < 0 ? [[0, .6], [0, 4.2]] : [[0, 4.2]]).concat([[0, 5.9], [0, 9.2], [T.cote * 1.2, 10.3], [T.cote * 11.5, 10.6]]);
+    majPannes(); ctx.verifierControles(); ctx.verifierObjectifs();
+  }
+
+  // ═════════ Recruter des salariés ═════════
+  let salaries = [];
+  const bonusEquipe = () => Math.min(3, (etat().salaries || []).length);
+  function posteSalarie(s, i) {
+    const e = etat(), po = POSTES.find(x => x.id === s.poste), k = E.PIECES.find(p => p.id === po.piece);
+    const types = { commis: ['table', 'island', 'resto1-plan'], plongeur: ['double-sink', 'sink', 'dishwasher'], serveur2: [] }[po.id] || [];
+    const o = e.objets.find(x => x.place && x.piece === po.piece && types.includes(x.type) && !x.panne);
+    if (o) { const [x, z] = devant(o, BY_ID[o.type].size[2] / 2 + .4); return { x, z, r: o.r + Math.PI }; }
+    if (po.id === 'serveur2') return { x: -POSTE_SERVEUR[0], z: POSTE_SERVEUR[1] + .2 + i * .1, r: 0 };
+    return { x: (k.x0 + k.x1) / 2 + i * .5, z: (k.z0 + k.z1) / 2, r: Math.PI };
+  }
+  function majSalaries() {
+    for (const s of salaries) scene.remove(s.g); salaries = [];
+    (etat().salaries || []).forEach((s, i) => {
+      const po = POSTES.find(x => x.id === s.poste); if (!po) return;
+      const g = personneAnimee({ role: 'equipe', tenue: po.tenue, sex: s.sex, skin: s.skin, hair: s.hair, hairStyle: s.hairStyle, finish: s.finish || 'green', barbe: !!s.barbe, lunettes: !!s.lunettes });
+      const pos = posteSalarie(s, i); g.position.set(pos.x, 0, pos.z); g.rotation.y = pos.r; scene.add(g);
+      salaries.push({ g, action: po.action });
+    });
+  }
+  function htmlRecruter() {
+    const e = etat(), n = E.etoiles(e.objets, e), deja = e.salaries || [];
+    return `<p class="mr-sous">${son('Recruter un salarié. Choisis un poste, remets-lui ses équipements de travail, puis fais-lui l’accueil sécurité.')}Chaque salarié travaille dans ton restaurant et rapporte <b>+1 🪙</b> par client servi.</p>
+     ${deja.length ? `<h3>Mon équipe</h3><div class="mr-liste">${deja.map(s => { const po = POSTES.find(x => x.id === s.poste); return `<div class="mr-carte ok"><div class="txt"><b>${po.emoji} ${esc(s.prenom)}</b><small>${esc(po.nom)} · arrivé(e) le ${esc(s.depuis)}</small></div></div>`; }).join('')}</div>` : ''}
+     <h3>Les postes</h3><div class="mr-liste">${POSTES.map(po => { const pris = deja.some(s => s.poste === po.id), ok = n >= po.etoiles;
+       return `<div class="mr-carte ${pris ? 'ok' : ''}"><div class="txt"><b>${po.emoji} ${esc(po.nom)}</b><small>${esc(po.texte)}${ok ? '' : ` · ⭐ ${po.etoiles} étoiles au contrôle`}</small></div>${son(po.nom + '. ' + po.texte)}${pris ? '<span class="mr-badge">Recruté</span>' : `<button class="mr-btn ${ok ? 'mr-or' : 'mr-gris'}" data-recruter="${po.id}" ${ok ? '' : 'disabled'}>${ok ? 'Recruter' : '🔒'}</button>`}</div>`; }).join('')}</div>`;
+  }
+  let R = null;
+  function lancerRecrutement(id) {
+    const po = POSTES.find(x => x.id === id); if (!po) return;
+    const candidats = melanger(CANDIDATS).slice(0, 3).map(c => ({ ...c, skin: hasard(SKINS), hair: hasard(HAIRS.slice(0, 3)), finish: hasard(['blue', 'green', 'yellow', 'red']) }));
+    R = { po, candidats, etape: 'choix', remis: new Set(), q: 0, erreurs: 0, ordre: ACCUEIL.map(a => melanger(a.choix.map((t, i) => ({ t, bon: i === 0 })))) };
+    dessinerRecrutement();
+  }
+  function dessinerRecrutement() {
+    const { po } = R, fil = ['Choisir', 'Équiper', 'Accueil sécurité', 'Bienvenue'], idx = { choix: 0, equiper: 1, accueil: 2, fin: 3 }[R.etape];
+    const chaine = `<div class="mr-chaine">${fil.map((f, i) => `<span class="${i < idx ? 'fait' : i === idx ? 'ici' : ''}">${f}</span>`).join('<i>→</i>')}</div>`;
+    if (R.etape === 'choix') message(`<div class="mr-incident">${chaine}<h2>${son('Qui veux-tu recruter comme ' + po.nom + ' ?')}${po.emoji} Recruter : ${esc(po.nom)}</h2><p class="mr-sous">${esc(po.texte)} Choisis la personne.</p>
+      <div class="mr-choix">${R.candidats.map((c, i) => `<button class="mr-btn" data-cand="${i}">${c.sex === 'femme' ? '👩' : '👨'} ${esc(c.prenom)}</button>`).join('')}</div></div>`);
+    else if (R.etape === 'equiper') message(`<div class="mr-incident">${chaine}<h2>${son('Remets à ' + R.c.prenom + ' ses équipements de travail. Choisis tout ce qu’il faut, et seulement ce qu’il faut.')}🧥 Les équipements de ${esc(R.c.prenom)}</h2>
+      <p class="mr-sous">L’employeur fournit les équipements de travail. Touche tout ce qu’il faut pour ce poste, puis « Remettre ».</p>
+      <div class="mr-nuances">${po.equipements.map(q => `<button class="mr-nuance ${R.remis.has(q.id) ? 'choisie' : ''}" data-equip="${q.id}">${R.remis.has(q.id) ? '✅ ' : ''}${esc(q.nom)}</button>`).join('')}</div>
+      <p class="mr-retour" id="mr-rec-retour">${R.msg || ''}</p><div class="mr-haut"><button class="mr-btn mr-vert" data-remettre>🎁 Remettre</button></div></div>`);
+    else if (R.etape === 'accueil') { const a = ACCUEIL[R.q];
+      message(`<div class="mr-incident">${chaine}<p class="mr-situation">Le premier jour, tu fais à ${esc(R.c.prenom)} l’<b>accueil sécurité</b> (${R.q + 1} / ${ACCUEIL.length}).</p><h2>${son(a.q)}${esc(a.q)}</h2>
+      <div class="mr-choix">${R.ordre[R.q].map((c, i) => `<div style="display:flex;gap:.4rem;align-items:center"><button class="mr-btn" style="flex:1" data-acc="${i}">${esc(c.t)}</button>${son(c.t)}</div>`).join('')}</div><p class="mr-retour" id="mr-rec-retour"></p></div>`); }
+    else message(`<div class="mr-incident" style="text-align:center">${chaine}<p style="font-size:3rem;margin:.2rem">${po.emoji}</p><h2>${son('Bienvenue à ' + R.c.prenom + ' dans ton équipe !')}Bienvenue à ${esc(R.c.prenom)} !</h2>
+      <p class="mr-retenir">Un nouveau salarié reçoit ses équipements et un accueil sécurité dès le premier jour. On lui montre les gestes, les dangers et qui prévenir.</p>
+      <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Au travail !</button></div></div>`);
+  }
+  document.getElementById('mr-message-contenu').addEventListener('click', ev => {
+    if (!R) return; const t = ev.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset;
+    if (d.cand) { R.c = R.candidats[+d.cand]; R.etape = 'equiper'; dessinerRecrutement(); }
+    else if (d.equip) { R.remis.has(d.equip) ? R.remis.delete(d.equip) : R.remis.add(d.equip); R.msg = ''; dessinerRecrutement(); }
+    else if (d.remettre !== undefined) {
+      const manque = R.po.equipements.filter(q => q.bon && !R.remis.has(q.id)), trop = R.po.equipements.filter(q => !q.bon && R.remis.has(q.id));
+      if (!manque.length && !trop.length) { R.etape = 'accueil'; R.msg = ''; dire('Bravo, tout est remis.'); dessinerRecrutement(); return; }
+      R.erreurs++;
+      R.msg = (trop.length ? '❌ À retirer : ' + trop.map(q => q.nom + ' (' + q.pourquoi + ')').join(' ; ') + '. ' : '') + (manque.length ? `Il manque encore ${manque.length} équipement${manque.length > 1 ? 's' : ''}.` : '');
+      dire(R.msg); dessinerRecrutement();
+    }
+    else if (d.acc) {
+      const c = R.ordre[R.q][+d.acc], r = document.getElementById('mr-rec-retour');
+      if (!c.bon) { t.classList.add('faux'); t.disabled = true; R.erreurs++; r.textContent = 'Pas tout à fait. Essaie encore.'; dire('Pas tout à fait.'); return; }
+      t.classList.add('bon'); document.querySelectorAll('[data-acc]').forEach(x => { x.disabled = true; }); dire('Oui ! ' + c.t);
+      const cur = R; setTimeout(() => { if (R !== cur) return; R.q++; if (R.q >= ACCUEIL.length) embaucher(); else dessinerRecrutement(); }, 1000);
+    }
+  });
+  document.getElementById('mr-message').addEventListener('close', () => { if (R && R.etape !== 'fin') R = null; else if (R?.etape === 'fin') { R = null; ctx.redessiner?.(); } P = null; });
+  function embaucher() {
+    const e = etat(), c = R.c; e.salaries = e.salaries || [];
+    if (!e.salaries.some(s => s.poste === R.po.id)) e.salaries.push({ poste: R.po.id, prenom: c.prenom, sex: c.sex, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, barbe: !!c.barbe, lunettes: !!c.lunettes, finish: c.finish, depuis: aujourdhui() });
+    R.etape = 'fin'; dessinerRecrutement(); majSalaries();
+    gagner(E.GAINS.exoPremier + (R.erreurs ? 0 : 10), 'Nouveau salarié : ' + c.prenom);
+    ctx.verifierObjectifs();
+  }
+
+  return { majEquipe, ouvrir, finir, enService, tick, htmlEquipe, apresRendu, clicEquipe, declencherPanne };
 }

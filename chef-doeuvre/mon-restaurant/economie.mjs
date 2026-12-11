@@ -138,7 +138,7 @@ export const EQUIPE_DEPART = {
 };
 export const TABLES = ['dining-table', 'round-table', 'resto1-table-haute', 'resto1-table-exterieure', 'resto2-table-2-ronde', 'resto2-table-4-carree', 'resto2-table-6-rectangle', 'resto2-table-4-ronde', 'resto2-table-2-carree'];
 export const CHAISES = ['psr-chair', 'chair', 'resto1-chaise', 'resto1-chaise-exterieure', 'resto1-tabouret', 'resto1-banquette', 'resto2-chaise-bistrot', 'resto2-chaise-scandinave', 'resto2-chaise-industrielle', 'resto2-chaise-rotin', 'resto2-banquette-angle', 'resto2-banc-terrasse'];
-const dans = (objs, piece, types) => objs.filter(o => o.place && (!piece || o.piece === piece) && types.includes(o.type)).length;
+const dans = (objs, piece, types) => objs.filter(o => o.place && !o.panne && (!piece || o.piece === piece) && types.includes(o.type)).length;
 export const CONTROLES = [
   { id: 'mains',    titre: 'Se laver les mains en cuisine', icone: '🧼', aide: 'Un lave-mains, du savon et de l’essuie-mains dans la cuisine.', test: o => dans(o, 'cuisine', ['handwash']) && dans(o, 'cuisine', ['soap']) && dans(o, 'cuisine', ['paper']) },
   { id: 'froid',    titre: 'Garder les aliments au froid', icone: '❄️', aide: 'Une armoire frigorifique positive dans la cuisine ou la réserve.', test: o => dans(o, 'cuisine', ['fridge']) || dans(o, 'reserve', ['fridge']) },

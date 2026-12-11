@@ -810,7 +810,8 @@ function viser(x, z) { const c = new THREE.Vector3(x, 0, z), dir = camera.positi
 const vie = creerVie({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, gagner, toast, message, dire, son, esc, fmt, enregistrer, objets3d, aujourdhui, pieceA, empreinte, viser,
   etat: () => etat, animations: () => animations, verifierControles, verifierObjectifs: () => verifierObjectifs(),
   vignettePerso: (type, outfit) => vignette(type, [300, 360], { outfit }),
-  avantService: () => { annulerPose(); deselectionner(); fermerPanneau(); } });
+  avantService: () => { annulerPose(); deselectionner(); fermerPanneau(); },
+  redessiner: () => { if (panneau === 'equipe') dessinerPanneau(); } });
 $('#mr-ouvrir').onclick = () => (vie.enService() ? vie.finir(true) : vie.ouvrir());
 const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
 window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie };

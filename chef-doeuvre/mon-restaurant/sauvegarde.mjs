@@ -26,7 +26,7 @@ export function etatNeuf(code, modele) {
     sols: Object.fromEntries(E.PIECES.map(p => [p.id, p.sol])), mur: 'creme', solsAchetes: [], peinturesAchetees: ['creme'],
     objets: E.DEPART.map((d, i) => ({ uid: 'd' + i, type: d.type, x: d.x, z: d.z, r: d.r, y: null, piece: d.piece, place: true, prix: 0 })),
     agrandi: [], exos: {}, quiz: { total: 0, jours: {} }, bonus3d: {}, controles: {}, objectifs: {},
-    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {}, carte: {},
+    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {}, carte: {}, pannes: {}, pannesVues: {}, salaries: [],
     stats: { achats: 0, poses: 0, deco: 0 }, maj: '',
   };
 }
@@ -94,6 +94,6 @@ export function fusionner(a, b) {
   if (!a) return b; if (!b) return a;
   const r = (a.maj || '') >= (b.maj || '') ? a : b, o = r === a ? b : a;
   const out = JSON.parse(JSON.stringify(r));
-  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs', 'incidents', 'carte']) out[k] = { ...o[k], ...r[k] };
+  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs', 'incidents', 'carte', 'pannesVues']) out[k] = { ...o[k], ...r[k] };
   return out;
 }
