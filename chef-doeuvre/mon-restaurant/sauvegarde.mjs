@@ -26,7 +26,7 @@ export function etatNeuf(code, modele) {
     sols: Object.fromEntries(E.PIECES.map(p => [p.id, p.sol])), mur: 'creme', solsAchetes: [], peinturesAchetees: ['creme'],
     objets: E.DEPART.map((d, i) => ({ uid: 'd' + i, type: d.type, x: d.x, z: d.z, r: d.r, y: null, piece: d.piece, place: true, prix: 0 })),
     agrandi: [], exos: {}, quiz: { total: 0, jours: {} }, bonus3d: {}, controles: {}, objectifs: {},
-    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {}, carte: {}, pannes: {}, pannesVues: {}, salaries: [], missions: {}, ncVues: {}, niveauxPayes: {}, inspections: 0, livraisons: 0,
+    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {}, carte: {}, pannes: {}, pannesVues: {}, salaries: [], missions: {}, ncVues: {}, niveauxPayes: {}, cadeauxRecus: {}, inspections: 0, livraisons: 0,
     stats: { achats: 0, poses: 0, deco: 0 }, maj: '',
   };
 }
@@ -90,11 +90,29 @@ export async function ecrireEnLigne(code, s) {
 }
 // Deux versions (ordinateur / en ligne) : on garde la plus récente ; les récompenses déjà
 // touchées sont réunies, pour qu'aucune ne soit payée deux fois.
+// Journal des gains : chaque gain porte un identifiant. À la fusion, un gain fait sur l'autre
+// appareil (absent de la version gardée) est rajouté aux pièces : rien n'est perdu, rien n'est doublé.
+const MAX_JOURNAL = 1500;
+export function noterGain(s, n) {
+  if (!n) return; s.journal = s.journal || [];
+  s.journal.push([Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, Date.now()]);
+  if (s.journal.length > MAX_JOURNAL) s.journal.splice(0, s.journal.length - MAX_JOURNAL);
+}
 export function fusionner(a, b) {
   if (!a) return b; if (!b) return a;
   const r = (a.maj || '') >= (b.maj || '') ? a : b, o = r === a ? b : a;
   const out = JSON.parse(JSON.stringify(r));
-  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs', 'incidents', 'carte', 'pannesVues', 'missions', 'ncVues', 'niveauxPayes']) out[k] = { ...o[k], ...r[k] };
+  if (Array.isArray(o.journal) && o.journal.length) {
+    const vus = new Set((out.journal || []).map(x => x[0]));
+    const depuis = out.journal?.length >= MAX_JOURNAL ? out.journal[0][2] : 0; // trop ancien : déjà oublié ici
+    const manquants = o.journal.filter(x => !vus.has(x[0]) && x[2] >= depuis);
+    if (manquants.length) {
+      const n = manquants.reduce((t, x) => t + (x[1] || 0), 0);
+      out.pieces = (out.pieces || 0) + n; out.gagne = (out.gagne || 0) + n;
+      out.journal = [...(out.journal || []), ...manquants].sort((x, y) => x[2] - y[2]).slice(-MAX_JOURNAL);
+    }
+  }
+  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs', 'incidents', 'carte', 'pannesVues', 'missions', 'ncVues', 'niveauxPayes', 'cadeauxRecus']) out[k] = { ...o[k], ...r[k] };
   for (const k of ['inspections', 'livraisons']) out[k] = Math.max(o[k] || 0, r[k] || 0);
   return out;
 }

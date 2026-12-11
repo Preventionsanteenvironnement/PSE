@@ -13,7 +13,7 @@ const melanger = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0])
 const hasard = a => a[Math.floor(Math.random() * a.length)];
 const angle = (de, vers, k) => { let d = vers - de; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return de + d * k; };
 
-const CUISSON = ['range', 'island', 'island-hood', 'oven', 'convection', 'griddle', 'fryer'];
+import { CUISSON } from './economie.mjs';
 const COULEURS = ['blue', 'yellow', 'red', 'green', 'white', 'wood'];
 // Clients animés (lot 2 de Codex) : une personne différente à chaque fois, adultes de tous âges.
 function optionsClient(fauteuil) {
@@ -256,7 +256,7 @@ export function creerVie(ctx) {
     if (c.bon) {
       b.classList.add('bon'); document.querySelectorAll('[data-inc]').forEach(x => { x.disabled = true; });
       r.textContent = '✅ Oui : ' + c.t; dire('Oui ! ' + c.t);
-      I.k++; setTimeout(() => (I.k < ETAPES.length ? ouvrirIncident() : bilanIncident()), 1200);
+      I.k++; setTimeout(() => { if (!service || service.incident !== I) return; (I.k < ETAPES.length ? ouvrirIncident() : bilanIncident()); }, 1200);
     } else {
       b.classList.add('faux'); b.disabled = true; I.erreurs++;
       r.textContent = 'Pas tout à fait. Relis la situation, puis choisis une autre réponse.'; dire('Pas tout à fait. Essaie encore.');
@@ -286,10 +286,10 @@ export function creerVie(ctx) {
     const s = service; service = null;
     for (const c of s.clients) { scene.remove(c.g); if (c.assiette) scene.remove(c.assiette); oterBulle(c.bulle); }
     if (s.incident) { scene.remove(s.incident.g); scene.remove(s.incident.anneau); oterBulle(s.incident.bulle); }
-    serveur.taches = []; serveur.chemin = []; serveur.g.position.set(POSTE_SERVEUR[0], 0, POSTE_SERVEUR[1]); serveur.g.rotation.y = 0; serveur.marche = false;
+    serveur.taches = []; serveur.chemin = []; serveur.cible = null; serveur.g.position.set(POSTE_SERVEUR[0], 0, POSTE_SERVEUR[1]); serveur.g.rotation.y = 0; serveur.marche = false;
     document.body.classList.remove('en-service'); bandeau.hidden = true; document.getElementById('mr-ouvrir').textContent = '🔔 Ouvrir';
     const e = etat(), j = aujourdhui();
-    e.services.total++; e.services.clients += s.servis;
+    if (s.servis > 0) e.services.total++; e.services.clients += s.servis;
     const gain = s.paye ? s.recette : 0;
     if (s.paye && (s.servis > 0 || s.recette > 0)) e.services.jours = { [j]: (e.services.jours[j] || 0) + 1 };
     const reste = E.GAINS.servicesParJour - (e.services.jours[j] || 0);

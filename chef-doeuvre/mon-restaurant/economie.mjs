@@ -187,16 +187,21 @@ export const EQUIPE_DEPART = {
 };
 export const TABLES = ['dining-table', 'round-table', 'resto1-table-haute', 'resto1-table-exterieure', 'resto2-table-2-ronde', 'resto2-table-4-carree', 'resto2-table-6-rectangle', 'resto2-table-4-ronde', 'resto2-table-2-carree'];
 export const CHAISES = ['psr-chair', 'chair', 'resto1-chaise', 'resto1-chaise-exterieure', 'resto1-tabouret', 'resto1-banquette', 'resto2-chaise-bistrot', 'resto2-chaise-scandinave', 'resto2-chaise-industrielle', 'resto2-chaise-rotin', 'resto2-banquette-angle', 'resto2-banc-terrasse'];
+// Mobilier récent (lot 3 de Codex, 12/12/2026) : il compte aussi au contrôle et au service
+TABLES.push('resto3-bistrot-table-2', 'resto3-bistrot-table-4', 'resto3-bistrot-table-ronde', 'resto3-scandinave-table-2', 'resto3-scandinave-table-4', 'resto3-scandinave-table-ronde', 'resto3-industriel-table-2', 'resto3-industriel-table-4', 'resto3-industriel-table-ronde', 'resto3-mer-table-2', 'resto3-mer-table-4', 'resto3-mer-table-ronde', 'resto3-campagne-table-2', 'resto3-campagne-table-4', 'resto3-campagne-table-ronde', 'resto3-pop-table-2', 'resto3-pop-table-4', 'resto3-pop-table-ronde', 'resto3-self-table-2', 'resto3-self-table-4', 'resto3-self-table-ronde', 'resto3-self-table-6', 'resto3-table-accessible');
+CHAISES.push('resto3-bistrot-chaise', 'resto3-campagne-chaise', 'resto3-pop-chaise', 'resto3-self-chaise', 'resto3-bistrot-bench', 'resto3-scandinave-bench', 'resto3-industriel-bench', 'resto3-mer-bench', 'resto3-campagne-bench', 'resto3-pop-bench', 'resto3-self-bench');
+export const FROID_POS = ['fridge', 'resto8-anime-froid-positif'];
+export const CUISSON = ['range', 'island', 'island-hood', 'oven', 'convection', 'griddle', 'fryer', 'resto8-anime-four', 'resto3-four-pizza', 'resto3-sauteuse-basculante', 'resto3-induction'];
 const dans = (objs, piece, types) => objs.filter(o => o.place && !o.panne && (!piece || o.piece === piece) && types.includes(o.type)).length;
 export const CONTROLES = [
-  { id: 'mains',    titre: 'Se laver les mains en cuisine', icone: '🧼', aide: 'Un lave-mains, du savon et de l’essuie-mains dans la cuisine.', test: o => dans(o, 'cuisine', ['handwash']) && dans(o, 'cuisine', ['soap']) && dans(o, 'cuisine', ['paper']) },
-  { id: 'froid',    titre: 'Garder les aliments au froid', icone: '❄️', aide: 'Une armoire frigorifique positive dans la cuisine ou la réserve.', test: o => dans(o, 'cuisine', ['fridge']) || dans(o, 'reserve', ['fridge']) },
+  { id: 'mains',    titre: 'Se laver les mains en cuisine', icone: '🧼', aide: 'Un lave-mains, du savon et de l’essuie-mains dans la cuisine.', test: o => dans(o, 'cuisine', ['handwash', 'resto3-lave-mains-genou', 'resto3-lave-mains-pedale']) && dans(o, 'cuisine', ['soap']) && dans(o, 'cuisine', ['paper']) },
+  { id: 'froid',    titre: 'Garder les aliments au froid', icone: '❄️', aide: 'Une armoire frigorifique positive dans la cuisine ou la réserve.', test: o => dans(o, 'cuisine', FROID_POS) || dans(o, 'reserve', FROID_POS) },
   { id: 'sec',      titre: 'Ranger les denrées sèches', icone: '📦', aide: 'Un rangement dans la réserve : étagère ou armoire.', test: o => dans(o, 'reserve', ['shelf', 'blue-cabinet', 'cabinet', 'open-cabinet']) },
-  { id: 'cuire',    titre: 'Cuire les plats', icone: '🔥', aide: 'Un appareil de cuisson dans la cuisine.', test: o => dans(o, 'cuisine', ['range', 'island', 'island-hood', 'oven', 'convection', 'griddle']) },
-  { id: 'vaisselle', titre: 'Laver la vaisselle', icone: '🫧', aide: 'Un lave-vaisselle dans la plonge.', test: o => dans(o, 'plonge', ['dishwasher']) },
+  { id: 'cuire',    titre: 'Cuire les plats', icone: '🔥', aide: 'Un appareil de cuisson dans la cuisine.', test: o => dans(o, 'cuisine', CUISSON) },
+  { id: 'vaisselle', titre: 'Laver la vaisselle', icone: '🫧', aide: 'Un lave-vaisselle dans la plonge.', test: o => dans(o, 'plonge', ['dishwasher', 'resto8-anime-capot']) },
   { id: 'dechets',  titre: 'Jeter les déchets', icone: '🗑️', aide: 'Une poubelle à pédale dans la cuisine et une dans la plonge.', test: o => dans(o, 'cuisine', ['bin', 'bag-holder']) && dans(o, 'plonge', ['bin', 'bag-holder']) },
-  { id: 'incendie', titre: 'Agir en cas d’incendie', icone: '🧯', aide: 'Un extincteur et un bloc de signalisation sortie dans la salle.', test: o => dans(o, null, ['extinguisher']) && dans(o, 'salle', ['exit-sign']) },
-  { id: 'secours',  titre: 'Soigner une petite blessure', icone: '⛑️', aide: 'Une armoire à pharmacie.', test: o => dans(o, null, ['first-aid']) },
+  { id: 'incendie', titre: 'Agir en cas d’incendie', icone: '🧯', aide: 'Un extincteur et un bloc de signalisation sortie dans la salle.', test: o => dans(o, null, ['extinguisher', 'resto3-extincteur-eau', 'resto3-extincteur-co2']) && dans(o, 'salle', ['exit-sign']) },
+  { id: 'secours',  titre: 'Soigner une petite blessure', icone: '⛑️', aide: 'Une armoire à pharmacie.', test: o => dans(o, null, ['first-aid', 'resto3-pharmacie-ouverte']) },
   { id: 'tenue',    titre: 'Une tenue professionnelle complète', icone: '👩‍🍳', aide: 'Le cuisinier : cheveux couverts, veste, pantalon, tablier, chaussures de travail.', test: (o, e) => !!e && tenueComplete(e.equipe?.chef?.tenue) },
   { id: 'clients',  titre: 'Accueillir les clients', icone: '🍽️', aide: 'Au moins 2 tables et 4 chaises dans la salle.', test: o => dans(o, 'salle', TABLES) >= 2 && dans(o, 'salle', CHAISES) + dans(o, 'salle', ['resto1-banquette']) >= 4 },
 ];

@@ -130,7 +130,7 @@ export function creerMissions(ctx) {
           <p class="mr-sous">${B.emoji} ${esc(B.titre)} · ${i + 1} / ${items.length}</p>
           ${i === 0 && !bon && !faux.size ? `<p class="mr-situation">${son(B.consigne)}${esc(B.consigne)}</p>` : ''}
           <div class="mr-tri-objet">${img}<b>${son(it.nom)}${esc(it.nom)}</b></div>
-          <div class="mr-tri-cases">${B.cases.map(c => `<button class="mr-btn ${faux.has(c.id) ? 'faux' : ''} ${bon && c.id === it.bonne ? 'bon' : ''}" data-tri="${c.id}" ${faux.has(c.id) || bon ? 'disabled' : ''}><span>${c.emoji}</span>${esc(c.nom)}</button>`).join('')}</div>
+          <div class="mr-tri-cases">${B.cases.map(c => `<button class="mr-btn ${faux.has(c.id) ? 'faux' : ''} ${bon && [].concat(it.bonne).includes(c.id) ? 'bon' : ''}" data-tri="${c.id}" ${faux.has(c.id) || bon ? 'disabled' : ''}><span>${c.emoji}</span>${esc(c.nom)}</button>`).join('')}</div>
           <p class="mr-retour">${bon ? '✅ Oui !' : faux.size ? 'Pas là. Réfléchis, puis essaie une autre case.' : ''}</p>
           ${bon ? `<p class="mr-retenir">${son(it.pourquoi)}${esc(it.pourquoi)}</p><div class="mr-haut"><button class="mr-btn mr-vert" data-tri-suite>${i + 1 < items.length ? 'Suivant ▶' : 'Terminer ✔'}</button></div>` : ''}</div>`, dessiner);
         contenu.querySelectorAll('img[data-tri-vig]').forEach(im => vignette(im.dataset.triVig).then(u => { im.src = u; }));
@@ -138,7 +138,7 @@ export function creerMissions(ctx) {
       contenu.onclick = ev => {
         if (ev.target.closest('[data-tri-suite]')) { i++; faux = new Set(); bon = false; if (i >= items.length) { contenu.onclick = null; if (M) M.reprendre = null; res(erreurs); } else dessiner(); return; }
         const b = ev.target.closest('[data-tri]'); if (!b || b.disabled) return;
-        if (b.dataset.tri === items[i].bonne) { bon = true; dire('Oui ! ' + items[i].pourquoi); } else { faux.add(b.dataset.tri); erreurs++; dire('Pas là. Essaie encore.'); }
+        if ([].concat(items[i].bonne).includes(b.dataset.tri)) { bon = true; dire('Oui ! ' + items[i].pourquoi); } else { faux.add(b.dataset.tri); erreurs++; dire('Pas là. Essaie encore.'); }
         dessiner();
       };
       dessiner();
@@ -272,13 +272,14 @@ export function creerMissions(ctx) {
     return err;
   }
   async function etapeCadeau(e) {
-    const s = etat(), ok = e.objets.filter(id => BY_ID[id]);
-    for (const type of ok) s.objets.push({ uid: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type, x: 0, z: 0, r: 0, y: null, piece: null, place: false, prix: 0 });
-    ctx.majStock?.();
+    const ok = e.objets.filter(id => BY_ID[id]);
+    // Remis seulement à la fin, si la mission est réussie (voir remettreCadeaux)
+    if (M) (M.cadeaux ||= []).push(...ok.map(id => ({ id, cle: M.sc.id + ':' + M.k })));
+    const note = M?.sc.perso ? 'Dans un scénario créé, le cadeau est seulement montré.' : 'Tu le recevras dans « 📦 Mon stock » à la fin de la mission.';
     await new Promise(res => {
       montrer(`<div class="mr-incident" style="text-align:center"><p style="font-size:3rem;margin:.2rem">🎁</p><h2>${son(e.texte || 'Un cadeau pour ton restaurant !')}${esc(e.texte || 'Un cadeau pour ton restaurant !')}</h2>
         <div class="mr-tri-cadeaux">${ok.map(id => `<figure><img data-tri-vig="${esc(id)}" alt=""><figcaption>${esc(BY_ID[id].name)}</figcaption></figure>`).join('')}</div>
-        <p class="mr-sous">Tu les trouveras dans « 📦 Mon stock ».</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-mt-suite>Merci ! ▶</button></div></div>`, null);
+        <p class="mr-sous">${note}</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-mt-suite>Merci ! ▶</button></div></div>`, null);
       contenu.querySelectorAll('img[data-tri-vig]').forEach(im => vignette(im.dataset.triVig).then(u => { im.src = u; }));
       contenu.onclick = ev => { if (ev.target.closest('[data-mt-suite]')) { contenu.onclick = null; res(); } };
     });
@@ -300,6 +301,17 @@ export function creerMissions(ctx) {
   const JOUEURS = { maquestion: e => qcm({ q: e.q, choix: e.choix, retenir: e.retenir }), chercher: etapeChercher, texte: etapeTexte, inspection: etapeInspection, trier: etapeTrier, questions: e => questions(e.banque, e.n), danger: etapeDanger, panne: etapePanne, client: etapeClient, cadeau: etapeCadeau };
 
   // ───────── Jouer un scénario ─────────
+  function remettreCadeaux(sc, liste) {
+    if (sc.perso || !liste?.length) return 0;
+    const s = etat(); s.cadeauxRecus = s.cadeauxRecus || {}; let n = 0;
+    for (const c of liste) {
+      if (s.cadeauxRecus[c.cle + ':' + c.id]) continue;
+      s.cadeauxRecus[c.cle + ':' + c.id] = aujourdhui(); n++;
+      s.objets.push({ uid: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type: c.id, x: 0, z: 0, r: 0, y: null, piece: null, place: false, prix: 0 });
+    }
+    if (n) ctx.majStock?.();
+    return n;
+  }
   function recompense(sc, erreurs) {
     const s = etat(), j = aujourdhui(); s.missions = s.missions || {}; const m = s.missions[sc.id] || { fois: 0, meilleur: null, jours: {} };
     let g = 0, pourquoi = 'Mission : ' + sc.titre;
@@ -332,24 +344,28 @@ export function creerMissions(ctx) {
         const err = await JOUEURS[e.type](e); if (!M || M.arret) return;
         M.erreurs += err || 0; enregistrer();
       }
-    } catch (err) { console.warn('Mission', err); }
+    } catch (err) {
+      console.warn('Mission', err);
+      if (M) { quitter(true); message(`<div class="mr-incident" style="text-align:center"><p style="font-size:2.6rem;margin:.2rem">🛠️</p><h2>${son('Un petit souci technique a interrompu la mission. Tu peux la recommencer.')}Un petit souci technique</h2><p>La mission s’est interrompue. Rien n’est perdu : tu peux la recommencer.</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>D’accord</button></div></div>`); }
+      return;
+    }
     if (!M) return;
-    const erreurs = M.erreurs; for (const r of [...anneaux]) oterAnneau(r); contenu.onclick = null; M = null; majBandeau();
-    const { g, pourquoi } = recompense(sc, erreurs);
+    const erreurs = M.erreurs, cadeaux = M.cadeaux; for (const r of [...anneaux]) oterAnneau(r); contenu.onclick = null; M = null; majBandeau();
+    const { g, pourquoi } = recompense(sc, erreurs); const nCadeaux = remettreCadeaux(sc, cadeaux);
     message(`<div class="mr-incident" style="text-align:center"><p style="font-size:3rem;margin:.2rem">🏆</p><h2>${son('Mission réussie ! ' + sc.titre)}Mission réussie !</h2>
       <div class="mr-bilan"><div><span>${esc(sc.emoji)}</span><small>Mission</small><b>${esc(sc.titre)}</b></div><div><span>🎯</span><small>Erreurs</small><b>${erreurs}</b></div><div><span>🪙</span><small>Gagné</small><b>${g ? '+' + g : '—'}</b></div></div>
-      <p class="mr-sous">${g ? '' : 'Déjà récompensée aujourd’hui : reviens demain, ou essaie une autre mission.'}</p>
+      <p class="mr-sous">${g ? '' : 'Déjà récompensée aujourd’hui : reviens demain, ou essaie une autre mission.'}${nCadeaux ? ' 🎁 Ton cadeau est dans « 📦 Mon stock ».' : ''}</p>
       <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div></div>`);
     if (g) gagner(g, pourquoi); else enregistrer();
     ctx.verifierObjectifs(); ctx.redessiner();
   }
   function finirScene() { for (const o of scene.children.filter(c => c.userData?.mission)) scene.remove(o); for (const a of [...acteurs]) oterActeur(a); for (const b of [...bulles]) oterBulle(b); for (const r of [...anneaux]) oterAnneau(r); contenu.onclick = null; }
-  function quitter() {
+  function quitter(silencieux) {
     if (!M) return; M.arret = true; const pa = M.panne; M = null; finirScene();
     if (pa && !etat().pannes?.[pa.uid]) { delete pa.panne; ctx.afficherObjet(pa); }
     // nettoyer ce qui a pu rester posé (objets d'inspection, dangers) : on reconstruit la scène des missions
     for (const o of scene.children.filter(c => c.userData?.mission)) scene.remove(o);
-    if (dialogue.open) dialogue.close(); majBandeau(); toast('Mission arrêtée. Tu pourras la refaire quand tu veux.');
+    if (dialogue.open) dialogue.close(); majBandeau(); if (silencieux !== true) toast('Mission arrêtée. Tu pourras la refaire quand tu veux.');
     ctx.rafraichirScene?.();
   }
 
@@ -470,7 +486,12 @@ export function creerMissions(ctx) {
     const s = etat(); s.niveauxPayes = s.niveauxPayes || {};
     if (v.i > 0 && !s.niveauxPayes[v.i]) {
       s.niveauxPayes[v.i] = aujourdhui();
-      if (dernierNiveau !== null) { const g = 20 * v.i; setTimeout(() => { gagner(g, 'Nouveau niveau : ' + v.n.nom); message(`<div class="mr-incident" style="text-align:center"><p style="font-size:3.4rem;margin:.2rem">${v.n.emoji}</p><h2>${son('Nouveau niveau ! Tu es ' + v.n.nom + '. ' + v.n.texte)}Nouveau niveau : ${esc(v.n.nom)} !</h2><p class="mr-retenir">${esc(v.n.texte)}</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Bravo !</button></div></div>`); }, 900); }
+      if (dernierNiveau !== null) {
+        const g = 20 * v.i; s.pieces += g; s.gagne = (s.gagne || 0) + g; ctx.noterGain?.(s, g); // crédité tout de suite, dans la même sauvegarde que le marqueur
+        ctx.majBourse?.(true); toast(`+${g} 🪙 <small style="display:block;font-weight:400">Nouveau niveau : ${esc(v.n.nom)}</small>`, true);
+        const fete = () => { if (M || dialogue.open) { setTimeout(fete, 1200); return; } message(`<div class="mr-incident" style="text-align:center"><p style="font-size:3.4rem;margin:.2rem">${v.n.emoji}</p><h2>${son('Nouveau niveau ! Tu es ' + v.n.nom + '. ' + v.n.texte)}Nouveau niveau : ${esc(v.n.nom)} !</h2><p class="mr-retenir">${esc(v.n.texte)}</p><p class="mr-sous">+${g} 🪙</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Bravo !</button></div></div>`); };
+        setTimeout(fete, 900);
+      }
     }
     dernierNiveau = v.i;
   }

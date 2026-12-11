@@ -50,7 +50,7 @@ function pluie(n) {
 }
 function gagner(n, pourquoi) {
   if (!n) return;
-  etat.pieces += n; etat.gagne += n; majBourse(true); pluie(n);
+  etat.pieces += n; etat.gagne += n; S.noterGain(etat, n); majBourse(true); pluie(n);
   toast(`+${fmt(n)} 🪙 <small style="display:block;font-weight:400">${esc(pourquoi)}</small>`, true);
   enregistrer(); verifierObjectifs();
 }
@@ -734,7 +734,7 @@ function repondre(c) {
   const q = quiz.qs[quiz.i]; if (q.rep != null) return; q.rep = c === q.it.name; if (q.rep) quiz.bonnes++;
   fc.querySelectorAll('[data-g^="rep:"]').forEach(b => { const v = b.dataset.g.slice(4); if (v === q.it.name) b.classList.add('bon'); else if (v === c) b.classList.add('faux'); b.disabled = true; });
   dire(q.rep ? 'Oui ! ' + q.it.name : 'C’est : ' + q.it.name);
-  setTimeout(() => { quiz.i++; if (quiz.i < quiz.qs.length) dessinerQuiz(); else finirQuiz(); }, 1500);
+  const cur = quiz; setTimeout(() => { if (quiz !== cur || !fen.open || !fc.querySelector('.mr-quiz [data-g^="rep:"]')) return; cur.i++; if (cur.i < cur.qs.length) dessinerQuiz(); else finirQuiz(); }, 1500);
 }
 function finirQuiz() {
   const j = aujourdhui(), n = etat.quiz.jours[j] || 0, b = quiz.bonnes; etat.quiz.total++;
@@ -830,7 +830,7 @@ const missions = creerMissions({ RECETTES, THREE, scene, camera, BY_ID, E, fabri
   etat: () => etat, animations: () => animations, verifierObjectifs: () => verifierObjectifs(), majStock: () => majStock(),
   vignette: type => vignette(type), enService: () => vie.enService(),
   avantMission: () => { annulerPose(); deselectionner(); fermerPanneau(); },
-  redessiner: () => { if (panneau === 'missions') dessinerPanneau(); } });
+  majBourse, noterGain: S.noterGain, redessiner: () => { if (panneau === 'missions') dessinerPanneau(); } });
 $('#mr-niveau').onclick = () => { missions.voir('album'); ouvrirPanneau('missions'); };
 $('#mr-panneau').addEventListener('change', ev => { if (panneau === 'missions' && missions.changement(ev.target)) dessinerPanneau(); });
 $('#mr-ouvrir').onclick = () => (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : vie.ouvrir());
