@@ -83,6 +83,14 @@ export const SCENARIOS = [
     etapes: [
       { type: 'panne', id: 'hasard' }, { type: 'danger', id: 'hasard' }, { type: 'inspection', n: 2 },
     ] },
+  { id: 'vente-emporter', officiel: true, chapitre: 13, emoji: '🥡', titre: 'La vente à emporter',
+    texte: 'Ton restaurant vend aussi à emporter : bonne température, allergènes, prix.',
+    etapes: [
+      { type: 'texte', emoji: '🥡', titre: 'Le comptoir à emporter', texte: 'Le midi, des clients pressés achètent un repas à emporter. Chaque produit doit rester à la bonne température, avec ses allergènes indiqués.' },
+      { type: 'trier', banque: 'emporter', n: 6 },
+      { type: 'questions', banque: 'vente', n: 3 },
+      { type: 'client', id: 'presse' },
+    ] },
   { id: 'noel', officiel: true, chapitre: 11, emoji: '🎄', titre: 'Noël au restaurant', mois: [11, 12, 1],
     texte: 'Le menu de fête se prépare : décor, produits d’hiver, sécurité.',
     etapes: [
