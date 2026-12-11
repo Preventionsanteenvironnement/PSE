@@ -111,6 +111,8 @@ export function creerVie(ctx) {
     }
     return null;
   }
+  const platsCarte = () => (ctx.RECETTES || []).filter(r => etat().carte?.[r.id]);
+  const bonusCarte = () => Math.min(3, platsCarte().length);
   function bonusDeco() {
     const n = etat().objets.filter(o => o.place && ['deco', 'terrasse'].includes(E.magasinDe(BY_ID[o.type]))).length;
     return Math.min(3, Math.floor(n / 2));
@@ -161,16 +163,18 @@ export function creerVie(ctx) {
     const g = c.type.fauteuil ? c.g : fabriquer(c.type.assis, { finish: c.finish });
     g.position.set(c.place.x, 0, c.place.z); g.rotation.y = c.place.r; scene.add(g); c.g = g;
     if (c.type.fauteuil) animerClient(g.children[0], 0, { enabled: false });
-    c.etat = 'attend'; c.bulle = bulle(g, '🍽️', { h: 1.55 });
+    const plats = platsCarte(); c.plat = plats.length ? hasard(plats) : null;
+    c.etat = 'attend'; c.bulle = bulle(g, c.plat ? c.plat.emoji + '?' : '🍽️', { h: 1.55 });
+    if (c.plat && chef) { const b = bulle(chef.g, '🔥 ' + c.plat.emoji, { h: 2.1 }); setTimeout(() => oterBulle(b), 2600); }
     serveur.taches.push(c);
   }
   function servir(c) { // le serveur pose l'assiette
     const t = c.place.table, h = hauteurTable(t), k = .42;
     const a = fabriquer('plate'); a.position.set(c.place.x + (t.x - c.place.x) * k, h, c.place.z + (t.z - c.place.z) * k); scene.add(a);
-    c.assiette = a; c.etat = 'mange'; c.t = 0; oterBulle(c.bulle); c.bulle = bulle(c.g, '😋', { h: 1.55 });
+    c.assiette = a; c.etat = 'mange'; c.t = 0; oterBulle(c.bulle); c.bulle = bulle(c.g, c.plat ? '😋' + c.plat.emoji : '😋', { h: 1.55 });
   }
   function payer(c) {
-    const gain = E.GAINS.client + bonusDeco();
+    const gain = E.GAINS.client + bonusDeco() + bonusCarte();
     service.servis++; if (service.paye) service.recette += gain;
     oterBulle(c.bulle); const b = bulle(c.g, service.paye ? `+${gain} 🪙` : '👋', { h: 1.7, classe: 'paie' }); setTimeout(() => oterBulle(b), 1600);
     if (c.assiette) { scene.remove(c.assiette); c.assiette = null; }
@@ -272,8 +276,8 @@ export function creerVie(ctx) {
     if (s.paye && s.servis > 0) e.services.jours = { [j]: (e.services.jours[j] || 0) + 1 };
     const reste = E.GAINS.servicesParJour - (e.services.jours[j] || 0);
     message(`<h2>${son('Le service est fini. ' + s.servis + ' clients servis.')}${s.servis >= s.total && !force ? '🎉' : '🔔'} Le service est fini !</h2>
-      <div class="mr-bilan"><div><span>😋</span><small>Clients servis</small><b>${s.servis}</b></div><div><span>🪙</span><small>Recette</small><b>${s.paye ? '+' + fmt(gain) : '—'}</b></div><div><span>🪴</span><small>Bonus déco / client</small><b>+${bonusDeco()}</b></div></div>
-      <p class="mr-sous">${s.paye ? `Services payés encore possibles aujourd’hui : ${Math.max(0, reste)}.` : 'Les services payés sont finis pour aujourd’hui : reviens demain ! Les exercices rapportent toujours.'} Plus de plantes et de déco = des clients plus contents.</p>
+      <div class="mr-bilan"><div><span>😋</span><small>Clients servis</small><b>${s.servis}</b></div><div><span>🪙</span><small>Recette</small><b>${s.paye ? '+' + fmt(gain) : '—'}</b></div><div><span>🪴</span><small>Bonus déco / client</small><b>+${bonusDeco()}</b></div><div><span>📜</span><small>Bonus carte / client</small><b>+${bonusCarte()}</b></div></div>
+      <p class="mr-sous">${s.paye ? `Services payés encore possibles aujourd’hui : ${Math.max(0, reste)}.` : 'Les services payés sont finis pour aujourd’hui : reviens demain ! Les exercices rapportent toujours.'} Plus de déco et plus de plats à ta carte = des clients plus contents.</p>
       <div class="mr-haut"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div>`);
     if (gain) gagner(gain, 'Service : ' + s.servis + ' client' + (s.servis > 1 ? 's' : '') + ' servi' + (s.servis > 1 ? 's' : '')); else enregistrer();
     ctx.verifierObjectifs();

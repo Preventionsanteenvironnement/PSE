@@ -149,6 +149,7 @@ export const OBJECTIFS = [
   { id: 'poser',    texte: 'Poser ton nouvel objet dans le restaurant.', bouton: 'Ouvrir mon stock', action: 'stock', test: e => e.stats.poses > 0 },
   { id: 'sol',      texte: 'Changer le sol ou la couleur d’une pièce.', bouton: 'Sols et murs', action: 'deco', test: e => e.stats.deco > 0 },
   { id: 'tenue',    texte: 'Habiller ton cuisinier avec la tenue professionnelle.', bouton: 'Mon équipe', action: 'equipe', test: e => tenueComplete(e.equipe?.chef?.tenue) },
+  { id: 'plat',     texte: 'Cuisiner ton premier plat pour ta carte.', bouton: '📜 Ma carte', action: 'carte', test: e => Object.keys(e.carte || {}).length > 0 },
   { id: 'controle', texte: 'Réussir 3 points du contrôle du restaurant.', bouton: 'Voir le contrôle', action: 'controle', test: e => Object.keys(e.controles).length >= 3 },
   { id: 'service',  texte: 'Ouvrir le restaurant et servir tes premiers clients.', bouton: '🔔 Ouvrir', action: 'service', test: e => (e.services?.total || 0) > 0 },
   { id: 'danger',   texte: 'Écarter un danger pendant le service.', bouton: '🔔 Ouvrir', action: 'service', test: e => Object.keys(e.incidents || {}).length > 0 },

@@ -9,6 +9,7 @@ import * as H from './bibliotheque-3d/helpers.mjs';
 import * as E from './economie.mjs';
 import * as S from './sauvegarde.mjs';
 import { creerVie } from './vie.mjs';
+import { RECETTES } from './recettes.mjs';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -317,7 +318,7 @@ addEventListener('keydown', ev => {
 function choisir(o) {
   choisi = o; const g = objets3d.get(o.uid); if (g) { cadreSel.setFromObject(g); cadreSel.visible = true; }
   const spec = BY_ID[o.type], revente = Math.round((o.prix || 0) * E.REVENTE), mur = E.pose(spec) === 'mur';
-  const s = $('#mr-selection'); s.hidden = false;
+  const s = $('#mr-selection'); s.hidden = false; $('#mr-guide').classList.add('cache');
   s.innerHTML = `<h3>${son(spec.name)}${esc(spec.name)}</h3>
    ${mur ? '' : '<button class="mr-btn" data-act="tourner">↻ Tourner</button>'}
    ${spec.finishes ? '<button class="mr-btn" data-act="couleur">🎨 Couleur</button>' : ''}
@@ -326,7 +327,7 @@ function choisir(o) {
    ${o.prix ? `<button class="mr-btn mr-gris" data-act="vendre">Revendre +${fmt(revente)} 🪙</button>` : '<small style="color:#6f665d">Offert au départ</small>'}
    <button class="mr-btn mr-rond mr-gris" data-act="fermer" aria-label="Fermer">✕</button>`;
 }
-function deselectionner() { choisi = null; cadreSel.visible = false; $('#mr-selection').hidden = true; }
+function deselectionner() { choisi = null; cadreSel.visible = false; $('#mr-selection').hidden = true; $('#mr-guide').classList.remove('cache'); }
 $('#mr-selection').addEventListener('click', ev => {
   const a = ev.target.closest('[data-act]')?.dataset.act; if (!a || !choisi) return; const o = choisi;
   if (a === 'fermer') deselectionner();
@@ -348,7 +349,7 @@ function commencerPose(o) {
   const g = fabriquer(o.type, extraDe(o)); g.visible = false; g.traverse(m => { if (m.isMesh) m.castShadow = false; }); scene.add(g);
   if (o.place) retirerObjet(o.uid);
   pose = { o, g, r: o.r || 0, place: null, etaitPlace: o.place, ancien: { x: o.x, z: o.z, y: o.y, r: o.r, piece: o.piece } };
-  $('#mr-pose').hidden = false; $('#mr-pose').classList.remove('invalide'); $('#mr-pose-texte').textContent = 'Toucher le sol pour poser : ' + BY_ID[o.type].name + '.';
+  $('#mr-pose').hidden = false; $('#mr-pose').classList.remove('invalide'); $('#mr-pose-texte').textContent = BY_ID[o.type].name + ' : touche l’endroit choisi.';
   $('#mr-guide').hidden = true;
 }
 function terminerPose(pl) {
@@ -420,6 +421,7 @@ function dessinerPanneau() {
   if (panneau === 'agrandir') c.innerHTML = htmlAgrandir();
   if (panneau === 'controle') c.innerHTML = htmlControle();
   if (panneau === 'nom') c.innerHTML = htmlNom();
+  if (panneau === 'carte') c.innerHTML = htmlCarte();
   if (panneau === 'equipe') { c.innerHTML = vie.htmlEquipe(); vie.apresRendu(c); }
   remplirVignettes(c);
   c.querySelectorAll('canvas[data-sol]').forEach(cv => { const src = dessinSol(cv.dataset.sol, 96); cv.width = cv.height = 96; cv.getContext('2d').drawImage(src, 0, 0); });
@@ -428,13 +430,21 @@ function htmlRue() {
   return `<h2>${son('La rue des magasins. Choisis un magasin.')}La rue des magasins</h2><p class="mr-sous">Choisis un magasin, puis achète avec tes pièces.</p>
   <div class="mr-rue">${E.MAGASINS.map(m => `<button class="mr-boutique" data-magasin="${m.id}" style="--c:${m.couleur}"><div class="store">${m.icone}</div><b>${esc(m.nom)}</b><small>${esc(m.texte)}</small></button>`).join('')}</div>`;
 }
-function htmlMagasin(id) {
-  const m = E.MAGASINS.find(x => x.id === id), items = EN_VENTE.filter(it => E.magasinDe(it) === id).sort((a, b) => E.prix(a) - E.prix(b));
-  return `<div class="mr-entete-magasin" style="--c:${m.couleur}"><button data-rue>← Rue</button><span style="font-size:1.8rem">${m.icone}</span><h2>${esc(m.nom)}</h2></div>
-  <div class="mr-articles">${items.map(it => { const p = E.prix(it), manque = p - etat.pieces; return `<div class="mr-article"><div class="vignette"><img data-vig="${it.id}" alt=""></div>
+const rayonDe = it => { const c = it.category || ''; const r = c.includes('·') ? c.split('·').pop().trim() : c; return r.charAt(0).toUpperCase() + r.slice(1); };
+function carteArticle(it) {
+  const p = E.prix(it), manque = p - etat.pieces, n = etat.objets.filter(o => BY_ID[o.type]?.name === it.name).length;
+  return `<div class="mr-article"><div class="vignette"><img data-vig="${it.id}" alt="">${n ? `<span class="mr-possede" title="Déjà acheté">×${n}</span>` : ''}</div>
    <div class="ligne"><b>${esc(it.name)}</b>${son(it.name)}</div>
    <div class="ligne"><span class="mr-prix">${fmt(p)} 🪙</span><button class="mr-btn ${manque > 0 ? 'mr-gris' : 'mr-vert'}" data-acheter="${it.id}">${manque > 0 ? '🔒' : 'Acheter'}</button></div>
-   ${manque > 0 ? `<span class="mr-manque">Il te manque ${fmt(manque)} 🪙</span>` : ''}</div>`; }).join('')}</div>`;
+   ${manque > 0 ? `<span class="mr-manque">Il te manque ${fmt(manque)} 🪙</span>` : ''}</div>`;
+}
+function htmlMagasin(id) {
+  const m = E.MAGASINS.find(x => x.id === id), items = EN_VENTE.filter(it => E.magasinDe(it) === id).sort((a, b) => E.prix(a) - E.prix(b));
+  const rayons = new Map(); for (const it of items) { const r = rayonDe(it); if (!rayons.has(r)) rayons.set(r, []); rayons.get(r).push(it); }
+  const plusieurs = rayons.size > 1;
+  return `<div class="mr-entete-magasin" style="--c:${m.couleur}"><button data-rue>← Rue</button><span style="font-size:1.8rem">${m.icone}</span><h2>${esc(m.nom)}</h2></div>
+  <p class="mr-sous">${items.length} articles${plusieurs ? ' · ' + rayons.size + ' rayons' : ''}. Touche 🔊 pour entendre le nom professionnel.</p>` +
+  [...rayons].map(([r, its]) => `${plusieurs ? `<h3 class="mr-rayon">${son('Rayon ' + r)}${esc(r)}</h3>` : ''}<div class="mr-articles">${its.map(carteArticle).join('')}</div>`).join('');
 }
 function htmlStock() {
   const dispo = etat.objets.filter(o => !o.place);
@@ -474,6 +484,8 @@ $('#mr-panneau').addEventListener('click', ev => {
   else if (d.acheter) acheter(d.acheter);
   else if (d.poser) commencerPose(etat.objets.find(o => o.uid === d.poser));
   else if (d.ouvrir) ouvrirPanneau(d.ouvrir);
+  else if (d.boutique) { magasinOuvert = d.boutique; ouvrirPanneau('magasins'); }
+  else if (d.cuisiner) cuisiner(d.cuisiner);
   else if (d.piece) { pieceDeco = d.piece; dessinerPanneau(); }
   else if (d.sol) choisirSol(d.sol);
   else if (d.peinture) choisirPeinture(d.peinture);
@@ -508,6 +520,72 @@ function agrandir(id) {
 }
 function majStock() { const n = etat.objets.filter(o => !o.place).length, i = $('#mr-nb-stock'); i.hidden = !n; i.textContent = n; if (panneau === 'stock') dessinerPanneau(); }
 
+// ───────────────────────── Ma carte : cuisiner des plats ─────────────────────────
+const melanger = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const articleNomme = nom => EN_VENTE.find(it => it.name === nom);
+const aDansCuisine = nom => etat.objets.some(o => o.place && o.piece === 'cuisine' && BY_ID[o.type]?.name === nom);
+const besoinOk = r => !r.besoin || E.CONTROLES.find(c => c.id === r.besoin).test(etat.objets, etat);
+function htmlCarte() {
+  const n = Object.keys(etat.carte || {}).length;
+  return `<h2>${son('Ma carte. Pour cuisiner un plat, pose le matériel dans ta cuisine, puis remets les étapes dans l’ordre.')}📜 Ma carte</h2>
+   <p class="mr-sous">${n} plat${n > 1 ? 's' : ''} à la carte. Chaque plat réussi : <b>+${E.GAINS.exoPremier} 🪙</b>, et les clients paient plus pendant le service.</p><div class="mr-liste">` +
+   RECETTES.map(r => {
+     const fait = etat.carte?.[r.id], manque = r.materiel.filter(m => !aDansCuisine(m)), bOk = besoinOk(r);
+     const besoin = r.besoin ? E.CONTROLES.find(c => c.id === r.besoin) : null;
+     return `<div class="mr-plat ${fait ? 'ok' : ''}"><div class="tete"><span class="emoji">${r.emoji}</span><div><small>${esc(r.sorte)}</small><b>${esc(r.nom)}</b></div>${son(r.sorte + ' : ' + r.nom)}${fait ? '<span class="mr-badge">✅ À la carte</span>' : ''}</div>
+      <div class="mr-materiel">${r.materiel.map(m => { const ok = aDansCuisine(m), it = articleNomme(m); return `<span class="${ok ? 'ok' : ''}">${ok ? '✅' : '⬜'} ${esc(m)}${!ok && it ? ` <button class="mr-mini" data-boutique="${E.magasinDe(it)}" title="Aller au magasin">🛍️</button>` : ''}</span>`; }).join('')}${besoin ? `<span class="${bOk ? 'ok' : ''}">${bOk ? '✅' : '⬜'} ${esc(besoin.aide)}</span>` : ''}</div>
+      ${manque.length || !bOk ? `<p class="mr-sous" style="margin:.3rem 0 0">Pose ce matériel dans la <b>cuisine</b> pour cuisiner ce plat.</p>` : `<button class="mr-btn mr-or" data-cuisiner="${r.id}">👩‍🍳 ${fait ? 'Cuisiner encore' : 'Cuisiner ce plat'}</button>`}</div>`;
+   }).join('') + '</div>';
+}
+let cuisine = null;
+function cuisiner(id) {
+  const r = RECETTES.find(x => x.id === id);
+  cuisine = { r, faites: [], melange: melanger(r.etapes.map((t, i) => ({ t, i }))), erreurs: 0, phase: 'etapes' };
+  dessinerCuisine();
+}
+function dessinerCuisine() {
+  const { r, faites, melange, phase } = cuisine;
+  const d = $('#mr-message'); d.classList.add('mr-large');
+  if (phase === 'etapes') {
+    message(`<div class="mr-cuisine"><h2>${son('Remets les étapes dans l’ordre. Touche d’abord ce qu’on fait en premier.')}${r.emoji} ${esc(r.nom)}</h2>
+     <p class="mr-sous">Touche les étapes <b>dans l’ordre</b>. Pas de chrono.</p>
+     <div class="mr-recette">${r.etapes.map((t, i) => `<div class="${i < faites.length ? 'fait' : ''}"><span>${i + 1}</span>${i < faites.length ? esc(t) : '…'}</div>`).join('')}</div>
+     <div class="mr-choix">${melange.filter(x => !faites.includes(x.i)).map(x => `<div style="display:flex;gap:.4rem;align-items:center"><button class="mr-btn" style="flex:1" data-etape="${x.i}">${esc(x.t)}</button>${son(x.t)}</div>`).join('')}</div>
+     <p class="mr-retour" id="mr-cuisine-retour"></p></div>`);
+  } else if (phase === 'question') {
+    const q = r.question; cuisine.choix = melanger(q.choix.map((t, i) => ({ t, bon: i === 0 })));
+    message(`<div class="mr-cuisine"><h2>${son(q.texte)}${r.emoji} ${esc(q.texte)}</h2>
+     <div class="mr-choix">${cuisine.choix.map((c, i) => `<div style="display:flex;gap:.4rem;align-items:center"><button class="mr-btn" style="flex:1" data-tech="${i}">${esc(c.t)}</button>${son(c.t)}</div>`).join('')}</div>
+     <p class="mr-retour" id="mr-cuisine-retour"></p></div>`);
+  } else {
+    message(`<div class="mr-cuisine" style="text-align:center"><p style="font-size:3.4rem;margin:.2rem">${r.emoji}</p><h2>${son(r.nom + ' : réussi ! ' + r.question.explication)}Plat réussi : ${esc(r.nom)} !</h2>
+     <p class="mr-retenir">${esc(r.question.explication)}</p><p>Il est sur ta carte : les clients vont le commander.</p>
+     <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Super !</button></div></div>`);
+  }
+}
+$('#mr-message-contenu').addEventListener('click', ev => {
+  if (!cuisine) return;
+  const e = ev.target.closest('[data-etape]'), t = ev.target.closest('[data-tech]'), ret = $('#mr-cuisine-retour');
+  if (e) {
+    const i = +e.dataset.etape, attendu = cuisine.faites.length;
+    if (i === attendu) { cuisine.faites.push(i); dire(cuisine.r.etapes[i]); dessinerCuisine(); if (cuisine.faites.length === cuisine.r.etapes.length) setTimeout(() => { cuisine.phase = 'question'; dessinerCuisine(); }, 900); }
+    else { cuisine.erreurs++; e.classList.add('faux'); setTimeout(() => e.classList.remove('faux'), 600); ret.textContent = attendu === 0 ? 'Pas encore. En cuisine, qu’est-ce qu’on fait toujours en premier ?' : 'Pas encore : quelle étape vient juste après « ' + cuisine.r.etapes[attendu - 1] + ' » ?'; dire(ret.textContent); }
+  }
+  if (t) {
+    const c = cuisine.choix[+t.dataset.tech];
+    if (c.bon) { t.classList.add('bon'); cuisine.phase = 'fini'; setTimeout(() => { dessinerCuisine(); recompenserPlat(cuisine.r); }, 800); }
+    else { t.classList.add('faux'); t.disabled = true; cuisine.erreurs++; ret.textContent = 'Pas tout à fait. Réessaie.'; dire('Pas tout à fait. Réessaie.'); }
+  }
+});
+$('#mr-message').addEventListener('close', () => { if (cuisine?.phase === 'fini') cuisine = null; $('#mr-message').classList.remove('mr-large'); if (panneau === 'carte') dessinerPanneau(); });
+function recompenserPlat(r) {
+  etat.carte = etat.carte || {}; const f = etat.carte[r.id], j = aujourdhui();
+  if (!f) { etat.carte[r.id] = { n: 1, jour: j }; gagner(E.GAINS.exoPremier, 'Nouveau plat à la carte : ' + r.nom); }
+  else if (f.jour !== j) { f.n++; f.jour = j; gagner(E.GAINS.exoRefait, 'Plat cuisiné : ' + r.nom); }
+  else { f.n++; enregistrer(); }
+  verifierObjectifs();
+}
+
 // ───────────────────────── Contrôle, étoiles, guide ─────────────────────────
 function verifierControles() {
   for (const c of E.CONTROLES) if (c.test(etat.objets, etat) && !etat.controles[c.id]) { etat.controles[c.id] = aujourdhui(); toast(`🏅 Badge : ${esc(c.titre)}`); gagner(E.GAINS.controle, 'Contrôle : ' + c.titre); }
@@ -533,7 +611,7 @@ function majGuide() {
 }
 $('#mr-guide').addEventListener('click', ev => {
   const a = ev.target.closest('[data-guide]')?.dataset.guide; if (!a) return;
-  if (a === 'gagner') ouvrirGagner(); else if (a === 'service') vie.ouvrir(); else if (a === 'nom') ouvrirPanneau('nom'); else ouvrirPanneau(a === 'deco' ? 'deco' : a);
+  if (a === 'gagner') ouvrirGagner(); else if (a === 'service') vie.ouvrir(); else if (a === 'carte') ouvrirPanneau('carte'); else if (a === 'nom') ouvrirPanneau('nom'); else ouvrirPanneau(a === 'deco' ? 'deco' : a);
 });
 
 // ───────────────────────── Gagner des pièces ─────────────────────────
@@ -701,7 +779,7 @@ async function demarrer(c) {
   verifierControles();
 }
 function viser(x, z) { const c = new THREE.Vector3(x, 0, z), dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(10)); }
-const vie = creerVie({ THREE, scene, camera, BY_ID, E, fabriquer, gagner, toast, message, dire, son, esc, fmt, enregistrer, objets3d, aujourdhui, pieceA, empreinte, viser,
+const vie = creerVie({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, gagner, toast, message, dire, son, esc, fmt, enregistrer, objets3d, aujourdhui, pieceA, empreinte, viser,
   etat: () => etat, animations: () => animations, verifierControles, verifierObjectifs: () => verifierObjectifs(),
   vignettePerso: (type, outfit) => vignette(type, [300, 360], { outfit }),
   avantService: () => { annulerPose(); deselectionner(); fermerPanneau(); } });
