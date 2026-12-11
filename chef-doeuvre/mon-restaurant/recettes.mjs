@@ -56,3 +56,9 @@ export const RECETTES = [
     etapes: ['Se laver les mains', 'Sortir le jambon et le fromage du froid', 'Beurrer le pain', 'Garnir de jambon et de fromage', 'Cuire au four jusqu’à ce qu’il soit doré', 'Servir chaud'],
     question: { texte: 'Le jambon entamé se conserve…', choix: ['Au froid, entre 0 et 4 °C, couvert', 'Sur l’étagère de la réserve', 'Près du four'], explication: 'La charcuterie entamée reste au froid, couverte, avec sa date.' } },
 ];
+
+// Le plat servi en 3D (lot 5 de Codex) pour chaque recette : c'est lui que le client voit arriver à table.
+// La purée n'a pas d'assiette à elle seule dans la bibliothèque : on garde l'assiette simple.
+export const PLAT_3D = { 'julienne-carottes': 'carottes-rapees', soupe: 'soupe-legumes', omelette: 'omelette', pates: 'pates-tomate', jardiniere: 'jardiniere', 'salade-fruits': 'salade-fruits',
+  crepes: 'crepes', ratatouille: 'ratatouille', compote: 'compote', 'salade-composee': 'salade-composee', croque: 'croque' };
+export const modelePlat = r => r && PLAT_3D[r.id] ? 'resto5-plat-' + PLAT_3D[r.id] : 'plate';

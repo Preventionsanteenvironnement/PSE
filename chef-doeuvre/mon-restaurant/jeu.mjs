@@ -11,6 +11,7 @@ import * as E from './economie.mjs';
 import * as S from './sauvegarde.mjs';
 import { creerVie } from './vie.mjs';
 import { RECETTES } from './recettes.mjs';
+import { creerBatimentModele, libererObjet, vignetteSol, creerMarquePose, creerCadreSelection } from './batiment/index.mjs';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,8 +90,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe3e8');
-const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
-scene.add(new THREE.HemisphereLight('#fff6e6', '#9db08e', 1.2));
+const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .55;
+scene.add(new THREE.HemisphereLight('#fff6e6', '#a59c86', .95));
 const soleil = new THREE.DirectionalLight('#fff3dc', 2.1); soleil.position.set(-8, 16, 10); soleil.castShadow = true;
 Object.assign(soleil.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 50 }); soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -.0005;
 scene.add(soleil);
@@ -102,113 +103,48 @@ controls.screenSpacePanning = false;
 function redimensionner() { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / Math.max(1, r.height); camera.updateProjectionMatrix(); }
 new ResizeObserver(redimensionner).observe(canvas.parentElement);
 
-// Sol extérieur et trottoir
-const dehors = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: '#a9bf9c', roughness: 1 }));
-dehors.rotation.x = -Math.PI / 2; dehors.position.y = -.02; dehors.receiveShadow = true; scene.add(dehors);
-const trottoir = new THREE.Mesh(new THREE.PlaneGeometry(22, 3), new THREE.MeshStandardMaterial({ color: '#c9c4ba', roughness: .95 }));
-trottoir.rotation.x = -Math.PI / 2; trottoir.position.set(0, -.01, 10.2); trottoir.receiveShadow = true; scene.add(trottoir);
-
-// Textures de sol dessinées
-const cacheSol = new Map();
-function dessinSol(id, taille = 256) {
-  const s = E.SOLS.find(x => x.id === id) || E.SOLS[0];
-  const c = document.createElement('canvas'); c.width = c.height = taille; const g = c.getContext('2d'), t = taille;
-  g.fillStyle = s.c1; g.fillRect(0, 0, t, t);
-  if (s.motif === 'carreaux') { g.strokeStyle = s.c2; g.lineWidth = t / 90; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * t / 4, 0); g.lineTo(i * t / 4, t); g.stroke(); g.beginPath(); g.moveTo(0, i * t / 4); g.lineTo(t, i * t / 4); g.stroke(); } }
-  else if (s.motif === 'damier') { g.fillStyle = s.c2; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(i * t / 4, j * t / 4, t / 4, t / 4); }
-  else if (s.motif === 'parquet' || s.motif === 'lames') { const n = s.motif === 'lames' ? 6 : 8; for (let i = 0; i < n; i++) { g.fillStyle = i % 2 ? s.c2 : s.c1; g.fillRect(0, i * t / n, t, t / n); g.strokeStyle = 'rgba(60,35,15,.35)'; g.lineWidth = 1.5; g.strokeRect(((i * 37) % 4) * t / 4, i * t / n, t / 2, t / n); g.strokeRect(((i * 37) % 4) * t / 4 - t / 2, i * t / n, t / 2, t / n); } }
-  else if (s.motif === 'hexa') { g.strokeStyle = s.c2; g.lineWidth = t / 70; for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) { const x = i * t / 4 + (j % 2) * t / 8, y = j * t / 4; g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k; g.lineTo(x + Math.cos(a) * t / 8.5, y + Math.sin(a) * t / 8.5); } g.closePath(); g.stroke(); } }
-  else { for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < .5 ? s.c2 : 'rgba(255,255,255,.18)'; g.fillRect(Math.random() * t, Math.random() * t, 2, 2); } }
-  return c;
-}
-function textureSol(id) {
-  if (cacheSol.has(id)) return cacheSol.get(id);
-  const tx = new THREE.CanvasTexture(dessinSol(id, 512)); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
-  cacheSol.set(id, tx); return tx;
-}
-const sols = new Map();
-function construireSols() {
-  for (const m of sols.values()) { scene.remove(m); m.geometry.dispose(); }
-  sols.clear();
-  for (const p of E.PIECES) {
-    const ouverte = !p.achat || etat.agrandi.includes(p.achat);
-    const w = p.x1 - p.x0, d = p.z1 - p.z0;
-    let mat;
-    if (ouverte) { const tx = textureSol(etat.sols[p.id] || p.sol).clone(); tx.needsUpdate = true; tx.repeat.set(w / 2, d / 2); mat = new THREE.MeshStandardMaterial({ map: tx, roughness: .8 }); }
-    else mat = new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .35, roughness: 1 });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
-    m.rotation.x = -Math.PI / 2; m.position.set((p.x0 + p.x1) / 2, p.exterieur ? .015 : .005, (p.z0 + p.z1) / 2); m.receiveShadow = true;
-    m.userData.piece = p.id; scene.add(m); sols.set(p.id, m);
-  }
-  if (etat.agrandi.includes('terrasse')) construireBarriereTerrasse(); else if (barriere) { scene.remove(barriere); barriere = null; }
-}
-let barriere = null;
-function construireBarriereTerrasse() {
-  if (barriere) return; barriere = new THREE.Group(); const mat = new THREE.MeshStandardMaterial({ color: '#6b4c33', roughness: .7 });
+// ───────────────────────── Bâtiment (lot 6 de Codex) ─────────────────────────
+// Sols, murs, portes, rue, terrasse et enseigne viennent de batiment/ ; le jeu décide seulement du plan, des couleurs et de la coupe.
+// Au milieu, le personnel passe de la cuisine à la salle : porte battante à hublot (et non un guichet).
+const typePorte = nom => /cuisine/i.test(nom) ? 'va-et-vient' : /livraison/i.test(nom) ? 'livraison' : /entrée/i.test(nom) ? 'entree' : /retour/i.test(nom) ? 'retour-vaisselle' : /réserve/i.test(nom) ? 'reserve' : 'plonge';
+let matDehors = null, batiment = null, mursBas = true, terrasseFermee = null;
+const couleurMurs = () => (E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c;
+function construireBatiment() {
+  if (batiment) { scene.remove(batiment); libererObjet(batiment); }
+  if (terrasseFermee) { scene.remove(terrasseFermee); terrasseFermee.geometry.dispose(); terrasseFermee.material.dispose(); terrasseFermee = null; }
+  const ouverte = etat.agrandi.includes('terrasse');
+  batiment = creerBatimentModele({ id: etat.modele, pieces: E.PIECES, murs: E.MURS }, { nom: etat.nom || 'Mon restaurant', couleur: couleurMurs(), sols: etat.sols, terrasse: ouverte, deciderPorte: typePorte });
+  scene.add(batiment);
+  // Autour du restaurant : teinte pierre plus soutenue, pour que les murs clairs se détachent (matériau propre au jeu, pas partagé).
+  batiment.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (b.max.x - b.min.x > 70) { matDehors ||= o.material.clone(); matDehors.color.set('#a3ab8d'); o.material = matDehors; } });
   const p = E.PIECES.find(x => x.id === 'terrasse');
-  for (const [a, b] of [[[p.x0, p.z1], [-.7, p.z1]], [[.7, p.z1], [p.x1, p.z1]], [[p.x0, p.z0], [p.x0, p.z1]], [[p.x1, p.z0], [p.x1, p.z1]]]) {
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]), m = new THREE.Mesh(new THREE.BoxGeometry(L, .06, .06), mat);
-    m.position.set((a[0] + b[0]) / 2, .8, (a[1] + b[1]) / 2); m.rotation.y = -Math.atan2(b[1] - a[1], b[0] - a[0]); barriere.add(m);
-    for (let t = 0; t <= L; t += 1) { const po = new THREE.Mesh(new THREE.BoxGeometry(.06, .8, .06), mat); po.position.set(a[0] + (b[0] - a[0]) * t / L, .4, a[1] + (b[1] - a[1]) * t / L); barriere.add(po); }
+  if (!ouverte && p) {   // emplacement de la future terrasse
+    terrasseFermee = new THREE.Mesh(new THREE.PlaneGeometry(p.x1 - p.x0, p.z1 - p.z0), new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .35, roughness: 1, depthWrite: false }));
+    terrasseFermee.rotation.x = -Math.PI / 2; terrasseFermee.position.set((p.x0 + p.x1) / 2, .015, (p.z0 + p.z1) / 2); scene.add(terrasseFermee);
   }
-  barriere.traverse(o => { o.castShadow = true; }); scene.add(barriere);
+  nommer();
 }
-
-// Murs : des tronçons entre les ouvertures ; les murs extérieurs s'abaissent face à la caméra.
-const matMur = new THREE.MeshStandardMaterial({ color: '#efe7d6', roughness: .9 });
-const matVitre = new THREE.MeshPhysicalMaterial({ color: '#cfe8f0', transparent: true, opacity: .35, roughness: .05, metalness: .1, depthWrite: false });
-const matCadre = new THREE.MeshStandardMaterial({ color: '#4d5a5e', roughness: .5 });
-const troncons = []; let mursBas = true;
-function construireMurs() {
-  for (const m of E.MURS) {
-    const [ax, az] = m.a, [bx, bz] = m.b, horiz = az === bz, L = horiz ? bx - ax : bz - az, debut = horiz ? ax : az;
-    const coupures = [...m.portes.map(p => ({ t0: p[0], t1: p[1], type: 'porte' })), ...(m.vitres || []).map(v => ({ t0: v[0], t1: v[1], type: 'vitre' }))].sort((a, b) => a.t0 - b.t0);
-    let t = debut; const parts = [];
-    for (const c of coupures) { if (c.t0 > t) parts.push({ t0: t, t1: c.t0, type: 'plein' }); parts.push(c); t = c.t1; }
-    if (t < debut + L) parts.push({ t0: t, t1: debut + L, type: 'plein' });
-    const centre = horiz ? [0, az] : [ax, 0], normale = m.ext ? (horiz ? [0, Math.sign(az)] : [Math.sign(ax), 0]) : null;
-    for (const p of parts) {
-      if (p.type === 'porte') continue;
-      const lg = p.t1 - p.t0, mid = (p.t0 + p.t1) / 2, x = horiz ? mid : ax, z = horiz ? az : mid;
-      const g = new THREE.Group(); g.position.set(x, 0, z); if (!horiz) g.rotation.y = Math.PI / 2;
-      const bas = new THREE.Mesh(new THREE.BoxGeometry(lg, 1, .16), matMur); bas.castShadow = bas.receiveShadow = true; g.add(bas);
-      let vitre = null, haut = null;
-      if (p.type === 'vitre') {
-        vitre = new THREE.Mesh(new THREE.BoxGeometry(lg - .1, 1.4, .04), matVitre); vitre.position.y = 1.6; g.add(vitre);
-        const cadre = new THREE.Mesh(new THREE.BoxGeometry(lg, .06, .18), matCadre); cadre.position.y = .92; g.add(cadre);
-        haut = new THREE.Mesh(new THREE.BoxGeometry(lg, .3, .16), matMur); haut.position.y = 2.45; g.add(haut);
-      }
-      scene.add(g);
-      troncons.push({ g, bas, vitre, haut, ext: !!m.ext, normale, centre: [x, z], hBas: p.type === 'vitre' ? .9 : E.HAUTEUR_MUR });
-    }
-  }
-}
+// Les murs extérieurs face à la caméra s'abaissent toujours ; les cloisons, quand « Murs bas » est choisi. On ne recalcule que ce qui change.
 function hauteurs() {
-  const cam = camera.position;
-  for (const t of troncons) {
-    let baisse = mursBas && !t.ext;
-    if (t.ext) baisse = (cam.x - t.centre[0]) * t.normale[0] + (cam.z - t.centre[1]) * t.normale[1] > 0;
-    const h = baisse ? .35 : t.hBas;
-    t.bas.scale.y = h; t.bas.position.y = h / 2;
-    if (t.vitre) { t.vitre.visible = !baisse; t.haut.visible = !baisse; }
+  if (!batiment) return; const cam = camera.position;
+  for (const t of [...batiment.userData.troncons, ...batiment.userData.portes]) {
+    const bas = t.ext ? (cam.x - t.centre[0]) * t.normale[0] + (cam.z - t.centre[1]) * t.normale[1] > 0 : mursBas;
+    if (t.bas !== bas) { t.bas = bas; t.g.userData.abaisser(bas ? 1 : 0); }
   }
 }
-// Enseigne au-dessus de la porte
-let enseigne = null;
-function construireEnseigne() {
-  if (enseigne) { scene.remove(enseigne); enseigne.traverse(o => o.material?.map?.dispose()); }
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 200; const g = c.getContext('2d');
-  g.fillStyle = '#1f6f6b'; g.beginPath(); g.roundRect(0, 0, 1024, 200, 40); g.fill();
-  g.fillStyle = '#ffe9a8'; g.font = 'bold 96px Fredoka, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+// Les portes s'ouvrent quand quelqu'un approche, puis se referment.
+function portes(dt) {
+  if (!batiment) return; const gens = vie.personnes();
+  for (const p of batiment.userData.portes) {
+    if (p.g.userData.guichet) continue;
+    const but = gens.some(g => g.visible && Math.hypot(g.position.x - p.centre[0], g.position.z - p.centre[1]) < 1.3) ? 1 : 0, k = p.k || 0;
+    if (k === but) continue;
+    p.k = animations ? (but > k ? Math.min(1, k + dt * 2.6) : Math.max(0, k - dt * 1.6)) : but; p.g.userData.ouvrir(p.k);
+  }
+}
+function nommer() {
+  batiment.userData.enseigne.userData.ecrire(etat.nom || 'Mon restaurant');
   const type = E.TYPES_RESTAURANT.find(t => t.id === etat.genre) || E.TYPES_RESTAURANT[0];
-  g.fillText((etat.nom || 'Mon restaurant').slice(0, 22), 512, 104);
-  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
-  // Un totem sur le trottoir, lisible depuis la rue, qui ne cache jamais la salle.
-  enseigne = new THREE.Group();
-  const panneau = new THREE.Mesh(new THREE.BoxGeometry(3.6, .7, .1), [matCadre, matCadre, matCadre, matCadre, new THREE.MeshStandardMaterial({ map: tx, roughness: .6 }), matCadre]);
-  panneau.position.y = 1.55; enseigne.add(panneau);
-  for (const x of [-1.5, 1.5]) { const po = new THREE.Mesh(new THREE.BoxGeometry(.08, 1.2, .08), matCadre); po.position.set(x, .6, 0); enseigne.add(po); }
-  enseigne.position.set(-3.6, 0, 9.4); enseigne.traverse(o => { o.castShadow = true; }); scene.add(enseigne);
   $('#mr-nom').textContent = etat.nom || 'Mon restaurant'; $('#mr-icone').textContent = type.icone;
 }
 
@@ -309,13 +245,19 @@ function objetVise() {
   return null;
 }
 let choisi = null, pose = null, glisse = null; // pose = {o, r, place} ; glisse = {o, depart, bouge}
-const cadreSel = new THREE.BoxHelper(new THREE.Object3D(), '#f2b632'); cadreSel.visible = false; scene.add(cadreSel);
-const marque = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#3c9a5f', transparent: true, opacity: .45, depthWrite: false }));
-marque.rotation.x = -Math.PI / 2; marque.visible = false; scene.add(marque);
+// Repères au sol (lot 6 de Codex) : cadre doré autour de l'objet choisi, empreinte verte ou rouge (avec une croix) pendant la pose.
+const cadreSel = creerCadreSelection(1, 1); cadreSel.visible = false; scene.add(cadreSel);
+const boiteSel = new THREE.Box3(), tailleSel = new THREE.Vector3(); let derniereTaille = '';
+function cadrer(g) {
+  boiteSel.setFromObject(g); boiteSel.getSize(tailleSel); const l = Math.max(.12, tailleSel.x + .08), p = Math.max(.12, tailleSel.z + .08), cle = l.toFixed(2) + '|' + p.toFixed(2);
+  if (cle !== derniereTaille) { derniereTaille = cle; cadreSel.userData.taille(Math.min(50, l), Math.min(50, p)); }
+  cadreSel.position.set((boiteSel.min.x + boiteSel.max.x) / 2, boiteSel.min.y + .012, (boiteSel.min.z + boiteSel.max.z) / 2);
+}
+const marque = creerMarquePose(); marque.visible = false; scene.add(marque); let derniereMarque = '';
 function montrerMarque(o, pl) {
   const [w, d] = E.pose(BY_ID[o.type]) === 'mur' ? [BY_ID[o.type].size[0], .3] : empreinte({ type: o.type, r: pl.r });
-  marque.scale.set(w + .1, d + .1, 1); marque.rotation.z = E.pose(BY_ID[o.type]) === 'mur' ? -pl.r : 0; marque.rotation.z = 0;
-  marque.position.set(pl.x, .03, pl.z); marque.material.color.set(pl.ok ? '#3c9a5f' : '#c94236'); marque.visible = true;
+  const cle = w.toFixed(2) + '|' + d.toFixed(2); if (cle !== derniereMarque) { derniereMarque = cle; marque.userData.taille(w + .1, d + .1); }
+  marque.position.set(pl.x, .03, pl.z); marque.userData.etat(pl.ok); marque.visible = true;
 }
 
 canvas.addEventListener('pointerdown', ev => {
@@ -336,7 +278,7 @@ canvas.addEventListener('pointermove', ev => {
   if (glisse) {
     if (!glisse.bouge && Math.hypot(ev.clientX - glisse.depart[0], ev.clientY - glisse.depart[1]) < 6) return;
     glisse.bouge = true; const p = pointSol(); if (!p) return; const o = glisse.o, pl = calculerPlace(o, p.x, p.z, o.r);
-    glisse.place = pl; const g = objets3d.get(o.uid); g.position.set(pl.x, pl.y, pl.z); g.rotation.y = pl.r; montrerMarque(o, pl); cadreSel.setFromObject(g); return;
+    glisse.place = pl; const g = objets3d.get(o.uid); g.position.set(pl.x, pl.y, pl.z); g.rotation.y = pl.r; montrerMarque(o, pl); cadrer(g); return;
   }
   const o = objetVise(), b = $('#mr-bulle');
   if (o) { b.hidden = false; b.textContent = BY_ID[o.type].name; const r = canvas.getBoundingClientRect(); b.style.left = (ev.clientX - r.left) + 'px'; b.style.top = (ev.clientY - r.top) + 'px'; canvas.style.cursor = 'grab'; }
@@ -366,7 +308,7 @@ addEventListener('keydown', ev => {
 });
 
 function choisir(o) {
-  choisi = o; const g = objets3d.get(o.uid); if (g) { cadreSel.setFromObject(g); cadreSel.visible = true; }
+  choisi = o; const g = objets3d.get(o.uid); if (g) { cadrer(g); cadreSel.visible = true; }
   const spec = BY_ID[o.type], revente = Math.round((o.prix || 0) * E.REVENTE), mur = E.pose(spec) === 'mur';
   const s = $('#mr-selection'); s.hidden = false; $('#mr-guide').classList.add('cache');
   s.innerHTML = `<h3>${son(spec.name)}${esc(spec.name)}</h3>
@@ -476,7 +418,7 @@ function dessinerPanneau() {
   if (panneau === 'carte') c.innerHTML = htmlCarte();
   if (panneau === 'equipe') { c.innerHTML = vie.htmlEquipe(); vie.apresRendu(c); }
   remplirVignettes(c);
-  c.querySelectorAll('canvas[data-sol]').forEach(cv => { const src = dessinSol(cv.dataset.sol, 96); cv.width = cv.height = 96; cv.getContext('2d').drawImage(src, 0, 0); });
+  c.querySelectorAll('canvas[data-sol]').forEach(cv => { const src = vignetteSol(cv.dataset.sol, 96); cv.width = cv.height = 96; cv.getContext('2d').drawImage(src, 0, 0); });
 }
 function htmlRue() {
   return `<h2>${son('La rue des magasins. Choisis un magasin.')}La rue des magasins</h2><p class="mr-sous">Choisis un magasin, puis achète avec tes pièces.</p>
@@ -569,7 +511,7 @@ $('#mr-panneau').addEventListener('click', ev => {
   else if (d.peinture) choisirPeinture(d.peinture);
   else if (d.agrandir) agrandir(d.agrandir);
   else if (d.genre) { etat.genre = d.genre; dessinerPanneau(); }
-  else if (d.nommer !== undefined) { etat.nom = $('#mr-in-nom').value.trim().slice(0, 22); construireEnseigne(); enregistrer(); verifierObjectifs(); toast('🪧 Enseigne posée !'); }
+  else if (d.nommer !== undefined) { etat.nom = $('#mr-in-nom').value.trim().slice(0, 22); nommer(); enregistrer(); verifierObjectifs(); toast('🪧 Enseigne posée !'); }
 });
 function acheter(type) {
   const it = BY_ID[type], p = E.prix(it);
@@ -582,18 +524,18 @@ function acheter(type) {
 function choisirSol(id) {
   const s = E.SOLS.find(x => x.id === id), a = s.prix === 0 || etat.solsAchetes.includes(id);
   if (!a) { if (etat.pieces < s.prix) { toast(`🔒 Il te manque ${fmt(s.prix - etat.pieces)} 🪙`); return; } etat.pieces -= s.prix; etat.solsAchetes.push(id); majBourse(true); }
-  etat.sols[pieceDeco] = id; etat.stats.deco++; construireSols(); enregistrer(); verifierObjectifs(); dessinerPanneau();
+  etat.sols[pieceDeco] = id; etat.stats.deco++; construireBatiment(); enregistrer(); verifierObjectifs(); dessinerPanneau();
 }
 function choisirPeinture(id) {
   const s = E.PEINTURES.find(x => x.id === id);
   if (!etat.peinturesAchetees.includes(id)) { if (etat.pieces < s.prix) { toast(`🔒 Il te manque ${fmt(s.prix - etat.pieces)} 🪙`); return; } etat.pieces -= s.prix; etat.peinturesAchetees.push(id); majBourse(true); }
-  etat.mur = id; matMur.color.set(s.c); etat.stats.deco++; enregistrer(); verifierObjectifs(); dessinerPanneau();
+  etat.mur = id; batiment.userData.peindre(s.c); etat.stats.deco++; enregistrer(); verifierObjectifs(); dessinerPanneau();
 }
 function agrandir(id) {
   const a = E.AGRANDISSEMENTS.find(x => x.id === id);
   if (E.etoiles(etat.objets, etat) < a.etoiles) { toast(`⭐ Il faut ${a.etoiles} étoiles : regarde le contrôle du restaurant.`); return; }
   if (etat.pieces < a.prix) { toast(`🔒 Il te manque ${fmt(a.prix - etat.pieces)} 🪙`); return; }
-  etat.pieces -= a.prix; etat.agrandi.push(id); majBourse(true); construireSols(); majAller(); enregistrer(); verifierObjectifs(); dessinerPanneau();
+  etat.pieces -= a.prix; etat.agrandi.push(id); majBourse(true); construireBatiment(); majAller(); enregistrer(); verifierObjectifs(); dessinerPanneau();
   toast('⛱️ ' + esc(a.nom) + ' est ouverte !', true);
 }
 function majStock() { const n = etat.objets.filter(o => !o.place).length, i = $('#mr-nb-stock'); i.hidden = !n; i.textContent = n; if (panneau === 'stock') dessinerPanneau(); }
@@ -813,8 +755,8 @@ function demanderCode() {
 }
 let horloge = new THREE.Clock();
 function boucle() {
-  requestAnimationFrame(boucle); controls.update(); hauteurs(); vie.tick(horloge.getDelta(), horloge.elapsedTime);
-  if (choisi && objets3d.get(choisi.uid) && !glisse) cadreSel.setFromObject(objets3d.get(choisi.uid));
+  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); portes(dt);
+  if (choisi && objets3d.get(choisi.uid) && !glisse) cadrer(objets3d.get(choisi.uid));
   renderer.render(scene, camera);
 }
 // Premier lancement : choisir son restaurant parmi 3 modèles (plan dessiné à partir des pièces).
@@ -844,8 +786,7 @@ async function demarrer(c) {
     if (enLigneTrouve) S.ecrireLocal(code, etat);
   }
   E.appliquerModele(etat.modele);
-  matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c);
-  construireMurs(); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller();
+  construireBatiment(); toutAfficher(); vie.majEquipe(); majAller();
   majBourse(); majEtoiles(); majStock(); verifierObjectifs();
   redimensionner(); $('#mr-chargement').hidden = true; boucle();
   if (!etat.maj) { for (const c of E.CONTROLES) if (c.test(etat.objets, etat)) etat.controles[c.id] = 'depart'; etat.maj = new Date(0).toISOString(); S.ecrireLocal(code, etat); setTimeout(aide, 400); }
@@ -853,12 +794,12 @@ async function demarrer(c) {
   statut(S.enLigne(code) ? 'Lecture de ton restaurant en ligne…' : 'Code d’essai : enregistré sur cet ordinateur seulement.');
   if (S.enLigne(code)) {
     const r = await S.lireEnLigne(code);
-    if (r.ok && r.s && (r.s.maj || '') > majDepart) { etat = S.fusionner(etat, r.s); if (E.appliquerModele(etat.modele)) { for (const t of troncons) scene.remove(t.g); troncons.length = 0; construireMurs(); } matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
+    if (r.ok && r.s && (r.s.maj || '') > majDepart) { etat = S.fusionner(etat, r.s); E.appliquerModele(etat.modele); construireBatiment(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
     statut(r.ok ? '☁️ Ton restaurant est à jour.' : '⚠️ Pas de réseau : ton restaurant est sur cet ordinateur.');
   }
   verifierControles();
 }
-function viser(x, z) { const c = new THREE.Vector3(x, 0, z), dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(10)); }
+function viser(x, z) { if (!mursBas) $('#mr-murs').click(); /* sinon un mur haut peut cacher le danger */ const c = new THREE.Vector3(x, 0, z), dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(10)); }
 const vie = creerVie({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, afficherObjet, gagner, toast, message, dire, son, esc, fmt, enregistrer, objets3d, aujourdhui, pieceA, empreinte, viser,
   etat: () => etat, animations: () => animations, verifierControles, verifierObjectifs: () => verifierObjectifs(),
   vignettePerso: (type, outfit) => vignette(type, [300, 360], { outfit }),

@@ -3,6 +3,8 @@
 // le service s'arrête tant qu'un danger n'est pas écarté.
 import { INCIDENTS, ETAPES } from './incidents.mjs';
 import { PANNES, ETAPES_PANNE } from './pannes.mjs';
+import { creerAnneauDanger } from './batiment/index.mjs';
+import { modelePlat } from './recettes.mjs';
 import { POSTES, ACCUEIL, CANDIDATS } from './recrutement.mjs';
 import { SKINS, HAIRS } from './bibliotheque-3d/personnages-core.mjs';
 import { creerPersonneAnimee } from './bibliotheque-3d/restaurant/animes.mjs';
@@ -188,7 +190,7 @@ export function creerVie(ctx) {
   }
   function servir(c) { // le serveur pose l'assiette
     const t = c.place.table, h = hauteurTable(t), k = .42;
-    const a = fabriquer('plate'); a.position.set(c.place.x + (t.x - c.place.x) * k, h, c.place.z + (t.z - c.place.z) * k); scene.add(a);
+    const idPlat = modelePlat(c.plat), a = fabriquer(BY_ID[idPlat] ? idPlat : 'plate'); a.position.set(c.place.x + (t.x - c.place.x) * k, h, c.place.z + (t.z - c.place.z) * k); scene.add(a);
     c.assiette = a; c.etat = 'mange'; c.t = 0; oterBulle(c.bulle); c.bulle = bulle(c.g, c.plat ? '😋' + c.plat.emoji : '😋', { h: 1.55 });
   }
   function payer(c) {
@@ -227,8 +229,7 @@ export function creerVie(ctx) {
     if (!possibles.length) return;
     const neufs = possibles.filter(x => !vus[x.inc.id]), { inc, pos } = hasard(neufs.length ? neufs : possibles);
     const g = fabriquer(inc.objet), taille = Math.max(...BY_ID[inc.objet].size); if (taille < .45) g.scale.setScalar(1.8); g.position.set(pos.x, pos.y, pos.z); g.rotation.y = Math.random() * Math.PI * 2; scene.add(g);
-    const anneau = new THREE.Mesh(new THREE.RingGeometry(.45, .6, 40), new THREE.MeshBasicMaterial({ color: '#e03b2f', transparent: true, opacity: .8, depthWrite: false, side: THREE.DoubleSide }));
-    anneau.rotation.x = -Math.PI / 2; anneau.position.set(pos.x, pos.y + .02, pos.z); scene.add(anneau);
+    const anneau = creerAnneauDanger(.55); anneau.position.set(pos.x, pos.y + .02, pos.z); scene.add(anneau);
     service.incident = { inc, g, anneau, k: 0, erreurs: 0, fini: false };
     service.incident.bulle = bulle({ x: pos.x, z: pos.z }, '⚠️ Danger ! <small>Toucher ici</small>', { h: pos.y + 1.1, classe: 'danger', bouton: ouvrirIncident });
     ctx.viser(pos.x, pos.z);
@@ -539,5 +540,7 @@ export function creerVie(ctx) {
     ctx.verifierObjectifs();
   }
 
-  return { majEquipe, ouvrir, finir, enService, tick, htmlEquipe, apresRendu, clicEquipe, declencherPanne };
+  // Tout le monde dans la scène : sert à ouvrir les portes au passage.
+  const personnes = () => [chef?.g, serveur?.g, tech?.g, ...salaries.map(s => s.g), ...(service?.clients || []).map(c => c.g)].filter(Boolean);
+  return { personnes, majEquipe, ouvrir, finir, enService, tick, htmlEquipe, apresRendu, clicEquipe, declencherPanne };
 }
