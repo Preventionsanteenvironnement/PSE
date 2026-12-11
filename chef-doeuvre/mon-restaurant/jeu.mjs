@@ -494,7 +494,7 @@ function htmlAgrandir() {
    `<div class="mr-carte"><div class="ico">🏪</div><div class="txt"><b>Bientôt</b><small>Une deuxième salle, une boutique, un food truck… à venir.</small></div></div></div>`;
 }
 function htmlControle() {
-  return `<h2>${son('Le contrôle du restaurant. Chaque point réussi donne une étoile et des pièces.')}Mon restaurant est-il prêt ?</h2><p class="mr-sous">Chaque point réussi : des pièces et des étoiles.</p><div class="mr-liste">` +
+  return `<h2>${son('Le contrôle du restaurant. Chaque point réussi donne des pièces. Les 10 points donnent les 5 étoiles.')}Mon restaurant est-il prêt ?</h2><p class="mr-sous">Chaque point réussi : des pièces et des étoiles.</p><div class="mr-liste">` +
    E.CONTROLES.map(c => { const ok = c.test(etat.objets, etat); return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="ico">${c.icone}</div><div class="txt"><b>${esc(c.titre)}</b><small>${esc(c.aide)}</small></div>${son(c.titre + '. ' + c.aide)}<span style="font-size:1.4rem">${ok ? '✅' : '⬜'}</span></div>`; }).join('') + '</div>';
 }
 function htmlNom() {
@@ -592,18 +592,19 @@ function dessinerCuisine() {
 $('#mr-message-contenu').addEventListener('click', ev => {
   if (!cuisine) return;
   const e = ev.target.closest('[data-etape]'), t = ev.target.closest('[data-tech]'), ret = $('#mr-cuisine-retour');
-  if (e) {
+  if (e && cuisine.phase === 'etapes') {
     const i = +e.dataset.etape, attendu = cuisine.faites.length;
-    if (i === attendu) { cuisine.faites.push(i); dire(cuisine.r.etapes[i]); dessinerCuisine(); if (cuisine.faites.length === cuisine.r.etapes.length) setTimeout(() => { cuisine.phase = 'question'; dessinerCuisine(); }, 900); }
+    if (i === attendu) { cuisine.faites.push(i); dire(cuisine.r.etapes[i]); dessinerCuisine(); if (cuisine.faites.length === cuisine.r.etapes.length) { const tentative = cuisine; tentative.phase = 'attente'; setTimeout(() => { if (cuisine === tentative && $('#mr-message').open) { tentative.phase = 'question'; dessinerCuisine(); } }, 900); } }
     else { cuisine.erreurs++; e.classList.add('faux'); setTimeout(() => e.classList.remove('faux'), 600); ret.textContent = attendu === 0 ? 'Pas encore. En cuisine, qu’est-ce qu’on fait toujours en premier ?' : 'Pas encore : quelle étape vient juste après « ' + cuisine.r.etapes[attendu - 1] + ' » ?'; dire(ret.textContent); }
   }
   if (t) {
     const c = cuisine.choix[+t.dataset.tech];
-    if (c.bon) { t.classList.add('bon'); cuisine.phase = 'fini'; setTimeout(() => { dessinerCuisine(); recompenserPlat(cuisine.r); }, 800); }
+    if (cuisine.phase !== 'question') return;
+    if (c.bon) { t.classList.add('bon'); cuisine.phase = 'fini'; document.querySelectorAll('[data-tech]').forEach(b => b.disabled = true); const tentative = cuisine; recompenserPlat(tentative.r); setTimeout(() => { if (cuisine === tentative && $('#mr-message').open) dessinerCuisine(); }, 800); }
     else { t.classList.add('faux'); t.disabled = true; cuisine.erreurs++; ret.textContent = 'Pas tout à fait. Réessaie.'; dire('Pas tout à fait. Réessaie.'); }
   }
 });
-$('#mr-message').addEventListener('close', () => { if (cuisine?.phase === 'fini') cuisine = null; $('#mr-message').classList.remove('mr-large'); if (panneau === 'carte') dessinerPanneau(); });
+$('#mr-message').addEventListener('close', () => { cuisine = null; $('#mr-message').classList.remove('mr-large'); if (panneau === 'carte') dessinerPanneau(); });
 function recompenserPlat(r) {
   etat.carte = etat.carte || {}; const f = etat.carte[r.id], j = aujourdhui();
   if (!f) { etat.carte[r.id] = { n: 1, jour: j }; gagner(E.GAINS.exoPremier, 'Nouveau plat à la carte : ' + r.nom); }
@@ -796,10 +797,11 @@ async function demarrer(c) {
   majBourse(); majEtoiles(); majStock(); verifierObjectifs();
   redimensionner(); $('#mr-chargement').hidden = true; boucle();
   if (!etat.maj) { for (const c of E.CONTROLES) if (c.test(etat.objets, etat)) etat.controles[c.id] = 'depart'; etat.maj = new Date(0).toISOString(); S.ecrireLocal(code, etat); setTimeout(aide, 400); }
+  const majDepart = etat.maj || '';
   statut(S.enLigne(code) ? 'Lecture de ton restaurant en ligne…' : 'Code d’essai : enregistré sur cet ordinateur seulement.');
   if (S.enLigne(code)) {
     const r = await S.lireEnLigne(code);
-    if (r.ok && r.s && (r.s.maj || '') > (etat.maj || '')) { etat = S.fusionner(etat, r.s); if (E.appliquerModele(etat.modele)) { for (const t of troncons) scene.remove(t.g); troncons.length = 0; construireMurs(); } matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
+    if (r.ok && r.s && (r.s.maj || '') > majDepart) { etat = S.fusionner(etat, r.s); if (E.appliquerModele(etat.modele)) { for (const t of troncons) scene.remove(t.g); troncons.length = 0; construireMurs(); } matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
     statut(r.ok ? '☁️ Ton restaurant est à jour.' : '⚠️ Pas de réseau : ton restaurant est sur cet ordinateur.');
   }
   verifierControles();

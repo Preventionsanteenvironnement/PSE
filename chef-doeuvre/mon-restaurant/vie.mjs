@@ -277,7 +277,7 @@ export function creerVie(ctx) {
     const e = etat(), j = aujourdhui();
     e.services.total++; e.services.clients += s.servis;
     const gain = s.paye ? s.recette : 0;
-    if (s.paye && s.servis > 0) e.services.jours = { [j]: (e.services.jours[j] || 0) + 1 };
+    if (s.paye && (s.servis > 0 || s.recette > 0)) e.services.jours = { [j]: (e.services.jours[j] || 0) + 1 };
     const reste = E.GAINS.servicesParJour - (e.services.jours[j] || 0);
     message(`<h2>${son('Le service est fini. ' + s.servis + ' clients servis.')}${s.servis >= s.total && !force ? '🎉' : '🔔'} Le service est fini !</h2>
       <div class="mr-bilan"><div><span>😋</span><small>Clients servis</small><b>${s.servis}</b></div><div><span>🪙</span><small>Recette</small><b>${s.paye ? '+' + fmt(gain) : '—'}</b></div><div><span>🪴</span><small>Bonus déco / client</small><b>+${bonusDeco()}</b></div><div><span>📜</span><small>Bonus carte / client</small><b>+${bonusCarte()}</b></div></div>

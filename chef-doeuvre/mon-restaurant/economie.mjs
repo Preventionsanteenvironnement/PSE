@@ -151,7 +151,7 @@ export const CONTROLES = [
   { id: 'tenue',    titre: 'Une tenue professionnelle complète', icone: '👩‍🍳', aide: 'Le cuisinier : cheveux couverts, veste, pantalon, tablier, chaussures de travail.', test: (o, e) => !!e && tenueComplete(e.equipe?.chef?.tenue) },
   { id: 'clients',  titre: 'Accueillir les clients', icone: '🍽️', aide: 'Au moins 2 tables et 4 chaises dans la salle.', test: o => dans(o, 'salle', TABLES) >= 2 && dans(o, 'salle', CHAISES) + dans(o, 'salle', ['resto1-banquette']) >= 4 },
 ];
-export function etoiles(objs, e) { const n = CONTROLES.filter(c => c.test(objs, e)).length; return Math.round(n / CONTROLES.length * 5); }
+export function etoiles(objs, e) { const n = CONTROLES.filter(c => c.test(objs, e)).length; return Math.floor(n / CONTROLES.length * 5); }
 
 // ── Le guide : une seule étape à la fois ──
 export const OBJECTIFS = [

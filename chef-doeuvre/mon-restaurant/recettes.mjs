@@ -21,7 +21,7 @@ export const RECETTES = [
     question: { texte: 'Après avoir cassé des œufs crus, je…', choix: ['Me lave les mains', 'Continue sans rien faire', 'M’essuie sur mon tablier'], explication: 'La coquille peut porter des microbes : on se lave les mains.' } },
   { id: 'pates', nom: 'Pâtes à la sauce tomate', emoji: '🍝', sorte: 'Plat', besoin: 'cuire',
     materiel: ['Marmite à deux anses', 'Passoire à deux anses', 'Sauteuse', 'Planche à découper', 'Couteau de chef'],
-    etapes: ['Se laver les mains', 'Faire bouillir l’eau salée', 'Cuire les pâtes', 'Égoutter les pâtes dans la passoire', 'Ciseler l’oignon et cuire la sauce tomate', 'Mélanger et servir'],
+    etapes: ['Se laver les mains', 'Ciseler l’oignon et cuire la sauce tomate', 'Faire bouillir l’eau salée', 'Cuire les pâtes', 'Égoutter les pâtes dans la passoire', 'Mélanger et servir'],
     question: { texte: 'Ciseler un oignon, c’est le couper en…', choix: ['Tout petits morceaux', 'Tranches épaisses', 'Deux moitiés'], explication: 'Ciseler : couper en tout petits morceaux réguliers.' } },
   { id: 'jardiniere', nom: 'Jardinière de légumes', emoji: '🥦', sorte: 'Garniture', besoin: 'cuire',
     materiel: ['Planche à découper', 'Économe', 'Couteau de chef', 'Casserole'],
