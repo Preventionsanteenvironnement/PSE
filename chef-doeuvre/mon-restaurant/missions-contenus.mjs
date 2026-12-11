@@ -145,7 +145,7 @@ export const TRIS = {
       { nom: 'Farine de lupin', emoji: '🌼', bonne: 'lupin', pourquoi: 'Allergène : lupin (une légumineuse).' },
       { nom: 'Abricots secs (étiquette : « contient des sulfites »)', emoji: '🍑', bonne: 'sulfites', pourquoi: 'L’étiquette déclare des sulfites (utilisés pour conserver les fruits secs) : c’est un allergène à signaler.' },
       { nom: 'Vinaigrette (fiche : huile de tournesol, vinaigre sans sulfites ajoutés, moutarde)', emoji: '🥗', bonne: 'moutarde', pourquoi: 'Allergène : moutarde. On lit l’étiquette de chaque ingrédient : ici, le vinaigre n’en apporte pas.' },
-      { nom: 'Pain au sésame (fiche : farine de blé, graines de sésame)', emoji: '🍔', bonne: ['sesame', 'gluten'], pourquoi: 'Deux allergènes : le sésame et le gluten (blé). Un produit composé peut en avoir plusieurs : on les signale tous.' },
+      { nom: 'Pain au sésame (fiche : farine de blé, graines de sésame)', emoji: '🥯', bonne: ['sesame', 'gluten'], pourquoi: 'Deux allergènes : le sésame et le gluten (blé). Un produit composé peut en avoir plusieurs : on les signale tous.' },
     ] },
   saisons: { titre: 'Les fruits et légumes de saison', emoji: '🍓', chapitre: 11,
     consigne: 'Au marché, range chaque produit dans une saison où on le trouve en France (repère : calendrier de l’ADEME). Beaucoup de produits ont plusieurs saisons : toutes celles du calendrier sont acceptées.',
