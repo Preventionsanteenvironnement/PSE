@@ -59,7 +59,14 @@ export function creerMissions(ctx) {
   function oterActeur(a) { if (!a) return; scene.remove(a.g); acteurs.delete(a); }
   const ENTREE = c => [[c * 11.5, 10.6], [c * 1.2, 10.3], [0, 9.2], [0, 5.9], [0, 4.2]];
   const SORTIE = c => [[0, 4.2], [0, 5.9], [0, 9.2], [c * 1.2, 10.3], [c * 11.5, 10.6]];
+  // Confettis 3D (lot 10) à la réussite : 3,5 s, seulement si les animations sont permises.
+  const effets = [];
+  function confettis() {
+    if (!anim() || !BY_ID['resto10-confettis']) return;
+    try { const g = fabriquer('resto10-confettis'); const c = ctx.cible?.() || { x: 0, z: 0 }; g.position.set(c.x, .2, c.z); scene.add(g); effets.push({ g, t: 0 }); } catch (e) { /* décor seulement */ }
+  }
   function tick(dt, t) {
+    for (const f of [...effets]) { f.t += Math.min(dt, .05); f.g.userData.animer?.(f.t, { active: true }); if (f.t > 3.5) { f.g.userData.animer?.(0, { active: false }); scene.remove(f.g); effets.splice(effets.indexOf(f), 1); } }
     dt = Math.min(dt, .05);
     for (const a of acteurs) {
       const p = a.g.userData.p?.userData;
@@ -357,7 +364,7 @@ export function creerMissions(ctx) {
       <p class="mr-sous">${g ? '' : 'Déjà récompensée aujourd’hui : reviens demain, ou essaie une autre mission.'}${nCadeaux ? ' 🎁 Ton cadeau est dans « 📦 Mon stock ».' : ''}</p>
       <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div></div>`);
     if (g) gagner(g, pourquoi); else enregistrer();
-    ctx.verifierObjectifs(); ctx.redessiner();
+    confettis(); ctx.verifierObjectifs(); ctx.redessiner();
   }
   function finirScene() { for (const o of scene.children.filter(c => c.userData?.mission)) scene.remove(o); for (const a of [...acteurs]) oterActeur(a); for (const b of [...bulles]) oterBulle(b); for (const r of [...anneaux]) oterAnneau(r); contenu.onclick = null; }
   function quitter(silencieux) {
@@ -495,6 +502,25 @@ export function creerMissions(ctx) {
     }
     dernierNiveau = v.i;
   }
+  // Trophées et médailles en 3D (lot 10 de Codex) : ils se gagnent, ils ne s'achètent pas.
+  const DOSSIER_VIG = new URL('./vignettes/', import.meta.url).href;
+  const NOMS_CHAP = { 3: 'Le service', 5: 'Les courses', 6: 'L’inspection', 7: 'Plonge et entretien', 8: 'Le self', 9: 'L’accueil', 10: 'Les pannes', 11: 'Les saisons', 13: 'Vendre' };
+  function trophees(s) {
+    const fait = id => !!s.missions?.[id], chap = [...new Set(SCENARIOS.map(sc => sc.chapitre))].filter(c => NOMS_CHAP[c]).sort((x, y) => x - y);
+    const nInc = Object.keys(s.incidents || {}).length, nPlats = Object.keys(s.carte || {}).length;
+    return [
+      ...chap.map(c => [SCENARIOS.some(sc => sc.chapitre === c && fait(sc.id)), 'resto10-medaille-' + c, 'Médaille : ' + NOMS_CHAP[c], 'Réussir une mission du chapitre « ' + NOMS_CHAP[c] + ' ».']),
+      [nInc >= INCIDENTS.length, 'resto10-trophee-sur', 'Le restaurant le plus sûr', `Écarter les ${INCIDENTS.length} dangers (${nInc} / ${INCIDENTS.length}).`],
+      [(ctx.etoiles?.() || 0) >= 5, 'resto10-trophee-beau', 'Le plus bel établissement', 'Avoir 5 étoiles au contrôle.'],
+      [nPlats >= 6, 'resto10-trophee-equilibre', 'Le plus équilibré', `Mettre 6 plats à ta carte (${nPlats} / 6).`],
+      [fait('accueil-clients') && (s.salaries?.length || 0) > 0, 'resto10-trophee-accueil', 'Le meilleur accueil', 'Réussir « Accueillir tous les clients » et embaucher une personne.'],
+    ];
+  }
+  function htmlTrophees(s) {
+    const l = trophees(s), n = l.filter(x => x[0]).length;
+    return `<h3>🏆 Trophées et médailles <small>${n} / ${l.length}</small></h3><div class="mr-badges mr-trophees">${l.map(([ok, id, nom, comment]) =>
+      `<div class="mr-badge ${ok ? 'ok' : ''}" title="${esc(nom + ' — ' + comment)}"><img src="${DOSSIER_VIG}${id}.webp?v=1" alt="" loading="lazy"><small>${esc(nom)}</small>${ok ? '' : `<em>${esc(comment)}</em>`}</div>`).join('')}</div>`;
+  }
   function htmlAlbum() {
     const s = etat(), v = niveau(), k = v.suivant ? Math.round((v.pts - v.n.pts) / (v.suivant.pts - v.n.pts) * 100) : 100;
     const case_ = (ok, emoji, nom) => `<div class="mr-badge ${ok ? 'ok' : ''}" title="${esc(nom)}"><span>${ok ? emoji : '🔒'}</span><small>${esc(nom)}</small></div>`;
@@ -502,6 +528,7 @@ export function creerMissions(ctx) {
     return `<h2>${son('Mon album. Mon niveau de chef : ' + v.n.nom + '.')}🏅 Mon album</h2>
       <div class="mr-niveau-carte"><span>${v.n.emoji}</span><div><b>${esc(v.n.nom)}</b><small>${v.pts} points${v.suivant ? ` · prochain niveau : ${esc(v.suivant.nom)} à ${v.suivant.pts}` : ' · niveau maximum !'}</small><div class="mr-jauge"><i style="width:${k}%"></i></div></div></div>
       <p class="mr-sous">Les points viennent des étoiles du contrôle, des plats de ta carte, des services, des dangers écartés, des missions, des inspections, des livraisons, des pannes signalées et de ton équipe.</p>
+      ${htmlTrophees(s)}
       ${groupe('📋 Missions', SCENARIOS.map(sc => [s.missions?.[sc.id], sc.emoji, sc.titre]))}
       ${groupe('🍽️ Plats', (ctx.RECETTES || []).map(r => [s.carte?.[r.id], r.emoji, r.nom]))}
       ${groupe('⚠️ Dangers écartés', INCIDENTS.map(x => [s.incidents?.[x.id], '✨', x.titre]))}

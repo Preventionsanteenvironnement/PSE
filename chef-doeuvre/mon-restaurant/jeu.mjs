@@ -21,7 +21,7 @@ const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const HELP = { box: H.box, rod: H.rod, tube: H.tube, materials: H.materials, labelTexture: H.labelTexture, fridgeModel: H.fridgeModel, tableModel: H.tableModel, chairModel: H.chairModel };
 const EN_VENTE = []; { const vus = new Set(); for (const it of CATALOGUE) if (E.enVente(it) && !vus.has(it.name)) { vus.add(it.name); EN_VENTE.push(it); } }
 
-let code = null, etat = null, animations = true;
+let code = null, etat = null, animations = !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // ───────────────────────── Voix ─────────────────────────
 function dire(t) {
@@ -389,11 +389,18 @@ $('#mr-aller').onchange = () => {
   const c = p ? new THREE.Vector3((p.x0 + p.x1) / 2, 0, (p.z0 + p.z1) / 2) : new THREE.Vector3(0, 0, 1), dist = p ? 9 : 24;
   const dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(dist));
 };
+if (!animations) { document.body.classList.add('reduit'); $('#mr-anim').textContent = '▶'; $('#mr-anim').setAttribute('aria-pressed', 'true'); }
 $('#mr-anim').onclick = () => { animations = !animations; document.body.classList.toggle('reduit', !animations); $('#mr-anim').textContent = animations ? '⏸' : '▶'; $('#mr-anim').setAttribute('aria-pressed', String(!animations)); };
 
 // ───────────────────────── Vignettes 3D des objets ─────────────────────────
 const vignettes = new Map(); let rendVig = null; const fileVig = [];
+// Vignettes toutes prêtes (lot 10 de Codex, 200×200, WebP) : rien à calculer sur l'iPad.
+// Le rendu 3D sur place ne sert plus que pour les grandes images, les variantes (couleur, tenue) et les objets sans vignette.
+const DOSSIER_VIG = new URL('./vignettes/', import.meta.url).href;
+let STATIQUES = new Set();
+fetch(DOSSIER_VIG + 'liste.json?v=20261212e').then(r => r.ok ? r.json() : []).then(l => { STATIQUES = new Set(l); }).catch(() => {});
 function vignette(type, taille = [240, 180], extra) {
+  if (!extra && taille[0] <= 240 && STATIQUES.has(type)) return Promise.resolve(DOSSIER_VIG + encodeURIComponent(type) + '.webp?v=1');
   const cle = type + taille.join('x') + (extra ? JSON.stringify(extra) : ''); if (vignettes.has(cle)) return Promise.resolve(vignettes.get(cle));
   return new Promise(res => { fileVig.push({ type, taille, cle, res, extra }); if (fileVig.length === 1) setTimeout(traiterVig, 0); });
 }
@@ -830,7 +837,7 @@ const missions = creerMissions({ RECETTES, THREE, scene, camera, BY_ID, E, fabri
   etat: () => etat, animations: () => animations, verifierObjectifs: () => verifierObjectifs(), majStock: () => majStock(),
   vignette: type => vignette(type), enService: () => vie.enService(),
   avantMission: () => { annulerPose(); deselectionner(); fermerPanneau(); },
-  majBourse, noterGain: S.noterGain, redessiner: () => { if (panneau === 'missions') dessinerPanneau(); } });
+  majBourse, cible: () => controls.target, noterGain: S.noterGain, etoiles: () => E.etoiles(etat.objets, etat), redessiner: () => { if (panneau === 'missions') dessinerPanneau(); } });
 $('#mr-niveau').onclick = () => { missions.voir('album'); ouvrirPanneau('missions'); };
 $('#mr-panneau').addEventListener('change', ev => { if (panneau === 'missions' && missions.changement(ev.target)) dessinerPanneau(); });
 $('#mr-ouvrir').onclick = () => (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : vie.ouvrir());

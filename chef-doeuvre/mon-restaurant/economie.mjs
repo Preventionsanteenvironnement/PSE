@@ -64,6 +64,8 @@ const EXCLUS = /à confirmer|non identifié|repère|absent|retiré|démonstratio
 const EXCLUS_ID = new Set(['drain', 'grating', 'electrical-box', 'indicator-box', 'water-heater', 'radiator', 'blackboard', 'rotary-ladder', 'sterilizer', 'personnage-homme', 'personnage-femme']);
 export function enVente(it) {
   if (EXCLUS_ID.has(it.id) || EXCLUS.test(it.name)) return false;
+  // Lot 10 : récompenses, trophées et galerie : elles se GAGNENT, elles ne s'achètent pas.
+  if (/^resto10-/.test(it.id)) return false;
   if (/^(epi-|repere-|psr-|sec-flaque|sec-verre-casse|sec-cable|sec-conserve|sec-carton-abime|sec-protecteur|sec-etiquette|sec-couvercle)/.test(it.id)) return false;
   if (/^Vestiaire|^Équipements individuels|^Personnages|Restaurant · Clients/.test(it.category)) return false;
   // Lot 1 de Codex : le mobilier de magasin sert au décor de la rue ; vitrine, porte et store vont avec la façade (plus tard).
