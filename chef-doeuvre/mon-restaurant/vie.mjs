@@ -2,21 +2,22 @@
 // et les dangers qui surgissent pendant le service (séances 3 à 7). Aucun chronomètre : rien ne presse l'élève,
 // le service s'arrête tant qu'un danger n'est pas écarté.
 import { INCIDENTS, ETAPES } from './incidents.mjs';
-import { animerClient } from './bibliotheque-3d/restaurant/modeles.mjs';
 import { SKINS, HAIRS } from './bibliotheque-3d/personnages-core.mjs';
+import { creerPersonneAnimee } from './bibliotheque-3d/restaurant/animes.mjs';
 
 const melanger = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const hasard = a => a[Math.floor(Math.random() * a.length)];
 const angle = (de, vers, k) => { let d = vers - de; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return de + d * k; };
 
 const CUISSON = ['range', 'island', 'island-hood', 'oven', 'convection', 'griddle', 'fryer'];
-const CLIENTS = [
-  { debout: 'resto1-cliente-debout', assis: 'resto1-cliente-assise' },
-  { debout: 'resto1-client-debout', assis: 'resto1-client-assis' },
-  { debout: 'resto1-client-canne', assis: 'resto1-client-age-assis', lent: true },
-];
-const FAUTEUIL = { debout: 'resto1-client-fauteuil', assis: 'resto1-client-fauteuil', fauteuil: true };
 const COULEURS = ['blue', 'yellow', 'red', 'green', 'white', 'wood'];
+// Clients animés (lot 2 de Codex) : une personne différente à chaque fois, adultes de tous âges.
+function optionsClient(fauteuil) {
+  const sex = Math.random() < .5 ? 'femme' : 'homme', age = Math.random() < .22 ? 'age' : 'adulte';
+  const styles = sex === 'femme' ? ['attache', 'long-attache', 'frise', 'court'] : ['court', 'frise', 'chauve', 'court'];
+  return { role: 'client', sex, age, fauteuil, skin: hasard(SKINS), hair: age === 'age' ? HAIRS[3] : hasard(HAIRS.slice(0, 3)), hairStyle: hasard(styles),
+    finish: hasard(['blue', 'yellow', 'red', 'green', 'white']), lunettes: Math.random() < .3, barbe: sex === 'homme' && Math.random() < .3, visage: Math.floor(Math.random() * 3) };
+}
 const POSTE_SERVEUR = [0.9, 0.85];
 
 export function creerVie(ctx) {
@@ -146,23 +147,27 @@ export function creerVie(ctx) {
     bandeau.innerHTML = `<span class="titre">🔔 Service en cours</span><span>😋 ${service.servis} / ${service.total} servis</span><span>${service.paye ? `🪙 +${fmt(service.recette)}` : 'Pour le plaisir'}</span><button class="mr-btn mr-gris" id="mr-fermer-service">Fermer le restaurant</button>`;
     bandeau.querySelector('#mr-fermer-service').onclick = () => finir(true);
   }
+  function personneAnimee(opts) {
+    const g = new THREE.Group(); let p;
+    try { p = creerPersonneAnimee(opts); } catch (e) { console.warn('Personne', e); p = creerPersonneAnimee({ role: 'client', fauteuil: !!opts.fauteuil }); }
+    g.add(p); g.userData.p = p; g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    return g;
+  }
+  const poser = (c, action, t) => c.g.userData.p?.userData.poser(action, anim() ? Math.max(.01, t) : .5);
   function nouveauClient() {
     const libres = service.places.filter(p => p.libre); if (!libres.length) { service.aVenir = 0; return; }
     let place = libres.find(p => p.fauteuil) && service.fauteuilPrevu ? libres.find(p => p.fauteuil) : hasard(libres.filter(p => !p.fauteuil).length ? libres.filter(p => !p.fauteuil) : libres);
     service.fauteuilPrevu = service.fauteuilPrevu && !place.fauteuil;
     place.libre = false;
-    const type = place.fauteuil ? FAUTEUIL : hasard(CLIENTS), finish = hasard(COULEURS);
-    const g = fabriquer(type.debout, { finish }), cote = place.x < 0 ? -1 : 1;
+    const opts = optionsClient(!!place.fauteuil), type = { fauteuil: !!place.fauteuil, lent: opts.age === 'age' };
+    const g = personneAnimee(opts), cote = place.x < 0 ? -1 : 1;
     g.position.set(cote * 11.5, 0, 10.6); scene.add(g);
     const chemin = place.piece === 'terrasse' ? [[cote * 1.2, 10.3], [0, 9.4], [0, 8.4], [place.x, place.z]] : [[cote * 1.2, 10.3], [0, 9.2], [0, 5.9], [0, 4.2], [place.x, place.z]];
-    const c = { g, type, finish, place, chemin, vitesse: type.lent ? .9 : type.fauteuil ? 1.1 : 1.3, etat: 'entre', t: 0 };
+    const c = { g, type, opts, place, chemin, vitesse: type.lent ? .9 : type.fauteuil ? 1.1 : 1.3, etat: 'entre', t: 0 };
     service.clients.push(c); service.aVenir--;
   }
   function asseoir(c) {
-    scene.remove(c.g);
-    const g = c.type.fauteuil ? c.g : fabriquer(c.type.assis, { finish: c.finish });
-    g.position.set(c.place.x, 0, c.place.z); g.rotation.y = c.place.r; scene.add(g); c.g = g;
-    if (c.type.fauteuil) animerClient(g.children[0], 0, { enabled: false });
+    const g = c.g; g.position.set(c.place.x, 0, c.place.z); g.rotation.y = c.place.r; poser(c, 'assis', 1);
     const plats = platsCarte(); c.plat = plats.length ? hasard(plats) : null;
     c.etat = 'attend'; c.bulle = bulle(g, c.plat ? c.plat.emoji + '?' : '🍽️', { h: 1.55 });
     if (c.plat && chef) { const b = bulle(chef.g, '🔥 ' + c.plat.emoji, { h: 2.1 }); setTimeout(() => oterBulle(b), 2600); }
@@ -178,8 +183,7 @@ export function creerVie(ctx) {
     service.servis++; if (service.paye) service.recette += gain;
     oterBulle(c.bulle); const b = bulle(c.g, service.paye ? `+${gain} 🪙` : '👋', { h: 1.7, classe: 'paie' }); setTimeout(() => oterBulle(b), 1600);
     if (c.assiette) { scene.remove(c.assiette); c.assiette = null; }
-    scene.remove(c.g); const g = fabriquer(c.type.debout, { finish: c.finish }); g.position.copy(c.g.position); g.rotation.y = c.g.rotation.y; scene.add(g); c.g = g;
-    const cote = c.place.x < 0 ? -1 : 1;
+        const cote = c.place.x < 0 ? -1 : 1;
     c.chemin = c.place.piece === 'terrasse' ? [[0, 8.4], [0, 9.4], [cote * 1.2, 10.3], [cote * 11.5, 10.6]] : [[0, 4.2], [0, 5.9], [0, 9.2], [cote * 1.2, 10.3], [cote * 11.5, 10.6]];
     c.etat = 'part'; c.place.libre = true; majBandeau();
   }
@@ -294,7 +298,9 @@ export function creerVie(ctx) {
         if (c.etat === 'entre') { if (avancer(c, dt)) asseoir(c); }
         else if (c.etat === 'mange') { c.t += dt; if (c.t > 6) payer(c); }
         else if (c.etat === 'part') { if (avancer(c, dt)) { scene.remove(c.g); c.etat = 'parti'; } }
-        if (c.etat === 'entre' || c.etat === 'part') { const m = c.g.children[0]; if (m && !c.type.fauteuil) animerClient(m, t, { enabled: anim() }); }
+        if (c.etat === 'entre' || c.etat === 'part') poser(c, 'marcher', t);
+        else if (c.etat === 'mange') poser(c, 'manger', c.t);
+        else if (c.etat === 'attend') poser(c, 'assis', 1);
       }
       // le serveur
       if (serveur.cible) { if (avancer(serveur, dt)) { if (serveur.cible.etat === 'attend') servir(serveur.cible); serveur.cible = null; serveur.chemin = [[0, .6], POSTE_SERVEUR]; } }

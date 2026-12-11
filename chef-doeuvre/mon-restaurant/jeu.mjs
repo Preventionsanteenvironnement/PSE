@@ -428,9 +428,32 @@ function dessinerPanneau() {
 }
 function htmlRue() {
   return `<h2>${son('La rue des magasins. Choisis un magasin.')}La rue des magasins</h2><p class="mr-sous">Choisis un magasin, puis achète avec tes pièces.</p>
-  <div class="mr-rue">${E.MAGASINS.map(m => `<button class="mr-boutique" data-magasin="${m.id}" style="--c:${m.couleur}"><div class="store">${m.icone}</div><b>${esc(m.nom)}</b><small>${esc(m.texte)}</small></button>`).join('')}</div>`;
+  <div class="mr-rue">${E.MAGASINS.filter(m => !m.cache).map(m => `<button class="mr-boutique" data-magasin="${m.id}" style="--c:${m.couleur}"><div class="store">${m.icone}</div><b>${esc(m.nom)}</b><small>${esc(m.texte)}</small></button>`).join('')}</div>`;
 }
-const rayonDe = it => { const c = it.category || ''; const r = c.includes('·') ? c.split('·').pop().trim() : c; return r.charAt(0).toUpperCase() + r.slice(1); };
+// Rayons : des noms clairs pour l'élève (d'abord par nature d'objet, sinon la catégorie de l'Atelier nettoyée).
+const RAYONS = [
+  ['Incendie', /extincteur|couverture anti-feu|alarme incendie|détecteur de fumée/i],
+  ['Premiers secours', /pharmacie|secours|défibrillateur/i],
+  ['Protections individuelles', /\bgants?\b|moufle|lunettes de protection/i],
+  ['Tables', /^table|guéridon|mange-debout/i],
+  ['Chaises et bancs', /chaise|tabouret|banquette|\bbanc\b|transat|fauteuil/i],
+  ['Luminaires', /lampe|lampadaire|suspension|applique|guirlande|luminaire/i],
+  ['Plantes', /plante|cactus|olivier|monstera|herbes|fleur|jardinière/i],
+  ['Murs et décor', /tableau|cadre|miroir|horloge|frise|rideau|bocaux|ardoise|paravent|claire-voie/i],
+  ['Tapis et textiles', /tapis|nappe|serviette/i],
+  ['Comptoirs et vitrines', /comptoir|bar à café|vitrine|présentoir|fontaine|accueil|desserte|banque/i],
+  ['Ombre et abri', /parasol|auvent|store|pergola|voile/i],
+  ['Panneaux et repères', /panneau|signal|sortie|étiquette|affich/i],
+  ['Tri et déchets', /poubelle|conteneur|tri\b|déchets/i],
+  ['Chariots', /chariot|diable|transpalette/i],
+];
+const rayonDe = it => {
+  for (const [r, re] of RAYONS) if (re.test(it.name)) return r;
+  const c = it.category || ''; let r = (c.includes('·') ? c.split('·').pop().trim() : c).replace(/^[A-E] /, '');
+  if (/^(Restaurant|Magasins|Salle|Service|D Décor|Décor)$/i.test(r)) r = 'Et aussi';
+  if (/Incidents et prévention/.test(r)) r = 'Prévention';
+  return r.charAt(0).toUpperCase() + r.slice(1);
+};
 function carteArticle(it) {
   const p = E.prix(it), manque = p - etat.pieces, n = etat.objets.filter(o => BY_ID[o.type]?.name === it.name).length;
   return `<div class="mr-article"><div class="vignette"><img data-vig="${it.id}" alt="">${n ? `<span class="mr-possede" title="Déjà acheté">×${n}</span>` : ''}</div>
@@ -440,7 +463,10 @@ function carteArticle(it) {
 }
 function htmlMagasin(id) {
   const m = E.MAGASINS.find(x => x.id === id), items = EN_VENTE.filter(it => E.magasinDe(it) === id).sort((a, b) => E.prix(a) - E.prix(b));
-  const rayons = new Map(); for (const it of items) { const r = rayonDe(it); if (!rayons.has(r)) rayons.set(r, []); rayons.get(r).push(it); }
+  let rayons = new Map(); for (const it of items) { const r = rayonDe(it); if (!rayons.has(r)) rayons.set(r, []); rayons.get(r).push(it); }
+  // Un rayon d'un seul article rejoint « Et aussi » ; « Et aussi » en dernier.
+  const aussi = []; for (const [r, its] of [...rayons]) if (r === 'Et aussi' || (its.length < 2 && rayons.size > 1)) { aussi.push(...its); rayons.delete(r); }
+  if (aussi.length) rayons.set('Et aussi', aussi.sort((a, b) => E.prix(a) - E.prix(b)));
   const plusieurs = rayons.size > 1;
   return `<div class="mr-entete-magasin" style="--c:${m.couleur}"><button data-rue>← Rue</button><span style="font-size:1.8rem">${m.icone}</span><h2>${esc(m.nom)}</h2></div>
   <p class="mr-sous">${items.length} articles${plusieurs ? ' · ' + rayons.size + ' rayons' : ''}. Touche 🔊 pour entendre le nom professionnel.</p>` +

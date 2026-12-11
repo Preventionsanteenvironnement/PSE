@@ -63,12 +63,23 @@ export function enVente(it) {
   if (/^Vestiaire|^Équipements individuels|^Personnages|Restaurant · Clients/.test(it.category)) return false;
   // Lot 1 de Codex : le mobilier de magasin sert au décor de la rue ; vitrine, porte et store vont avec la façade (plus tard).
   if (/^resto1-(gondole|etal|froid-libre-service|caisse-tapis|chariot|enseigne|vitrine|porte-vitree|store)$/.test(it.id)) return false;
+  // Lot 2 : les personnes, les plats servis, les incidents (le jeu les fait apparaître), la rue et les denrées (chapitre « courses ») ne se vendent pas.
+  if (/^Restaurant 2 · (A|E)/.test(it.category)) return false;
+  if (/^resto2-(assiette-|plateau-repas|addition|verre-eau)/.test(it.id)) return false;
+  if (/^Restaurant 2 · C/.test(it.category) && !R2_PREVENTION.test(it.id)) return false;
   return true;
 }
+const R2_PREVENTION = /^resto2-(panneau-sol|raclette|bac-visible|support-couteaux|casserole-interieur|etiquette-produit|chariot-plateaux|gants-chaleur|gant-coupure)$/;
+const R2_DECO = /^resto2-(lampe-pied|horloge-deco|etagere-bocaux|cadre-plat|paravent-vegetal|claire-voie|rideaux|frise|tapis-|cactus|olivier|monstera|herbes)/;
+const R2_TERRASSE = /^resto2-(banc-terrasse|transat|guirlande|lampadaire-terrasse|bac-fleurs|auvent)$/;
 // Magasins de la « rue commerçante ». Un objet va dans le premier magasin qui l'accepte.
 export const MAGASINS = [
-  { id: 'deco',      nom: 'Plantes et déco',     icone: '🪴', couleur: '#5f9b4c', texte: 'Plantes, tableaux, lumières.',      test: it => /^resto1-(plante|grande-plante|tableau|miroir|suspension|applique|tapis)/.test(it.id) },
-  { id: 'terrasse',  nom: 'La terrasse',         icone: '⛱️', couleur: '#e0a030', texte: 'Parasols, tables, jardinières.',    test: it => /Restaurant · (Terrasse|Façade)/.test(it.category) },
+  { id: 'deco',      nom: 'Plantes et déco',     icone: '🪴', couleur: '#5f9b4c', texte: 'Plantes, tableaux, lumières.',      test: it => /^resto1-(plante|grande-plante|tableau|miroir|suspension|applique|tapis)/.test(it.id) || R2_DECO.test(it.id) },
+  { id: 'terrasse',  nom: 'La terrasse',         icone: '⛱️', couleur: '#e0a030', texte: 'Parasols, tables, jardinières.',    test: it => /Restaurant · (Terrasse|Façade)/.test(it.category) || R2_TERRASSE.test(it.id) },
+  { id: 'secu2',     nom: 'Sécurité',            icone: '🧯', couleur: '#d23c3c', texte: '', cache: true, test: it => /^resto2-(panneau-sol|support-couteaux|chariot-plateaux|gants-chaleur|gant-coupure|casserole-interieur|bac-visible)$/.test(it.id) },
+  { id: 'hyg2',      nom: 'Hygiène',             icone: '🧼', couleur: '#3c9a5f', texte: '', cache: true, test: it => /^resto2-(raclette|etiquette-produit|conteneurs-tri|chariot-menage|bac-dilution)$/.test(it.id) },
+  { id: 'rang2',     nom: 'Rangement',           icone: '📦', couleur: '#8a6a4b', texte: '', cache: true, test: it => /^resto2-(casiers|banc-vestiaire)$/.test(it.id) },
+  { id: 'vais2',     nom: 'Vaisselle',           icone: '🍽️', couleur: '#3f7f9a', texte: '', cache: true, test: it => /^resto2-(carafe|corbeille-pain|plateau-serveur)$/.test(it.id) },
   { id: 'salle',     nom: 'Salle et décoration', icone: '🪑', couleur: '#d9822b', texte: 'Tables, chaises, service.',          test: it => /Restaurant/.test(it.category) || ['screen', 'napkins', 'pendant', 'coffee-counter', 'bread-counter'].includes(it.id) },
   { id: 'vaisselle', nom: 'La vaisselle',        icone: '🍽️', couleur: '#3f7f9a', texte: 'Assiettes, verres, couverts.',      test: it => /^Service à table|Vaisselle/.test(it.category) },
   { id: 'cuisson',   nom: 'Cuisson',             icone: '🔥', couleur: '#c2452d', texte: 'Fourneaux, fours, friteuse.',       test: it => /Cuisson$/.test(it.category) && !/^Préparation culinaire/.test(it.category) },
@@ -80,10 +91,11 @@ export const MAGASINS = [
   { id: 'hygiene',   nom: 'Hygiène et entretien', icone: '🧼', couleur: '#3c9a5f', texte: 'Lave-mains, poubelles, nettoyage.', test: it => /Hygiène|Entretien/.test(it.category) },
   { id: 'securite',  nom: 'Sécurité',            icone: '🧯', couleur: '#d23c3c', texte: 'Extincteur, pharmacie, sorties.',   test: it => /Sécurité|Bâtiment/.test(it.category) },
 ];
-export function magasinDe(it) { const m = MAGASINS.find(m => m.test(it)); return m ? m.id : 'rangement'; }
+const ALIAS = { secu2: 'securite', hyg2: 'hygiene', rang2: 'rangement', vais2: 'vaisselle' };
+export function magasinDe(it) { const m = MAGASINS.find(m => m.test(it)); return m ? (ALIAS[m.id] || m.id) : 'rangement'; }
 
 // Prix : selon la taille de l'objet (un gros équipement coûte plus cher), arrondi à 5.
-const PRIX_FIXES = { 'resto1-parasol': 120, 'resto1-grande-plante': 70, 'resto1-plante-pot': 25, 'resto1-plante-fleurie': 30, 'resto1-tableau': 35, 'resto1-miroir': 45, 'resto1-suspension': 45, 'resto1-applique': 30, 'resto1-tapis': 25, 'resto1-nappe': 20, 'resto1-desserts': 40, 'resto1-banquette': 140, 'resto1-accueil': 160, 'resto1-ardoise': 35, extinguisher: 40, 'first-aid': 40, 'exit-sign': 30, soap: 15, paper: 15, handwash: 60, bin: 25, alarm: 20, emergency: 20 };
+const PRIX_FIXES = { 'resto1-parasol': 120, 'resto1-grande-plante': 70, 'resto1-plante-pot': 25, 'resto1-plante-fleurie': 30, 'resto1-tableau': 35, 'resto1-miroir': 45, 'resto1-suspension': 45, 'resto1-applique': 30, 'resto1-tapis': 25, 'resto1-nappe': 20, 'resto1-desserts': 40, 'resto1-banquette': 140, 'resto1-accueil': 160, 'resto1-ardoise': 35, 'resto2-cactus': 20, 'resto2-olivier': 80, 'resto2-monstera': 55, 'resto2-herbes': 15, 'resto2-guirlande': 30, 'resto2-horloge-deco': 30, 'resto2-cadre-plat': 35, 'resto2-frise': 20, 'resto2-rideaux': 40, 'resto2-bar-cafe': 260, 'resto2-vitrine-desserts': 220, 'resto2-fontaine-eau': 90, 'resto2-chaise-bebe': 35, extinguisher: 40, 'first-aid': 40, 'exit-sign': 30, soap: 15, paper: 15, handwash: 60, bin: 25, alarm: 20, emergency: 20 };
 export function prix(it) {
   if (PRIX_FIXES[it.id] != null) return PRIX_FIXES[it.id];
   const [w, h, d] = it.size, v = w * h * d, s = Math.max(w, d);
@@ -124,8 +136,8 @@ export const EQUIPE_DEPART = {
   chef: { sex: 'femme', skin: '#dba279', hair: '#34251f', hairStyle: 'attache', tenue: { top: 'epi-veste', bottoms: null, apron: null, head: null, feet: 'repere-baskets' } },
   serveur: { sex: 'homme', skin: '#a56d4e', hair: '#34251f', hairStyle: 'court', tenue: { apron: 'epi-tablier-taille', feet: 'epi-chaussures' } },
 };
-export const TABLES = ['dining-table', 'round-table', 'resto1-table-haute', 'resto1-table-exterieure'];
-export const CHAISES = ['psr-chair', 'chair', 'resto1-chaise', 'resto1-chaise-exterieure', 'resto1-tabouret', 'resto1-banquette'];
+export const TABLES = ['dining-table', 'round-table', 'resto1-table-haute', 'resto1-table-exterieure', 'resto2-table-2-ronde', 'resto2-table-4-carree', 'resto2-table-6-rectangle', 'resto2-table-4-ronde', 'resto2-table-2-carree'];
+export const CHAISES = ['psr-chair', 'chair', 'resto1-chaise', 'resto1-chaise-exterieure', 'resto1-tabouret', 'resto1-banquette', 'resto2-chaise-bistrot', 'resto2-chaise-scandinave', 'resto2-chaise-industrielle', 'resto2-chaise-rotin', 'resto2-banquette-angle', 'resto2-banc-terrasse'];
 const dans = (objs, piece, types) => objs.filter(o => o.place && (!piece || o.piece === piece) && types.includes(o.type)).length;
 export const CONTROLES = [
   { id: 'mains',    titre: 'Se laver les mains en cuisine', icone: '🧼', aide: 'Un lave-mains, du savon et de l’essuie-mains dans la cuisine.', test: o => dans(o, 'cuisine', ['handwash']) && dans(o, 'cuisine', ['soap']) && dans(o, 'cuisine', ['paper']) },
