@@ -124,7 +124,21 @@ function construireBatiment() {
     terrasseFermee = new THREE.Mesh(new THREE.PlaneGeometry(p.x1 - p.x0, p.z1 - p.z0), new THREE.MeshStandardMaterial({ color: '#ffffff', transparent: true, opacity: .35, roughness: 1, depthWrite: false }));
     terrasseFermee.rotation.x = -Math.PI / 2; terrasseFermee.position.set((p.x0 + p.x1) / 2, .015, (p.z0 + p.z1) / 2); scene.add(terrasseFermee);
   }
-  nommer();
+  nommer(); construireQuartier();
+}
+// Les voisins : les boutiques de Codex (lot 7) de chaque côté du restaurant, vitrine sur le même trottoir. Décor seulement.
+let quartier = null;
+function construireQuartier() {
+  if (quartier) { scene.remove(quartier); libererObjet(quartier); quartier = null; }
+  const ids = ['resto7-boutique-boulangerie', 'resto7-boutique-primeur', 'resto7-boutique-epicerie', 'resto7-boutique-poissonnerie'].filter(id => BY_ID[id]);
+  if (ids.length < 4) return;
+  const x0 = Math.min(...E.PIECES.filter(p => !p.achat).map(p => p.x0)), x1 = Math.max(...E.PIECES.filter(p => !p.achat).map(p => p.x1)), facade = 5;
+  quartier = new THREE.Group(); quartier.name = 'Quartier';
+  [[ids[0], x0 - .7 - 2.05 - 4.25], [ids[1], x0 - .7 - 2.05], [ids[2], x1 + .7 + 2.05], [ids[3], x1 + .7 + 2.05 + 4.25]].forEach(([id, x]) => {
+    const g = fabriquer(id); g.position.set(x, 0, facade - BY_ID[id].size[2] / 2); quartier.add(g);
+  });
+  quartier.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+  scene.add(quartier);
 }
 // Les murs extérieurs face à la caméra s'abaissent toujours ; les cloisons, quand « Murs bas » est choisi. On ne recalcule que ce qui change.
 function hauteurs() {
@@ -629,7 +643,9 @@ function verifierObjectifs() {
 function majGuide() {
   const ob = E.OBJECTIFS.find(o => !etat.objectifs[o.id]);
   const g = $('#mr-guide');
-  if (!ob) { g.innerHTML = `<span class="chef">👩‍🍳</span><div class="txt"><small>Bravo !</small><b>Ton restaurant grandit. Continue à apprendre et à décorer.</b></div><button class="mr-btn mr-or" data-guide="gagner">🎓 Gagner des pièces</button>`; return; }
+  if (!ob) { const jourFait = etat.missions?.['jour-' + aujourdhui()];
+    g.innerHTML = jourFait ? `<span class="chef">👩‍🍳</span><div class="txt"><small>Bravo !</small><b>Ton restaurant grandit. Continue à apprendre et à décorer.</b></div><button class="mr-btn mr-or" data-guide="gagner">🎓 Gagner des pièces</button>`
+      : `<span class="chef">📅</span><div class="txt"><small>Aujourd’hui</small><b>La mission du jour t’attend.</b></div><button class="mr-btn mr-brique" data-guide="missions">📋 Missions</button>`; return; }
   g.innerHTML = `<span class="chef">👩‍🍳</span><div class="txt"><small>Ma prochaine étape · +${E.GAINS.objectif} 🪙</small><b>${esc(ob.texte)}</b></div>${son(ob.texte)}<button class="mr-btn mr-brique" data-guide="${ob.action}">${esc(ob.bouton)}</button>`;
   if (ob.id !== dernierObjectif && dernierObjectif !== null && window.CDO_REGLAGES?.parlerRetours) dire(ob.texte);
   dernierObjectif = ob.id;

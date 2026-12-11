@@ -214,8 +214,11 @@ export const OBJECTIFS = [
   { id: 'controle', texte: 'Réussir 3 points du contrôle du restaurant.', bouton: 'Voir le contrôle', action: 'controle', test: e => Object.keys(e.controles).length >= 3 },
   { id: 'service',  texte: 'Ouvrir le restaurant et servir tes premiers clients.', bouton: '🔔 Ouvrir', action: 'service', test: e => (e.services?.total || 0) > 0 },
   { id: 'danger',   texte: 'Écarter un danger pendant le service.', bouton: '🔔 Ouvrir', action: 'service', test: e => Object.keys(e.incidents || {}).length > 0 },
+  { id: 'mission',  texte: 'Réussir ta première mission (la livraison, l’inspecteur…).', bouton: '📋 Missions', action: 'missions', test: e => Object.keys(e.missions || {}).length > 0 },
+  { id: 'inspect',  texte: 'Recevoir l’inspecteur d’hygiène (mission « La visite surprise »).', bouton: '📋 Missions', action: 'missions', test: e => (e.inspections || 0) > 0 },
   { id: 'cinq',     texte: 'Faire 5 exercices différents.', bouton: 'Gagner des pièces', action: 'gagner', test: e => Object.keys(e.exos).length >= 5 },
   { id: 'terrasse', texte: 'Ouvrir la terrasse.', bouton: 'Agrandir', action: 'agrandir', test: e => e.agrandi.includes('terrasse') },
+  { id: 'quatre',   texte: 'Réussir 4 missions différentes.', bouton: '📋 Missions', action: 'missions', test: e => Object.keys(e.missions || {}).filter(k => !k.startsWith('jour-')).length >= 4 },
   { id: 'etoiles',  texte: 'Obtenir 5 étoiles au contrôle.', bouton: 'Voir le contrôle', action: 'controle', test: e => Object.keys(e.controles).length >= CONTROLES.length },
 ];
 

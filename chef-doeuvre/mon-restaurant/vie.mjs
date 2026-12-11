@@ -7,7 +7,7 @@ import { creerAnneauDanger } from './batiment/index.mjs';
 import { modelePlat } from './recettes.mjs';
 import { POSTES, ACCUEIL, CANDIDATS } from './recrutement.mjs';
 import { SKINS, HAIRS } from './bibliotheque-3d/personnages-core.mjs';
-import { creerPersonneAnimee } from './bibliotheque-3d/restaurant/animes.mjs';
+import { creerPersonneAnimee } from './bibliotheque-3d/restaurant8/personnes.mjs'; // lot 8 : visages et vêtements plus fins, mêmes options
 
 const melanger = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const hasard = a => a[Math.floor(Math.random() * a.length)];
