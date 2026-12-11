@@ -52,7 +52,7 @@ export function creerVie(ctx) {
     const e = etat(), o = e.objets.find(x => x.place && x.piece === 'cuisine' && CUISSON.includes(x.type));
     if (!o) return { x: .4, z: -1.4, r: Math.PI };
     const d = BY_ID[o.type].size[2] / 2 + .42;
-    const x = Math.min(3.2, Math.max(-2.7, o.x + Math.sin(o.r) * d)), z = Math.min(-.35, Math.max(-4.7, o.z + Math.cos(o.r) * d));
+    const k = E.PIECES.find(p => p.id === 'cuisine'), x = Math.min(k.x1 - .3, Math.max(k.x0 + .3, o.x + Math.sin(o.r) * d)), z = Math.min(k.z1 - .35, Math.max(k.z0 + .3, o.z + Math.cos(o.r) * d));
     return { x, z, r: o.r + Math.PI };
   }
   function personne(p, pos) {

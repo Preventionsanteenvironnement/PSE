@@ -660,8 +660,33 @@ function boucle() {
   if (choisi && objets3d.get(choisi.uid) && !glisse) cadreSel.setFromObject(objets3d.get(choisi.uid));
   renderer.render(scene, camera);
 }
+// Premier lancement : choisir son restaurant parmi 3 modèles (plan dessiné à partir des pièces).
+function planSVG(m) {
+  const xs = m.pieces.flatMap(p => [p.x0, p.x1]), zs = m.pieces.flatMap(p => [p.z0, p.z1]), x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0, h = Math.max(...zs) - z0;
+  const coul = { reserve: '#c9c4ba', cuisine: '#f1d9a8', plonge: '#a9d3d0', salle: '#e8b48a', terrasse: '#cfe3b5' };
+  return `<svg viewBox="${x0 - .3} ${z0 - .3} ${w + .6} ${h + .6}" class="mr-plan">${m.pieces.map(p => `<rect x="${p.x0}" y="${p.z0}" width="${p.x1 - p.x0}" height="${p.z1 - p.z0}" fill="${coul[p.id]}" stroke="#5b4a3a" stroke-width=".08" ${p.exterieur ? 'stroke-dasharray=".3 .2" opacity=".75"' : ''}/>`).join('')}</svg>`;
+}
+function choisirModele() {
+  return new Promise(res => {
+    const dessiner = () => message(`<h2>${son('Choisis ton restaurant. Le bistrot, la brasserie, ou le self.')}Choisis ton restaurant</h2><p class="mr-sous">Il est déjà construit. Tu pourras tout décorer et l’agrandir.</p><p class="mr-legende"><i style="background:#e8b48a"></i>Salle <i style="background:#f1d9a8"></i>Cuisine <i style="background:#c9c4ba"></i>Réserve <i style="background:#a9d3d0"></i>Plonge <i style="background:#cfe3b5"></i>Terrasse (à ouvrir)</p>
+      <div class="mr-modeles">${E.MODELES.map(m => `<button class="mr-modele" data-modele="${m.id}"><span class="ico">${m.icone}</span><b>${esc(m.nom)}</b>${planSVG(m)}<small>${esc(m.texte)}</small></button>`).join('')}</div>`);
+    const d = $('#mr-message'); let fait = false; d.classList.add('mr-large');
+    const clic = ev => { const b = ev.target.closest('[data-modele]'); if (!b) return; ev.stopPropagation(); fait = true; $('#mr-message-contenu').removeEventListener('click', clic, true); d.removeEventListener('close', rouvre); d.classList.remove('mr-large'); d.close(); dire(E.MODELES.find(m => m.id === b.dataset.modele).nom); res(b.dataset.modele); };
+    const rouvre = () => { if (!fait) setTimeout(dessiner, 50); };
+    $('#mr-message-contenu').addEventListener('click', clic, true); d.addEventListener('close', rouvre);
+    dessiner();
+  });
+}
 async function demarrer(c) {
-  code = c; etat = S.lireLocal(code);
+  code = c; $('#mr-chargement').hidden = true;
+  if (S.existeLocal(code)) etat = S.lireLocal(code);
+  else {
+    let enLigneTrouve = null;
+    if (S.enLigne(code)) { const r = await S.lireEnLigne(code); if (r.ok && r.s) enLigneTrouve = r.s; }
+    etat = enLigneTrouve || S.etatNeuf(code, await choisirModele());
+    if (enLigneTrouve) S.ecrireLocal(code, etat);
+  }
+  E.appliquerModele(etat.modele);
   matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c);
   construireMurs(); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller();
   majBourse(); majEtoiles(); majStock(); verifierObjectifs();
@@ -670,7 +695,7 @@ async function demarrer(c) {
   statut(S.enLigne(code) ? 'Lecture de ton restaurant en ligne…' : 'Code d’essai : enregistré sur cet ordinateur seulement.');
   if (S.enLigne(code)) {
     const r = await S.lireEnLigne(code);
-    if (r.ok && r.s && (r.s.maj || '') > (etat.maj || '')) { etat = S.fusionner(etat, r.s); matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
+    if (r.ok && r.s && (r.s.maj || '') > (etat.maj || '')) { etat = S.fusionner(etat, r.s); if (E.appliquerModele(etat.modele)) { for (const t of troncons) scene.remove(t.g); troncons.length = 0; construireMurs(); } matMur.color.set((E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c); construireSols(); construireEnseigne(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
     statut(r.ok ? '☁️ Ton restaurant est à jour.' : '⚠️ Pas de réseau : ton restaurant est sur cet ordinateur.');
   }
   verifierControles();

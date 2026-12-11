@@ -18,10 +18,11 @@ export function codeSession() {
 }
 export function ouvrirSession(c) { try { sessionStorage.setItem(CLE + '-session', c); } catch (e) {} }
 
-export function etatNeuf(code) {
+export function etatNeuf(code, modele) {
   const essai = CODES_ESSAI.includes(code);
+  if (modele) E.appliquerModele(modele);
   return {
-    v: E.VERSION, nom: '', genre: 'restaurant', pieces: essai ? E.PIECES_ESSAI : E.PIECES_DEPART, gagne: 0,
+    v: E.VERSION, modele: modele || 'brasserie', nom: '', genre: 'restaurant', pieces: essai ? E.PIECES_ESSAI : E.PIECES_DEPART, gagne: 0,
     sols: Object.fromEntries(E.PIECES.map(p => [p.id, p.sol])), mur: 'creme', solsAchetes: [], peinturesAchetees: ['creme'],
     objets: E.DEPART.map((d, i) => ({ uid: 'd' + i, type: d.type, x: d.x, z: d.z, r: d.r, y: null, piece: d.piece, place: true, prix: 0 })),
     agrandi: [], exos: {}, quiz: { total: 0, jours: {} }, bonus3d: {}, controles: {}, objectifs: {},
@@ -32,11 +33,13 @@ export function etatNeuf(code) {
 function reparer(s, code) {
   const n = etatNeuf(code);
   if (!s || typeof s !== 'object' || s.v !== E.VERSION) return n;
+  if (!s.modele) s.modele = 'brasserie'; // restaurants créés avant les 3 modèles
   for (const k of Object.keys(n)) if (s[k] === undefined) s[k] = n[k];
   s.stats = { ...n.stats, ...s.stats }; s.quiz = { ...n.quiz, ...s.quiz }; s.services = { ...n.services, ...s.services };
   s.equipe = { chef: { ...n.equipe.chef, ...s.equipe?.chef }, serveur: { ...n.equipe.serveur, ...s.equipe?.serveur } };
   return s;
 }
+export function existeLocal(code) { try { return !!localStorage.getItem(CLE + '-restaurant:' + code); } catch (e) { return false; } }
 export function lireLocal(code) {
   try { return reparer(JSON.parse(localStorage.getItem(CLE + '-restaurant:' + code) || 'null'), code); } catch (e) { return etatNeuf(code); }
 }
