@@ -76,7 +76,7 @@ export function creerVie(ctx) {
   // ───────── Déplacements ─────────
   function avancer(p, dt) {
     if (!p.chemin.length) { p.marche = false; return true; }
-    const [tx, tz] = p.chemin[0], dx = tx - p.g.position.x, dz = tz - p.g.position.z, d = Math.hypot(dx, dz), pas = p.vitesse * dt;
+    const [tx, tz] = p.chemin[0], dx = tx - p.g.position.x, dz = tz - p.g.position.z, d = Math.hypot(dx, dz), pas = anim() ? p.vitesse * dt : Infinity;
     p.marche = true;
     if (d <= pas) { p.g.position.x = tx; p.g.position.z = tz; p.chemin.shift(); }
     else { p.g.position.x += dx / d * pas; p.g.position.z += dz / d * pas; }

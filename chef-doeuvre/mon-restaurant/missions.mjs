@@ -71,7 +71,7 @@ export function creerMissions(ctx) {
     for (const a of acteurs) {
       const p = a.g.userData.p?.userData;
       if (!a.chemin.length) { p?.poser?.(a.pose || 'attendre', anim() ? t : .5); continue; }
-      const [tx, tz] = a.chemin[0], dx = tx - a.g.position.x, dz = tz - a.g.position.z, d = Math.hypot(dx, dz), pas = a.vitesse * dt;
+      const [tx, tz] = a.chemin[0], dx = tx - a.g.position.x, dz = tz - a.g.position.z, d = Math.hypot(dx, dz), pas = anim() ? a.vitesse * dt : Infinity; // animations coupées : la personne arrive tout de suite
       if (d <= pas) { a.g.position.x = tx; a.g.position.z = tz; a.chemin.shift(); } else { a.g.position.x += dx / d * pas; a.g.position.z += dz / d * pas; }
       if (d > .02) a.g.rotation.y = Math.atan2(dx, dz);
       p?.poser?.('marcher', anim() ? t : .5);
