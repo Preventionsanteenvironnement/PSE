@@ -68,3 +68,8 @@ export const PANNES = [
     repare: ['La faire réparer ou la remplacer', 'Un client', 'Personne'],
     explication: 'Une chaise cassée peut faire tomber un client. On la retire tout de suite de la salle, puis on la répare ou on la remplace.' },
 ];
+
+// Lot 4 de Codex : l'appareil abîmé, dessiné en 3D, remplace l'appareil pendant la panne.
+export const MODELE_EN_PANNE = { froid: 'resto4-froid-joint', 'lave-vaisselle': 'resto4-lave-vaisselle-fuite', friteuse: 'resto4-friteuse-cordon',
+  hotte: 'resto4-hotte-graisse', fourneau: 'resto4-fourneau-flamme', trancheuse: 'resto4-trancheuse-protecteur', extincteur: 'resto4-extincteur-rouge',
+  'lave-mains': 'resto4-lave-mains-casse', chaise: 'resto4-chaise-cassee' };

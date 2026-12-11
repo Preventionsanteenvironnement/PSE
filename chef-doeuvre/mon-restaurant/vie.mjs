@@ -158,6 +158,14 @@ export function creerVie(ctx) {
     g.add(p); g.userData.p = p; g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     return g;
   }
+  // Une personne toute faite du catalogue de Codex (lot 4 : technicien, candidats, salariés), qui sait faire les gestes.
+  function personneCatalogue(id) {
+    if (!BY_ID[id]) return null;
+    const g = new THREE.Group(), m = ctx.fabriquer(id); let p = null;
+    m.traverse(o => { if (!p && o.userData?.poser) p = o; });
+    if (!p) return null;
+    g.add(m); g.userData.p = p; return g;
+  }
   const poser = (c, action, t) => c.g.userData.p?.userData.poser(action, anim() ? Math.max(.01, t) : .5);
   function nouveauClient() {
     const libres = service.places.filter(p => p.libre); if (!libres.length) { service.aVenir = 0; return; }
@@ -382,7 +390,7 @@ export function creerVie(ctx) {
     const possibles = e.objets.filter(o => o.place && typePanne(o.type));
     if (!possibles.length) return;
     const neufs = possibles.filter(o => !vues[typePanne(o.type).id]), o = hasard(neufs.length ? neufs : possibles), pa = typePanne(o.type);
-    e.pannes[o.uid] = { id: pa.id, depuis: aujourdhui() }; o.panne = true;
+    e.pannes[o.uid] = { id: pa.id, depuis: aujourdhui() }; o.panne = true; ctx.afficherObjet(o);
     enregistrer(); majPannes(); ctx.verifierControles();
     ctx.viser(o.x, o.z);
     toast(`${pa.signe} ${esc(pa.titre)} ! Touche « En panne » pour le signaler.`); dire('Attention : ' + pa.titre + '. Touche « En panne » pour le signaler.');
@@ -424,7 +432,9 @@ export function creerVie(ctx) {
   function appelerTechnicien() {
     const e = etat(), cur = P; P = null; if (!cur) return;
     const o = e.objets.find(x => x.uid === cur.uid); if (!o) { delete e.pannes[cur.uid]; majPannes(); return; }
-    const cote = Math.random() < .5 ? -1 : 1, g = personneAnimee({ role: 'equipe', tenue: 'plonge', sex: Math.random() < .5 ? 'femme' : 'homme', skin: hasard(SKINS), hair: hasard(HAIRS.slice(0, 3)), hairStyle: 'court', finish: 'blue' });
+    const cote = Math.random() < .5 ? -1 : 1, g = personneCatalogue(hasard(['resto4-maintenance-1', 'resto4-maintenance-2'])) || personneAnimee({ role: 'equipe', tenue: 'plonge', sex: Math.random() < .5 ? 'femme' : 'homme', skin: hasard(SKINS), hair: hasard(HAIRS.slice(0, 3)), hairStyle: 'court', finish: 'blue' });
+    // Il apporte sa caisse à outils (lot 4) et la pose près de l'appareil.
+    if (BY_ID['resto4-caisse-outils']) { const c = ctx.fabriquer('resto4-caisse-outils'); c.visible = false; scene.add(c); g.userData.caisse = c; }
     g.position.set(cote * 11.5, 0, 10.6); scene.add(g);
     const [fx, fz] = devant(o), dedans = o.z < 0 ? [[0, 4.2], [0, .6], [fx, Math.min(fz, -.3)]] : [[0, 4.2]];
     tech = { g, uid: o.uid, pa: cur.pa, erreurs: cur.erreurs, cote, chemin: [[cote * 1.2, 10.3], [0, 9.2], [0, 5.9], ...dedans, [fx, fz]], vitesse: 1.6, etat: 'va', t: 0, cible: o };
@@ -434,17 +444,20 @@ export function creerVie(ctx) {
   function tickTech(dt, t) {
     const T = tech, p = T.g.userData.p?.userData;
     if (T.etat === 'va') { p?.poser('marcher', anim() ? t : .5); if (avancer(T, dt)) { T.etat = 'repare'; T.t = 0; T.g.rotation.y = Math.atan2(T.cible.x - T.g.position.x, T.cible.z - T.g.position.z); } }
-    else if (T.etat === 'repare') { p?.poser('laver', anim() ? t : .5); T.t += dt; if (T.t > 4) finirReparation(); }
-    else if (T.etat === 'part') { p?.poser('marcher', anim() ? t : .5); if (avancer(T, dt)) { oterBulle(T.bulle); scene.remove(T.g); tech = null; } }
+    else if (T.etat === 'repare') {
+      const c = T.g.userData.caisse; if (c && !c.visible) { c.visible = true; c.position.set(T.g.position.x + .35, 0, T.g.position.z); }
+      p?.poser(p?.actions?.includes('reparer') ? 'reparer' : 'laver', anim() ? t : .5); T.t += dt; if (T.t > 4) finirReparation();
+    }
+    else if (T.etat === 'part') { p?.poser('marcher', anim() ? t : .5); if (avancer(T, dt)) { oterBulle(T.bulle); scene.remove(T.g); if (T.g.userData.caisse) scene.remove(T.g.userData.caisse); tech = null; } }
   }
   function finirReparation() {
     const T = tech, e = etat(), o = e.objets.find(x => x.uid === T.uid);
-    if (o) delete o.panne; delete e.pannes[T.uid];
+    delete e.pannes[T.uid]; if (o) { delete o.panne; ctx.afficherObjet(o); }
     e.pannesVues = e.pannesVues || {}; const premiere = !e.pannesVues[T.pa.id]; e.pannesVues[T.pa.id] = (e.pannesVues[T.pa.id] || 0) + 1;
     oterBulle(T.bulle); T.bulle = bulle(T.g, '✅ Réparé', { h: 2, classe: 'paie' });
     const g = premiere ? E.GAINS.incident + (T.erreurs ? 0 : 5) : 5;
     gagner(g, 'Panne signalée : ' + T.pa.titre);
-    T.etat = 'part'; const back = T.chemin; void back;
+    T.etat = 'part'; if (T.g.userData.caisse) T.g.userData.caisse.visible = false;
     T.chemin = (T.cible.z < 0 ? [[0, .6], [0, 4.2]] : [[0, 4.2]]).concat([[0, 5.9], [0, 9.2], [T.cote * 1.2, 10.3], [T.cote * 11.5, 10.6]]);
     majPannes(); ctx.verifierControles(); ctx.verifierObjectifs();
   }

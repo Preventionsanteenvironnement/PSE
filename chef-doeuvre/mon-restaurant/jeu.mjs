@@ -1,5 +1,6 @@
 // jeu.mjs — « Mon restaurant », jeu de construction du chef-d'œuvre CAP PSR (11/12/2026).
 // Boucle : je fais des exercices → je gagne des pièces → j'achète dans les magasins → je construis → contrôle du restaurant.
+import { MODELE_EN_PANNE } from './pannes.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/RoomEnvironment.js';
@@ -223,7 +224,8 @@ const extraDe = o => o.outfit ? { outfit: o.outfit } : o.finish ? { finish: o.fi
 function empreinte(o) { const s = BY_ID[o.type].size; const quart = Math.round(Math.abs(o.r) / (Math.PI / 2)) % 2; return quart ? [s[2], s[0]] : [s[0], s[2]]; }
 function afficherObjet(o) {
   retirerObjet(o.uid); if (!o.place) return;
-  const g = fabriquer(o.type, extraDe(o)); g.userData.uid = o.uid;
+  const abime = o.panne && etat.pannes?.[o.uid] && MODELE_EN_PANNE[etat.pannes[o.uid].id];
+  const g = abime && BY_ID[abime] ? fabriquer(abime) : fabriquer(o.type, extraDe(o)); g.userData.uid = o.uid;
   g.position.set(o.x, o.y ?? BY_ID[o.type].defaultY ?? 0, o.z); g.rotation.y = o.r; scene.add(g); objets3d.set(o.uid, g);
 }
 function retirerObjet(uid) { const g = objets3d.get(uid); if (g) { scene.remove(g); objets3d.delete(uid); } }
@@ -857,7 +859,7 @@ async function demarrer(c) {
   verifierControles();
 }
 function viser(x, z) { const c = new THREE.Vector3(x, 0, z), dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(10)); }
-const vie = creerVie({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, gagner, toast, message, dire, son, esc, fmt, enregistrer, objets3d, aujourdhui, pieceA, empreinte, viser,
+const vie = creerVie({ RECETTES, THREE, scene, camera, BY_ID, E, fabriquer, afficherObjet, gagner, toast, message, dire, son, esc, fmt, enregistrer, objets3d, aujourdhui, pieceA, empreinte, viser,
   etat: () => etat, animations: () => animations, verifierControles, verifierObjectifs: () => verifierObjectifs(),
   vignettePerso: (type, outfit) => vignette(type, [300, 360], { outfit }),
   avantService: () => { annulerPose(); deselectionner(); fermerPanneau(); },
