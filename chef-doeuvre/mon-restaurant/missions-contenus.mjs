@@ -247,3 +247,9 @@ export const CLIENTS = [
   { id: 'bequilles', modele: 'resto8-client-bequilles', titre: 'Une cliente avec des béquilles', bulle: '🩼', question: 3 },
   { id: 'presse', modele: 'resto8-client-presse', titre: 'Un client pressé', bulle: '⌚', question: 4 },
 ];
+
+// Commande 21 de Codex (12/12/2026) : 8 banques PSR (analyse du risque, prévention, températures, dates,
+// manutention, contaminations, déchets professionnels, accueil sécurité). À VALIDER PAR BRAHIM.
+import { TRIS_21, QUESTIONS_21 } from './banques-21.mjs';
+for (const [k, b] of Object.entries(TRIS_21)) if (!TRIS[k]) TRIS[k] = { ...b, aValider: true, items: b.items.map(it => ({ emoji: it.emoji || b.emoji, ...it })) };
+for (const [k, b] of Object.entries(QUESTIONS_21)) if (!QUESTIONS[k]) QUESTIONS[k] = { ...b, aValider: true };
