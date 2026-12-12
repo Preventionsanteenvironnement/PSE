@@ -184,7 +184,26 @@ async function chargerVille() {
     ville = v; scene.add(ville); construireBatiment();
   } catch (e) { console.warn('Ville non chargée, ancienne rue gardée', e); }
 }
-function animerVille(dt) { if (ville && villeMod && animations) villeMod.animerQuartier(ville, Math.min(dt, .1), { restaurantOuvert: false }); }
+// Ordinateurs du lycée (Windows 10, souvent sans carte graphique) : le jeu mesure sa propre fluidité pendant 5 s
+// après l'arrivée de la ville. Sous 28 images par seconde, il passe à la ville allégée (moins d'arbres, 4 passants,
+// 4 véhicules) et à une image un peu moins fine. Rien n'est demandé à l'élève.
+let villeSimple = false; const fluidite = { t: 0, n: 0, fait: false };
+function mesurerFluidite(dt) {
+  if (!ville || fluidite.fait) return;
+  if (document.visibilityState !== 'visible' || dt > .5) { fluidite.t = 0; fluidite.n = 0; return; }
+  fluidite.t += dt; fluidite.n++;
+  if (fluidite.t < 5) return;
+  fluidite.fait = true; const ips = fluidite.n / fluidite.t;
+  if ((ips >= 28 && !/[?&]leger\b/.test(location.search)) || villeSimple) return;   // ?leger : forcer la ville allégée (essai)
+  try {
+    const v = villeMod.creerQuartier({ simple: true, porteRestaurant: [0, 5] });
+    v.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+    scene.remove(ville); villeMod.detruireQuartier(ville); ville = v; villeSimple = true; scene.add(ville);
+    renderer.setPixelRatio(1); redimensionner();
+    console.log(`Ville allégée : ${Math.round(ips)} images par seconde mesurées.`);
+  } catch (e) { console.warn('Ville allégée impossible', e); }
+}
+function animerVille(dt) { mesurerFluidite(dt); if (ville && villeMod && animations) villeMod.animerQuartier(ville, Math.min(dt, .1), { restaurantOuvert: false }); }
 // Les murs extérieurs face à la caméra s'abaissent toujours ; les cloisons, quand « Murs bas » est choisi. On ne recalcule que ce qui change.
 function hauteurs() {
   if (!batiment) return; const cam = camera.position;
