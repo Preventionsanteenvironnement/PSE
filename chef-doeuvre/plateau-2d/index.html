@@ -129,7 +129,7 @@ canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair
   <div class="choix" id="choixPerso"></div>
   <p class="aide">Quand un petit <b>i</b> apparaît sur un objet, touche l’objet (ou « 👁 Voir », ou <kbd>Entrée</kbd>) pour ouvrir sa bulle. 💬 bulles au choix ou automatiques · 🔇/🔊 son et lecture des noms · 🗺️ clique sur le plan en bas à droite pour l’agrandir.</p>
   <p class="aide">🖱️ / 👆 Touche un endroit pour y aller · ⌨️ <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> ou <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> · 🎨 zones &amp; marche en avant · 🎯 missions · 📒 carnet par pièce</p>
-  <p style="text-align:center;margin-top:18px"><button class="gros" id="go">Entrer dans le plateau →</button><a class="lien-parcours" href="parcours.html">⭐ Mon grand parcours</a></p>
+  <p style="text-align:center;margin-top:18px"><button class="gros" id="go">Entrer dans le plateau →</button><a class="lien-parcours" href="parcours.html?libre=1">⭐ Mon grand parcours</a></p>
 </div></div>
 <div class="modal" id="carnet"><div class="boite">
   <h1>📒 Mon carnet du plateau</h1>
@@ -258,7 +258,7 @@ function placerPNJ(p){
 const persos=['calot','charlotte'];
 $('choixPerso').innerHTML=persos.map(p=>`<button data-p="${p}" class="${p===choixPerso?'pris':''}"><img src="${D.persos[p].bas}" alt="">${p==='calot'?'Élève avec calot':'Élève avec charlotte'}</button>`).join('');
 $('choixPerso').onclick=e=>{const b=e.target.closest('button');if(!b)return;choixPerso=b.dataset.p;$('choixPerso').querySelectorAll('button').forEach(x=>x.classList.toggle('pris',x===b));};
-$('go').onclick=()=>{demarre=true;$('accueil').classList.remove('vu');banniere('Grand couloir','Entrée du plateau','circulation');dire('Bienvenue dans le plateau technique');};
+$('go').onclick=()=>{demarre=true;$('accueil').classList.remove('vu');if(pieceDepart)banniere(pieceDepart,'Tu entres','circulation');else banniere('Grand couloir','Entrée du plateau','circulation');dire('Bienvenue dans le plateau technique');};
 $('bAide').onclick=()=>$('accueil').classList.add('vu');
 $('bMoins').onclick=()=>{zU=Math.max(.45,zU/1.25);};$('bPlus').onclick=()=>{zU=Math.min(2.2,zU*1.25);};
 $('bSon').onclick=()=>{voix=!voix;$('bSon').textContent=voix?'🔊':'🔇';$('bSon').classList.toggle('on',voix);if(voix)bip(523,.12,.04,'sine');toast(voix?'Son et lecture des noms activés':'Son désactivé','#334');};
@@ -510,6 +510,10 @@ function dessiner(t){const r=devicePixelRatio;cx.setTransform(r,0,0,r,0,0);cx.fi
 // Départ : entrée du plateau
 moi.x=320;moi.y=1005;zoom=zoomBase();camX=moi.x;camY=moi.y;
 window.MAQUETTE={aller:(sc,x,y)=>{scene=sc;S=D.scenes[sc];moi.x=x;moi.y=y;moi.chemin=null;moi.dansPorte=true;zoneAvant=null;camX=x;camY=y;zoom=zoomBase();},zoom:z=>{zU=z;}};
+/* 13/12/2026 (Brahim) : « visiter chaque espace » — ?piece=03|04|01|cuisine ouvre la maquette dans cette pièce,
+   à l'arrivée de sa première porte (depuis l'espace libre « Découvrir le plateau technique »). */
+let pieceDepart=null;
+(function(){const m=/[?&]piece=([a-z0-9]+)/.exec(location.search);if(!m||m[1]==='couloir'||!D.scenes[m[1]])return;const p=D.portes.find(x=>x.cible===m[1]);if(!p)return;pieceDepart=p.nom;window.MAQUETTE.aller(m[1],p.arrivee[0],p.arrivee[1]);})();
 requestAnimationFrame(boucle);
 })();
 </script>
