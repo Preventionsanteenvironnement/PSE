@@ -3,7 +3,7 @@
 // Contenu proposé par Claude, à valider par Brahim.
 
 export const POSTES = [
-  { id: 'commis', nom: 'Commis de cuisine', emoji: '🧑‍🍳', tenue: 'cuisine', action: 'cuisiner', piece: 'cuisine', etoiles: 2,
+  { id: 'commis', nom: 'Commis de cuisine', emoji: '🧑‍🍳', tenue: 'cuisine', action: 'cuisiner', piece: 'cuisine', etoiles: 0,
     texte: 'Il aide le cuisinier : il épluche, taille, prépare.',
     equipements: [
       { id: 'veste', nom: 'Veste de cuisine', bon: true, pourquoi: 'Elle protège des brûlures et des projections.' },
@@ -24,7 +24,7 @@ export const POSTES = [
       { id: 'toque', nom: 'Toque de chef', bon: false, pourquoi: 'Ce n’est pas l’équipement du plongeur.' },
       { id: 'baskets', nom: 'Baskets en toile', bon: false, pourquoi: 'L’eau passe et elles glissent.' },
     ] },
-  { id: 'serveur2', nom: 'Serveur ou serveuse', emoji: '🧑‍🍽', tenue: 'service', action: 'porter-plateau', piece: 'salle', etoiles: 3,
+  { id: 'serveur2', nom: 'Serveur ou serveuse', emoji: '🧑‍🍽', tenue: 'service', action: 'porter-plateau', piece: 'salle', etoiles: 0,
     texte: 'Il accueille les clients et apporte les plats.',
     equipements: [
       { id: 'tenue', nom: 'Tenue de service propre', bon: true, pourquoi: 'L’image du restaurant et l’hygiène.' },

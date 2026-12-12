@@ -1,5 +1,5 @@
 // jeu.mjs — « Mon restaurant », jeu de construction du chef-d'œuvre CAP PSR (11/12/2026).
-// Boucle : je fais des exercices → je gagne des pièces → j'achète dans les magasins → je construis → contrôle du restaurant.
+// Boucle : je fais des exercices → je gagne des euros → j'achète dans les magasins → je construis → contrôle du restaurant.
 import { MODELE_EN_PANNE } from './pannes.mjs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
@@ -14,6 +14,7 @@ import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
 import { creerEcole } from './ecole.mjs';
 import { FICHES, APPORTS } from './fiches-produits.mjs';
+import * as O from './ouverture.mjs';
 import { creerCiel } from './bibliotheque-3d/restaurant14/ciel.mjs';
 import { creerBatimentModele, libererObjet, vignetteSol, creerMarquePose, creerCadreSelection } from './batiment/index.mjs';
 
@@ -49,7 +50,7 @@ function pluie(n) {
   if (!animations) return;
   const cible = $('.mr-bourse').getBoundingClientRect();
   for (let i = 0; i < Math.min(14, 3 + n / 10); i++) {
-    const p = document.createElement('span'); p.className = 'mr-pluie'; p.textContent = '🪙';
+    const p = document.createElement('span'); p.className = 'mr-pluie'; p.textContent = '💶';
     const x = innerWidth / 2 + (Math.random() - .5) * 300, y = innerHeight / 2 + (Math.random() - .5) * 200;
     p.style.left = x + 'px'; p.style.top = y + 'px';
     p.style.setProperty('--dx', (cible.left + 20 - x) + 'px'); p.style.setProperty('--dy', (cible.top + 10 - y) + 'px');
@@ -59,7 +60,7 @@ function pluie(n) {
 function gagner(n, pourquoi) {
   if (!n) return;
   etat.pieces += n; etat.gagne += n; S.noterGain(etat, n); majBourse(true); pluie(n);
-  toast(`+${fmt(n)} 🪙 <small style="display:block;font-weight:400">${esc(pourquoi)}</small>`, true);
+  toast(`+${fmt(n)} € <small style="display:block;font-weight:400">${esc(pourquoi)}</small>`, true);
   enregistrer(); verifierObjectifs();
 }
 function majBourse(saute) {
@@ -359,7 +360,7 @@ function choisir(o) {
    ${spec.finishes ? '<button class="mr-btn" data-act="couleur">🎨 Couleur</button>' : ''}
    <button class="mr-btn" data-act="deplacer">✋ Déplacer</button>
    <button class="mr-btn mr-gris" data-act="ranger">📦 Ranger</button>
-   ${o.prix ? `<button class="mr-btn mr-gris" data-act="vendre">Revendre +${fmt(revente)} 🪙</button>` : '<small style="color:#6f665d">Offert au départ</small>'}
+   ${o.prix ? `<button class="mr-btn mr-gris" data-act="vendre">Revendre +${fmt(revente)} €</button>` : '<small style="color:#6f665d">Offert au départ</small>'}
    <button class="mr-btn mr-rond mr-gris" data-act="fermer" aria-label="Fermer">✕</button>`;
 }
 function deselectionner() { choisi = null; cadreSel.visible = false; $('#mr-selection').hidden = true; $('#mr-guide').classList.remove('cache'); }
@@ -370,7 +371,7 @@ $('#mr-selection').addEventListener('click', ev => {
   if (a === 'couleur') { const f = BY_ID[o.type].finishes, i = f.indexOf(o.finish); o.finish = f[(i + 1) % f.length]; afficherObjet(o); choisir(o); enregistrer(); }
   if (a === 'deplacer') { deselectionner(); commencerPose(o); }
   if (a === 'ranger') { rangerDessus(o); o.place = false; retirerObjet(o.uid); deselectionner(); enregistrer(); verifierControles(); majStock(); toast('📦 Rangé dans ton stock.'); }
-  if (a === 'vendre') { rangerDessus(o); const v = Math.round(o.prix * E.REVENTE); etat.objets = etat.objets.filter(x => x !== o); retirerObjet(o.uid); deselectionner(); etat.pieces += v; majBourse(true); enregistrer(); verifierControles(); toast(`Revendu : +${fmt(v)} 🪙`, true); }
+  if (a === 'vendre') { rangerDessus(o); const v = Math.round(o.prix * E.REVENTE); etat.objets = etat.objets.filter(x => x !== o); retirerObjet(o.uid); deselectionner(); etat.pieces += v; majBourse(true); enregistrer(); verifierControles(); toast(`Revendu : +${fmt(v)} €`, true); }
 });
 function tourner() {
   if (pose) { pose.r = (pose.r + Math.PI / 2) % (2 * Math.PI); if (pose.place) { const pl = calculerPlace(pose.o, pose.place.x, pose.place.z, pose.r); pose.place = pl; pose.g.rotation.y = pl.r; pose.g.position.set(pl.x, pl.y, pl.z); montrerMarque(pose.o, pl); } return; }
@@ -394,6 +395,21 @@ function terminerPose(pl) {
   if (etaitPlace && enfants.length) suivre(enfants, ancien, o);
   etat.stats.poses++; afficherObjet(o); enregistrer(); majStock(); verifierControles(); verifierObjectifs(); vie.majEquipe();
   toast('✅ ' + esc(BY_ID[o.type].name) + ' : posé.');
+  proposerEncore(o.type);
+}
+// Après une pose : reposer le même modèle sans retourner au magasin (demande de Brahim, 13/12/2026).
+let minuteurEncore = null;
+function proposerEncore(type) {
+  let b = $('#mr-encore');
+  if (!b) { b = document.createElement('div'); b.id = 'mr-encore'; b.className = 'mr-encore'; document.body.append(b);
+    b.addEventListener('click', ev => { const t = ev.target.closest('button'); if (!t) return; b.hidden = true;
+      if (t.dataset.encorePoser) { const o = etat.objets.find(x => !x.place && x.type === t.dataset.encorePoser); if (o) commencerPose(o); }
+      else if (t.dataset.encoreFiche) ouvrirFiche(t.dataset.encoreFiche); }); }
+  const it = BY_ID[type], enStock = etat.objets.filter(x => !x.place && x.type === type).length, p = E.prix(it);
+  b.innerHTML = enStock
+    ? `<span>Encore ${enStock} dans ton stock</span><button class="mr-btn mr-vert" data-encore-poser="${type}">Poser le suivant</button><button class="mr-btn mr-gris">Non merci</button>`
+    : `<span>${esc(it.name)}</span><button class="mr-btn mr-vert" data-encore-fiche="${type}">En acheter un autre${p ? ' (' + fmt(p) + ' €)' : ''}</button><button class="mr-btn mr-gris">Non merci</button>`;
+  b.hidden = false; clearTimeout(minuteurEncore); minuteurEncore = setTimeout(() => { b.hidden = true; }, 9000);
 }
 function annulerPose() {
   if (!pose) return; const { o, g, etaitPlace, ancien } = pose; scene.remove(g); pose = null; controls.enabled = true; marque.visible = false;
@@ -475,7 +491,7 @@ function dessinerPanneau() {
   c.querySelectorAll('canvas[data-sol]').forEach(cv => { const src = vignetteSol(cv.dataset.sol, 96); cv.width = cv.height = 96; cv.getContext('2d').drawImage(src, 0, 0); });
 }
 function htmlRue() {
-  return `<h2>${son('La rue des magasins. Choisis un magasin.')}La rue des magasins</h2><p class="mr-sous">Choisis un magasin, puis achète avec tes pièces.</p>
+  return `<h2>${son('La rue des magasins. Choisis un magasin.')}La rue des magasins</h2><p class="mr-sous">Choisis un magasin, puis achète avec le crédit de ton restaurant.</p>
   <div class="mr-rue">${E.MAGASINS.filter(m => !m.cache).map(m => `<button class="mr-boutique" data-magasin="${m.id}" style="--c:${m.couleur}"><div class="store">${m.icone}</div><b>${esc(m.nom)}</b><small>${esc(m.texte)}</small></button>`).join('')}</div>`;
 }
 // Rayons : des noms clairs pour l'élève (d'abord par nature d'objet, sinon la catégorie de l'Atelier nettoyée).
@@ -506,24 +522,47 @@ function carteArticle(it) {
   const p = E.prix(it), manque = p - etat.pieces, n = etat.objets.filter(o => BY_ID[o.type]?.name === it.name).length;
   return `<div class="mr-article"><button class="vignette" data-fiche="${it.id}" aria-label="Voir la fiche : ${esc(it.name)}"><img data-vig="${it.id}" alt="">${n ? `<span class="mr-possede" title="Déjà acheté">×${n}</span>` : ''}${FICHES[it.id] ? '<span class="mr-info">ℹ️ Fiche</span>' : ''}</button>
    <div class="ligne"><b>${esc(it.name)}</b>${son(it.name)}</div>
-   <div class="ligne"><span class="mr-prix">${fmt(p)} 🪙</span><button class="mr-btn ${manque > 0 ? 'mr-gris' : 'mr-vert'}" data-acheter="${it.id}">${manque > 0 ? '🔒' : 'Acheter'}</button></div>
-   ${manque > 0 ? `<span class="mr-manque">Il te manque ${fmt(manque)} 🪙</span>` : ''}</div>`;
+   <div class="ligne"><span class="mr-prix">${p ? fmt(p) + ' €' : '🦺 Fourni'}</span><button class="mr-btn ${manque > 0 ? 'mr-gris' : 'mr-vert'}" data-fiche="${it.id}">${manque > 0 ? '🔒' : p ? 'Acheter' : 'Prendre'}</button></div>
+   ${manque > 0 ? `<span class="mr-manque">Il te manque ${fmt(manque)} €</span>` : ''}</div>`;
 }
-// Fiche d'un produit : à quoi il sert, ce qu'il apporte, la règle, le prix.
+// Fiche d'un produit : à quoi il sert, ce qu'il apporte, la règle, le prix, le crédit actuel et la quantité.
+let ficheQte = 1;
+function ligneCredit(it, q) {
+  const p = E.prix(it), total = p * q, reste = etat.pieces - total;
+  return `<div class="mr-credit-fiche">
+    <div><span>Prix${q > 1 ? ' (' + q + ' × ' + fmt(p) + ' €)' : ''}</span><b>${p ? fmt(total) + ' €' : 'Fourni gratuitement'}</b></div>
+    <div><span>Crédit actuel</span><b>${fmt(etat.pieces)} €</b></div>
+    ${p ? (reste >= 0 ? `<div class="reste"><span>Après l’achat, il restera</span><b>${fmt(reste)} €</b></div>` : `<div class="manque"><span>Il te manque</span><b>${fmt(-reste)} €</b></div>`) : ''}
+  </div>`;
+}
 function ouvrirFiche(id) {
-  const it = BY_ID[id]; if (!it) return; const f = FICHES[id], p = E.prix(it), manque = p - etat.pieces;
+  const it = BY_ID[id]; if (!it) return; const f = FICHES[id]; ficheQte = 1;
   const lu = [it.name, f ? 'À quoi ça sert : ' + f.sert : '', f ? 'La règle : ' + f.regle : ''].filter(Boolean).join('. ');
   message(`<div class="mr-fiche"><div class="grande"><img data-vig="${it.id}" data-grand="1" alt=""></div>
     <h2>${son(lu)}${esc(it.name)}</h2>
     ${f ? `<div class="bloc"><b>🔧 À quoi ça sert ?</b><p>${esc(f.sert)}</p></div>
     <div class="bloc"><b>➕ Ce que ça apporte à mon restaurant</b><p class="apports">${f.apporte.map(a => `<span>${APPORTS[a].emoji} ${esc(APPORTS[a].nom)}</span>`).join('')}</p></div>
     <div class="bloc regle"><b>💡 La règle à retenir</b><p>${esc(f.regle)}</p></div>` : `<p class="mr-sous">${it.use ? esc(it.use) : 'La fiche de ce produit arrive bientôt.'}</p>`}
-    <div class="mr-haut" style="justify-content:space-between;margin-top:.8rem"><span class="mr-prix" style="font-size:1.3rem">${fmt(p)} 🪙</span>
-    ${manque > 0 ? `<span class="mr-manque" style="font-size:.9rem">Il te manque ${fmt(manque)} 🪙</span>` : `<button class="mr-btn mr-vert" data-fiche-acheter="${it.id}">Acheter</button>`}
+    ${E.estSecurite(it) ? '<p class="mr-gratuit">🦺 Matériel de sécurité : l’employeur doit le mettre en place. Il est fourni, à toi de le poser au bon endroit.</p>' : ''}
+    <div class="mr-qte"><span>Quantité</span><button class="mr-btn mr-gris" data-qte="-1" aria-label="Un de moins">−</button><b id="mr-qte">1</b><button class="mr-btn mr-gris" data-qte="1" aria-label="Un de plus">+</button></div>
+    <div id="mr-credit-fiche">${ligneCredit(it, 1)}</div>
+    <div class="mr-haut" style="justify-content:flex-end;margin-top:.6rem">
+    <button class="mr-btn mr-vert" data-fiche-acheter="${it.id}" id="mr-fiche-acheter">${E.prix(it) ? 'Acheter' : 'Prendre'}</button>
     <button class="mr-btn mr-gris" data-fermer>Fermer</button></div></div>`);
+  majFicheAchat(it);
   remplirVignettes($('#mr-message-contenu'));
 }
-$('#mr-message').addEventListener('click', e => { const b = e.target.closest('[data-fiche-acheter]'); if (b) { $('#mr-message').close(); acheter(b.dataset.ficheAcheter); } });
+function majFicheAchat(it) {
+  const q = ficheQte, ok = etat.pieces >= E.prix(it) * q, b = $('#mr-fiche-acheter');
+  $('#mr-qte').textContent = q; $('#mr-credit-fiche').innerHTML = ligneCredit(it, q);
+  if (b) { b.disabled = !ok; b.classList.toggle('mr-gris', !ok); b.classList.toggle('mr-vert', ok); b.textContent = (E.prix(it) ? 'Acheter' : 'Prendre') + (q > 1 ? ' ' + q : ''); }
+}
+$('#mr-message').addEventListener('click', e => {
+  const su = e.target.closest('[data-suite]'); if (su) { setTimeout(() => actionGuide(su.dataset.suite), 50); }
+  const qb = e.target.closest('[data-qte]');
+  if (qb) { const id = $('#mr-fiche-acheter')?.dataset.ficheAcheter; if (!id) return; ficheQte = Math.max(1, Math.min(20, ficheQte + Number(qb.dataset.qte))); majFicheAchat(BY_ID[id]); return; }
+  const b = e.target.closest('[data-fiche-acheter]'); if (b && !b.disabled) { $('#mr-message').close(); acheter(b.dataset.ficheAcheter, ficheQte); }
+});
 function htmlMagasin(id) {
   const m = E.MAGASINS.find(x => x.id === id), items = EN_VENTE.filter(it => E.magasinDe(it) === id).sort((a, b) => E.prix(a) - E.prix(b));
   let rayons = new Map(); for (const it of items) { const r = rayonDe(it); if (!rayons.has(r)) rayons.set(r, []); rayons.get(r).push(it); }
@@ -553,12 +592,18 @@ function htmlDeco() {
 function htmlAgrandir() {
   const et = E.etoiles(etat.objets, etat);
   return `<h2>${son('Agrandir mon restaurant.')}Agrandir</h2><p class="mr-sous">De nouveaux espaces s’ouvrent avec les étoiles du contrôle.</p><div class="mr-liste">` +
-   E.AGRANDISSEMENTS.map(a => { const fait = etat.agrandi.includes(a.id), ok = et >= a.etoiles; return `<div class="mr-carte ${fait ? 'ok' : ''}"><div class="ico">⛱️</div><div class="txt"><b>${esc(a.nom)}</b><small>${esc(a.texte)} ${fait ? '' : `Il faut ${'⭐'.repeat(a.etoiles)}.`}</small></div>${fait ? '✅' : `<button class="mr-btn ${ok ? 'mr-vert' : 'mr-gris'}" data-agrandir="${a.id}">${a.prix ? fmt(a.prix) + ' 🪙' : 'Ouvrir'}</button>`}</div>`; }).join('') +
+   E.AGRANDISSEMENTS.map(a => { const fait = etat.agrandi.includes(a.id), ok = et >= a.etoiles; return `<div class="mr-carte ${fait ? 'ok' : ''}"><div class="ico">⛱️</div><div class="txt"><b>${esc(a.nom)}</b><small>${esc(a.texte)} ${fait ? '' : `Il faut ${'⭐'.repeat(a.etoiles)}.`}</small></div>${fait ? '✅' : `<button class="mr-btn ${ok ? 'mr-vert' : 'mr-gris'}" data-agrandir="${a.id}">${a.prix ? fmt(a.prix) + ' €' : 'Ouvrir'}</button>`}</div>`; }).join('') +
    `<div class="mr-carte"><div class="ico">🏪</div><div class="txt"><b>Bientôt</b><small>Une deuxième salle, une boutique, un food truck… à venir.</small></div></div></div>`;
 }
 function htmlControle() {
-  return `<h2>${son('Le contrôle du restaurant. Chaque point réussi donne des pièces. Les 10 points donnent les 5 étoiles.')}Mon restaurant est-il prêt ?</h2><p class="mr-sous">Chaque point réussi : des pièces et des étoiles.</p><div class="mr-liste">` +
-   E.CONTROLES.map(c => { const ok = c.test(etat.objets, etat); return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="ico">${c.icone}</div><div class="txt"><b>${esc(c.titre)}</b><small>${esc(c.aide)}</small></div>${son(c.titre + '. ' + c.aide)}<span style="font-size:1.4rem">${ok ? '✅' : '⬜'}</span></div>`; }).join('') + '</div>';
+  const b = O.bilan(etat.objets, etat), ok = O.autorise(etat);
+  const tete = ok ? `<div class="mr-autorisation">✅ <b>Autorisation d’ouvrir obtenue</b>${etat.ouverture?.autorisee && etat.ouverture.autorisee !== 'avant' ? ' le ' + esc(etat.ouverture.autorisee) : ''}. Garde ton restaurant aux normes.</div>`
+    : `<div class="mr-chantier">🚧 <b>Restaurant en travaux</b> : ${b.faits} / ${b.total} points obligatoires. ${b.manquent.length ? 'Il en manque ' + b.manquent.length + '.' : 'Tout est prêt : demande la visite d’inspection !'}</div>`;
+  return `<h2>${son('Avant d’ouvrir. Équipe chaque pièce de ton restaurant. Les points obligatoires sont exigés par l’inspecteur. Le matériel de sécurité est fourni.')}📋 Avant d’ouvrir</h2>${tete}
+  <p class="mr-sous">Comme employeur, tu dois mettre ton restaurant aux normes. Avant l’ouverture, le restaurant est déclaré à la DDPP (Direction départementale de la protection des populations) : son inspecteur d’hygiène peut venir vérifier chaque pièce. 🦺 Le matériel de sécurité est fourni : à toi de le poser au bon endroit.</p>` +
+  b.res.map(({ z, pts }) => `<h3 class="mr-rayon">${z.emoji} ${esc(z.nom)}</h3><div class="mr-liste">` + pts.map(({ p, ok }) => `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="txt"><b>${ok ? '✅' : p.obligatoire ? '⬜' : '☆'} ${esc(p.titre)} ${p.obligatoire ? '<span class="mr-oblig">obligatoire</span>' : '<span class="mr-mieux">pour mieux faire</span>'}</b><small>${esc(p.aide)}</small><small class="mr-regle">💡 ${esc(p.regle)}</small><small class="mr-source">📚 ${esc(p.source)}</small></div>${son(p.titre + '. ' + p.aide + ' La règle : ' + p.regle)}${ok ? '' : p.action ? `<button class="mr-btn mr-brique" data-ouvrir="${p.action}">Y aller</button>` : `<button class="mr-btn mr-brique" data-boutique="${p.magasin}">${p.magasin === 'securite' ? '🦺 Prendre' : '🛍️ Acheter'}</button>`}</div>`).join('') + '</div>').join('') +
+  `<h3 class="mr-rayon">🔜 Bientôt</h3><div class="mr-liste">${O.BIENTOT.map(x => `<div class="mr-carte"><div class="txt"><b>${x.emoji} ${esc(x.titre)}</b><small>Les objets arrivent : ce point sera bientôt demandé.</small></div></div>`).join('')}</div>
+  ${ok ? '' : `<div class="mr-haut" style="justify-content:center;margin-top:.8rem"><button class="mr-btn mr-vert" data-inspection style="font-size:1.1rem">🕵️ Demander la visite d’inspection</button></div>`}`;
 }
 function htmlNom() {
   return `<h2>Mon enseigne</h2><div class="mr-form"><label for="mr-in-nom">Le nom de mon restaurant</label><input id="mr-in-nom" maxlength="22" value="${esc(etat.nom)}" placeholder="Chez Toque">
@@ -582,30 +627,38 @@ $('#mr-panneau').addEventListener('click', ev => {
   else if (d.peinture) choisirPeinture(d.peinture);
   else if (d.agrandir) agrandir(d.agrandir);
   else if (d.genre) { etat.genre = d.genre; dessinerPanneau(); }
-  else if (d.nommer !== undefined) { etat.nom = $('#mr-in-nom').value.trim().slice(0, 22); nommer(); enregistrer(); verifierObjectifs(); toast('🪧 Enseigne posée !'); }
+  else if (d.inspection !== undefined) inspection();
+  else if (d.nommer !== undefined) { etat.nom = $('#mr-in-nom').value.trim().slice(0, 22); nommer(); enregistrer(); verifierObjectifs(); fermerPanneau();
+    const ob = E.OBJECTIFS.find(o => !etat.objectifs[o.id]);
+    message(`<h2>🪧 Enseigne posée !</h2><p>« ${esc(etat.nom || 'Mon restaurant')} » est écrit sur ton enseigne.</p>${ob ? `<p><b>Ta prochaine étape :</b> ${esc(ob.texte)}</p><div class="mr-haut"><button class="mr-btn mr-vert" data-fermer data-suite="${ob.action}">${esc(ob.bouton)}</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>` : ''}`); }
 });
-function acheter(type) {
-  const it = BY_ID[type], p = E.prix(it);
-  if (etat.pieces < p) { message(`<h2>Il te manque ${fmt(p - etat.pieces)} 🪙</h2><p>Fais des exercices pour gagner des pièces.</p><div class="mr-haut"><button class="mr-btn mr-or" data-fermer onclick="document.querySelector('#mr-gagner').click()">🎓 Gagner des pièces</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>`); return; }
-  etat.pieces -= p; majBourse(true);
-  const o = { uid: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type, x: 0, z: 0, r: 0, y: null, piece: null, place: false, prix: p };
-  etat.objets.push(o); etat.stats.achats++; enregistrer(); verifierObjectifs(); majStock();
-  dire(it.name); commencerPose(o);
+function acheter(type, n = 1) {
+  const it = BY_ID[type], p = E.prix(it), total = p * n;
+  if (etat.pieces < total) { message(`<h2>Il te manque ${fmt(total - etat.pieces)} €</h2><p>Crédit actuel : <b>${fmt(etat.pieces)} €</b>. Fais des exercices pour gagner des euros.</p><div class="mr-haut"><button class="mr-btn mr-or" data-fermer onclick="document.querySelector('#mr-gagner').click()">🎓 Gagner des euros</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>`); return; }
+  etat.pieces -= total; majBourse(true);
+  let premier = null;
+  for (let i = 0; i < n; i++) {
+    const o = { uid: 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) + i, type, x: 0, z: 0, r: 0, y: null, piece: null, place: false, prix: p };
+    etat.objets.push(o); etat.stats.achats++; if (!premier) premier = o;
+  }
+  enregistrer(); verifierObjectifs(); majStock();
+  if (n > 1) toast(`🛒 ${n} × ${esc(it.name)} : dans ton stock. Pose le premier.`);
+  dire(it.name); commencerPose(premier);
 }
 function choisirSol(id) {
   const s = E.SOLS.find(x => x.id === id), a = s.prix === 0 || etat.solsAchetes.includes(id);
-  if (!a) { if (etat.pieces < s.prix) { toast(`🔒 Il te manque ${fmt(s.prix - etat.pieces)} 🪙`); return; } etat.pieces -= s.prix; etat.solsAchetes.push(id); majBourse(true); }
+  if (!a) { if (etat.pieces < s.prix) { toast(`🔒 Il te manque ${fmt(s.prix - etat.pieces)} €`); return; } etat.pieces -= s.prix; etat.solsAchetes.push(id); majBourse(true); }
   etat.sols[pieceDeco] = id; etat.stats.deco++; construireBatiment(); enregistrer(); verifierObjectifs(); dessinerPanneau();
 }
 function choisirPeinture(id) {
   const s = E.PEINTURES.find(x => x.id === id);
-  if (!etat.peinturesAchetees.includes(id)) { if (etat.pieces < s.prix) { toast(`🔒 Il te manque ${fmt(s.prix - etat.pieces)} 🪙`); return; } etat.pieces -= s.prix; etat.peinturesAchetees.push(id); majBourse(true); }
+  if (!etat.peinturesAchetees.includes(id)) { if (etat.pieces < s.prix) { toast(`🔒 Il te manque ${fmt(s.prix - etat.pieces)} €`); return; } etat.pieces -= s.prix; etat.peinturesAchetees.push(id); majBourse(true); }
   etat.mur = id; batiment.userData.peindre(s.c); etat.stats.deco++; enregistrer(); verifierObjectifs(); dessinerPanneau();
 }
 function agrandir(id) {
   const a = E.AGRANDISSEMENTS.find(x => x.id === id);
   if (E.etoiles(etat.objets, etat) < a.etoiles) { toast(`⭐ Il faut ${a.etoiles} étoiles : regarde le contrôle du restaurant.`); return; }
-  if (etat.pieces < a.prix) { toast(`🔒 Il te manque ${fmt(a.prix - etat.pieces)} 🪙`); return; }
+  if (etat.pieces < a.prix) { toast(`🔒 Il te manque ${fmt(a.prix - etat.pieces)} €`); return; }
   etat.pieces -= a.prix; etat.agrandi.push(id); majBourse(true); construireBatiment(); majAller(); enregistrer(); verifierObjectifs(); dessinerPanneau();
   toast('⛱️ ' + esc(a.nom) + ' est ouverte !', true);
 }
@@ -619,7 +672,7 @@ const besoinOk = r => !r.besoin || E.CONTROLES.find(c => c.id === r.besoin).test
 function htmlCarte() {
   const n = Object.keys(etat.carte || {}).length;
   return `<h2>${son('Ma carte. Pour cuisiner un plat, pose le matériel dans ta cuisine, puis remets les étapes dans l’ordre.')}📜 Ma carte</h2>
-   <p class="mr-sous">${n} plat${n > 1 ? 's' : ''} à la carte. Chaque plat réussi : <b>+${E.GAINS.exoPremier} 🪙</b>, et les clients paient plus pendant le service.</p><div class="mr-liste">` +
+   <p class="mr-sous">${n} plat${n > 1 ? 's' : ''} à la carte. Chaque plat réussi : <b>+${E.GAINS.exoPremier} €</b>, et les clients paient plus pendant le service.</p><div class="mr-liste">` +
    RECETTES.map(r => {
      const fait = etat.carte?.[r.id], manque = r.materiel.filter(m => !aDansCuisine(m)), bOk = besoinOk(r);
      const besoin = r.besoin ? E.CONTROLES.find(c => c.id === r.besoin) : null;
@@ -686,6 +739,7 @@ function verifierControles() {
 function majEtoiles() { missions.majNiveau(); const n = E.etoiles(etat.objets, etat); $('#mr-etoiles').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('#mr-etoiles').title = n + ' étoiles sur 5'; }
 let dernierObjectif = null;
 function verifierObjectifs() {
+  if (!etat.ouvertureMateriel && O.bilan(etat.objets, etat).manquent.every(m => m.z.id === 'equipe')) etat.ouvertureMateriel = aujourdhui();
   for (const ob of E.OBJECTIFS) {
     if (etat.objectifs[ob.id]) continue;
     if (ob.test(etat)) { etat.objectifs[ob.id] = aujourdhui(); gagner(E.GAINS.objectif, 'Étape réussie : ' + ob.texte); return; }
@@ -697,51 +751,104 @@ function majGuide() {
   const ob = E.OBJECTIFS.find(o => !etat.objectifs[o.id]);
   const g = $('#mr-guide');
   if (!ob) { const jourFait = etat.missions?.['jour-' + aujourdhui()];
-    g.innerHTML = jourFait ? `<span class="chef">👩‍🍳</span><div class="txt"><small>Bravo !</small><b>Ton restaurant grandit. Continue à apprendre et à décorer.</b></div><button class="mr-btn mr-or" data-guide="gagner">🎓 Gagner des pièces</button>`
+    g.innerHTML = jourFait ? `<span class="chef">👩‍🍳</span><div class="txt"><small>Bravo !</small><b>Ton restaurant grandit. Continue à apprendre et à décorer.</b></div><button class="mr-btn mr-or" data-guide="gagner">🎓 Gagner des euros</button>`
       : `<span class="chef">📅</span><div class="txt"><small>Aujourd’hui</small><b>La mission du jour t’attend.</b></div><button class="mr-btn mr-brique" data-guide="missions">📋 Missions</button>`; return; }
-  g.innerHTML = `<span class="chef">👩‍🍳</span><div class="txt"><small>Ma prochaine étape · +${E.GAINS.objectif} 🪙</small><b>${esc(ob.texte)}</b></div>${son(ob.texte)}<button class="mr-btn mr-brique" data-guide="${ob.action}">${esc(ob.bouton)}</button>`;
+  g.innerHTML = `<span class="chef">👩‍🍳</span><div class="txt"><small>Ma prochaine étape · +${E.GAINS.objectif} €</small><b>${esc(ob.texte)}</b></div>${son(ob.texte)}<button class="mr-btn mr-brique" data-guide="${ob.action}">${esc(ob.bouton)}</button>`;
   if (ob.id !== dernierObjectif && dernierObjectif !== null && window.CDO_REGLAGES?.parlerRetours) dire(ob.texte);
   dernierObjectif = ob.id;
 }
 $('#mr-guide').addEventListener('click', ev => {
-  const a = ev.target.closest('[data-guide]')?.dataset.guide; if (!a) return;
-  if (a === 'gagner') ouvrirGagner(); else if (a === 'service') vie.ouvrir(); else if (a === 'carte') ouvrirPanneau('carte'); else if (a === 'nom') ouvrirPanneau('nom'); else ouvrirPanneau(a === 'deco' ? 'deco' : a);
+  const a = ev.target.closest('[data-guide]')?.dataset.guide; if (a) actionGuide(a);
 });
+function actionGuide(a) {
+  if (a === 'gagner') ouvrirGagner(); else if (a === 'service') ouvrirRestaurant(); else if (a === 'inspection') inspection(); else ouvrirPanneau(a);
+}
+// Ouvrir le restaurant : seulement avec l'autorisation donnée par l'inspecteur (scénario 1).
+function ouvrirRestaurant() {
+  if (O.autorise(etat)) { vie.ouvrir(); return; }
+  const b = O.bilan(etat.objets, etat);
+  message(`<h2>${son('Ton restaurant n’a pas encore l’autorisation d’ouvrir.')}🚧 Pas encore d’autorisation d’ouvrir</h2>
+   <p>Un restaurant n’ouvre qu’après la visite d’inspection. ${b.manquent.length ? `Il manque encore <b>${b.manquent.length}</b> point${b.manquent.length > 1 ? 's' : ''} obligatoire${b.manquent.length > 1 ? 's' : ''} :` : 'Tout semble prêt : demande la visite !'}</p>
+   ${b.manquent.length ? `<ul class="mr-manques">${b.manquent.slice(0, 8).map(m => `<li>${m.z.emoji} ${esc(m.p.titre)} — <small>${esc(m.p.aide)}</small></li>`).join('')}</ul>` : ''}
+   <div class="mr-haut"><button class="mr-btn mr-brique" data-fermer data-suite="controle">📋 Avant d’ouvrir</button>${b.manquent.length ? '' : '<button class="mr-btn mr-vert" data-fermer data-suite="inspection">🕵️ La visite</button>'}<button class="mr-btn mr-gris" data-fermer>Fermer</button></div>`);
+}
+// La visite d'inspection : l'inspecteur passe dans chaque pièce et regarde ce qui est en place.
+let visite = null;
+function inspection() {
+  if (vie.enService() || missions.enMission()) { toast('Ferme d’abord le restaurant ou finis ta mission.'); return; }
+  fermerPanneau();
+  visite = { i: 0, b: O.bilan(etat.objets, etat) };
+  etat.ouverture = etat.ouverture || { autorisee: null, visites: 0 }; etat.ouverture.visites = (etat.ouverture.visites || 0) + 1;
+  etapeVisite();
+}
+function etapeVisite() {
+  const { b } = visite, r = b.res[visite.i];
+  if (!r) return finVisite();
+  const piece = E.PIECES.find(p => p.id === r.z.piece); if (piece) viser((piece.x0 + piece.x1) / 2, (piece.z0 + piece.z1) / 2);
+  const manque = r.pts.filter(x => x.p.obligatoire && !x.ok).length;
+  // Les objets qui font réussir ce point : ceux sans lesquels le point ne serait plus réussi.
+  const vus = p => { const types = [...new Set(etat.objets.filter(o => o.place).map(o => o.type))].filter(t => !p.test(etat.objets.filter(o => o.type !== t), etat));
+    return types.slice(0, 3).map(t => `<img data-vig="${t}" alt="${esc(BY_ID[t]?.name || '')}" title="${esc(BY_ID[t]?.name || '')}">`).join(''); };
+  const phrase = manque ? `Dans ${r.z.nom.toLowerCase()}, il manque ${manque} point${manque > 1 ? 's' : ''} obligatoire${manque > 1 ? 's' : ''}.` : `${r.z.nom} : c’est conforme.`;
+  message(`<div class="mr-visite"><div class="mr-chaine">${b.res.map((x, k) => `<span class="${k < visite.i ? 'fait' : k === visite.i ? 'ici' : ''}">${x.z.emoji}</span>`).join('<i>→</i>')}</div>
+    <h2>${son('L’inspecteur visite ' + r.z.nom + '. ' + phrase)}🕵️ L’inspecteur visite : ${esc(r.z.nom)}</h2>
+    <div class="mr-liste">${r.pts.map(({ p, ok }) => `<div class="mr-carte ${ok ? 'ok' : p.obligatoire ? 'ko' : ''}"><div class="txt"><b>${ok ? '✅' : p.obligatoire ? '❌' : '☆'} ${esc(p.titre)}</b><small>${ok ? esc(p.regle) : esc(p.aide)}</small></div><div class="mr-vus">${ok ? vus(p) : ''}</div></div>`).join('')}</div>
+    <p class="mr-inspecteur">« ${esc(phrase)} »</p>
+    <div class="mr-haut" style="justify-content:flex-end"><button class="mr-btn mr-vert" data-visite-suite>${visite.i < b.res.length - 1 ? 'Pièce suivante →' : 'Voir la décision →'}</button></div></div>`);
+  remplirVignettes($('#mr-message-contenu'));
+}
+function finVisite() {
+  const { b } = visite; visite = null;
+  if (!b.manquent.length) {
+    if (!etat.ouverture.autorisee) { etat.ouverture.autorisee = aujourdhui(); gagner(E.GAINS.objectif * 5, 'Autorisation d’ouvrir obtenue'); }
+    enregistrer(); verifierObjectifs();
+    message(`<div class="mr-certificat"><h2>${son('Avis favorable. Ton restaurant a l’autorisation d’ouvrir. Tu peux accueillir tes premiers clients.')}📜 Avis favorable</h2>
+      <p>L’inspecteur d’hygiène de la DDPP a vérifié chaque pièce de <b>« ${esc(etat.nom || 'Mon restaurant')} »</b>.</p><p class="tampon">AUTORISÉ À OUVRIR</p>
+      <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer data-suite="service">🔔 Ouvrir mon restaurant</button></div></div>`);
+  } else {
+    enregistrer();
+    message(`<h2>${son('Avis défavorable. Il faut corriger ' + b.manquent.length + ' points avant de pouvoir ouvrir.')}📝 Avis défavorable : à corriger</h2>
+      <p>L’inspecteur reviendra quand tout sera corrigé. Voici ce qu’il demande :</p>
+      <ul class="mr-manques">${b.manquent.map(m => `<li>${m.z.emoji} <b>${esc(m.p.titre)}</b> — ${esc(m.p.aide)}</li>`).join('')}</ul>
+      <div class="mr-haut"><button class="mr-btn mr-brique" data-fermer data-suite="controle">📋 Avant d’ouvrir</button><button class="mr-btn mr-gris" data-fermer>Fermer</button></div>`);
+  }
+}
+$('#mr-message').addEventListener('click', e => { if (e.target.closest('[data-visite-suite]') && visite) { visite.i++; etapeVisite(); } });
 
-// ───────────────────────── Gagner des pièces ─────────────────────────
+// ───────────────────────── Gagner des euros ─────────────────────────
 const fen = $('#mr-gagner-fenetre'), fc = $('#mr-gagner-contenu');
 let ongletGagner = 'ecole';
 function seances() { return (window.CDO_SEANCES || []).filter(s => Array.isArray(s.exercices) && s.exercices.some(b => window.CDO_EX?.TYPES[b.type])).sort((a, b) => (a.numero ?? 0) - (b.numero ?? 0)); }
-function ouvrirGagner(onglet) { if (onglet) ongletGagner = onglet; dessinerGagner(); if (!fen.open) fen.showModal(); }
+function ouvrirGagner(onglet) { if (!etat) return; if (onglet) ongletGagner = onglet; dessinerGagner(); if (!fen.open) fen.showModal(); }
 $('#mr-gagner').onclick = () => ouvrirGagner();
 fen.addEventListener('close', () => { window.CDO_AUDIO?.arreter?.(); majGuide(); });
 function enteteGagner(titre, retour) {
-  return `<div class="mr-haut">${retour ? `<button class="mr-btn mr-gris" data-g="${retour}">← Retour</button>` : ''}<h2>${titre}</h2><div class="mr-bourse" style="font-size:1.1rem;min-width:0"><span>🪙</span><b>${fmt(etat.pieces)}</b></div><button class="mr-btn mr-rond mr-gris" data-g="fermer" aria-label="Fermer">✕</button></div>`;
+  return `<div class="mr-haut">${retour ? `<button class="mr-btn mr-gris" data-g="${retour}">← Retour</button>` : ''}<h2>${titre}</h2><div class="mr-bourse" style="font-size:1.1rem;min-width:0"><span>€</span><b>${fmt(etat.pieces)}</b></div><button class="mr-btn mr-rond mr-gris" data-g="fermer" aria-label="Fermer">✕</button></div>`;
 }
 function dessinerGagner() {
   const onglets = `<div class="mr-onglets">${[['ecole', '🏫 L’École du chef'], ['exos', '📚 Exercices du cours'], ['quiz', '🔎 Quiz des équipements'], ['p3d', '🧊 Mes parcours 3D']].map(([k, t]) => `<button data-g="onglet:${k}" class="${ongletGagner === k ? 'actif' : ''}">${t}</button>`).join('')}</div>`;
   let corps = '';
   if (ongletGagner === 'ecole') corps = ecole.accueil();
   if (ongletGagner === 'exos') {
-    corps = `<p class="mr-sous">${son('Choisis un exercice. La première réussite rapporte 30 pièces. Commence par les exercices à une étoile : ce sont les plus faciles.')}Première réussite : <b>+${E.GAINS.exoPremier} 🪙</b>. Refait un autre jour : <b>+${E.GAINS.exoRefait} 🪙</b>. ★ = facile.</p>` +
+    corps = `<p class="mr-sous">${son('Choisis un exercice. La première réussite rapporte 30 euros. Commence par les exercices à une étoile : ce sont les plus faciles.')}Première réussite : <b>+${E.GAINS.exoPremier} €</b>. Refait un autre jour : <b>+${E.GAINS.exoRefait} €</b>. ★ = facile.</p>` +
      seances().map(s => {
        const exos = s.exercices.map((b, i) => ({ b, i })).filter(x => window.CDO_EX.TYPES[x.b.type]).sort((x, y) => (E.DIFFICULTE[x.b.type] || 2) - (E.DIFFICULTE[y.b.type] || 2));
        return `<div class="mr-seance"><h3>Séance ${s.numero ?? ''} · ${esc(s.titre)}</h3><button class="mr-btn mr-gris" data-g="cours:${s.id}">📖 Revoir le cours</button></div><div class="mr-exos">` +
         exos.map(({ b, i }) => { const k = s.id + '#' + i, f = etat.exos[k], niv = E.DIFFICULTE[b.type] || 2, deja = f && f.jour === aujourdhui();
-          return `<button class="mr-exo ${f ? 'fait' : ''}" data-g="exo:${s.id}:${i}"><b>${esc(b.titre || 'Exercice')}</b><div class="bas"><span class="mr-niveau">${'★'.repeat(niv)}${'☆'.repeat(3 - niv)}</span><span class="mr-gain">${f ? (deja ? '✅ fait aujourd’hui' : `✅ +${E.GAINS.exoRefait} 🪙`) : `+${E.GAINS.exoPremier} 🪙`}</span></div></button>`; }).join('') + '</div>';
+          return `<button class="mr-exo ${f ? 'fait' : ''}" data-g="exo:${s.id}:${i}"><b>${esc(b.titre || 'Exercice')}</b><div class="bas"><span class="mr-niveau">${'★'.repeat(niv)}${'☆'.repeat(3 - niv)}</span><span class="mr-gain">${f ? (deja ? '✅ fait aujourd’hui' : `✅ +${E.GAINS.exoRefait} €`) : `+${E.GAINS.exoPremier} €`}</span></div></button>`; }).join('') + '</div>';
      }).join('');
   }
   if (ongletGagner === 'quiz') {
     const j = etat.quiz.jours[aujourdhui()] || 0;
-    corps = `<div class="mr-quiz"><p style="font-size:1.1rem">${son('Le quiz des équipements. Regarde l’objet et choisis son nom professionnel.')}Regarde l’objet et choisis son <b>nom professionnel</b>.</p><p class="mr-sous">5 questions. +${E.GAINS.quizBonne} 🪙 par bonne réponse, +${E.GAINS.quizParfait} 🪙 si tout est juste. Manches récompensées aujourd’hui : ${j} / ${E.GAINS.quizParJour}.</p><button class="mr-btn mr-or" data-g="quiz-go" style="font-size:1.2rem;padding:.7rem 1.6rem">Commencer le quiz</button></div>`;
+    corps = `<div class="mr-quiz"><p style="font-size:1.1rem">${son('Le quiz des équipements. Regarde l’objet et choisis son nom professionnel.')}Regarde l’objet et choisis son <b>nom professionnel</b>.</p><p class="mr-sous">5 questions. +${E.GAINS.quizBonne} € par bonne réponse, +${E.GAINS.quizParfait} € si tout est juste. Manches récompensées aujourd’hui : ${j} / ${E.GAINS.quizParJour}.</p><button class="mr-btn mr-or" data-g="quiz-go" style="font-size:1.2rem;padding:.7rem 1.6rem">Commencer le quiz</button></div>`;
   }
   if (ongletGagner === 'p3d') {
     const notes = S.notesParcours3d(code);
-    corps = `<p class="mr-sous">${son('Les parcours de Mon plateau 3D rapportent des pièces une fois : cinq pièces par point de la note sur vingt.')}Chaque parcours de « Mon plateau 3D » rapporte une fois : <b>${E.GAINS.parcours3d} 🪙 par point</b> de ta meilleure note.</p><div class="mr-liste">` +
+    corps = `<p class="mr-sous">${son('Les parcours de Mon plateau 3D rapportent des euros une fois : cinq euros par point de la note sur vingt.')}Chaque parcours de « Mon plateau 3D » rapporte une fois : <b>${E.GAINS.parcours3d} € par point</b> de ta meilleure note.</p><div class="mr-liste">` +
      E.PARCOURS_3D.map(p => { const n = notes[p.id], pris = etat.bonus3d[p.id];
-       return `<div class="mr-carte ${pris ? 'ok' : ''}"><div class="ico">🧊</div><div class="txt"><b>${esc(p.nom)}</b><small>${n != null ? 'Ma note : ' + n + ' / 20' : 'Pas encore fait sur cet ordinateur.'}</small></div>${pris ? `✅ +${fmt(pris)} 🪙` : n != null ? `<button class="mr-btn mr-or" data-g="p3d:${p.id}">Récupérer +${fmt(Math.round(n * E.GAINS.parcours3d))} 🪙</button>` : `<a class="mr-btn mr-gris" href="index.html#plateau" style="text-decoration:none;display:inline-flex;align-items:center">Y aller</a>`}</div>`; }).join('') + '</div>';
+       return `<div class="mr-carte ${pris ? 'ok' : ''}"><div class="ico">🧊</div><div class="txt"><b>${esc(p.nom)}</b><small>${n != null ? 'Ma note : ' + n + ' / 20' : 'Pas encore fait sur cet ordinateur.'}</small></div>${pris ? `✅ +${fmt(pris)} €` : n != null ? `<button class="mr-btn mr-or" data-g="p3d:${p.id}">Récupérer +${fmt(Math.round(n * E.GAINS.parcours3d))} €</button>` : `<a class="mr-btn mr-gris" href="index.html#plateau" style="text-decoration:none;display:inline-flex;align-items:center">Y aller</a>`}</div>`; }).join('') + '</div>';
   }
-  fc.innerHTML = enteteGagner('🎓 Gagner des pièces') + onglets + corps;
+  fc.innerHTML = enteteGagner('🎓 Gagner des euros') + onglets + corps;
 }
 const ecole = creerEcole({ fc, entete: enteteGagner, son, dire, esc, fmt, gagner, enregistrer: () => enregistrer(), etat: () => etat, vignettes: remplirVignettes });
 function dessinerExo(sid, i) {
@@ -795,7 +902,7 @@ function finirQuiz() {
   const j = aujourdhui(), n = etat.quiz.jours[j] || 0, b = quiz.bonnes; etat.quiz.total++;
   let gain = 0; if (n < E.GAINS.quizParJour) { gain = b * E.GAINS.quizBonne + (b === 5 ? E.GAINS.quizParfait : 0); etat.quiz.jours = { [j]: n + 1 }; }
   fc.innerHTML = enteteGagner('🔎 Quiz des équipements', 'onglet:quiz') + `<div class="mr-quiz"><p style="font-size:2.4rem;margin:.4rem">${b === 5 ? '🏆' : b >= 3 ? '👏' : '💪'}</p><h2>${b} bonne${b > 1 ? 's' : ''} réponse${b > 1 ? 's' : ''} sur 5</h2>
-   <p>${gain ? `+${fmt(gain)} 🪙` : n >= E.GAINS.quizParJour ? 'Les manches récompensées sont finies pour aujourd’hui : reviens demain !' : 'Réessaie pour gagner des pièces.'}</p>
+   <p>${gain ? `+${fmt(gain)} €` : n >= E.GAINS.quizParJour ? 'Les manches récompensées sont finies pour aujourd’hui : reviens demain !' : 'Réessaie pour gagner des euros.'}</p>
    <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-or" data-g="quiz-go">Rejouer</button><button class="mr-btn mr-gris" data-g="fermer">🏠 Retour au restaurant</button></div></div>`;
   if (gain) gagner(gain, 'Quiz des équipements'); else enregistrer();
 }
@@ -814,9 +921,9 @@ fc.addEventListener('click', ev => {
 
 // ───────────────────────── Aide ─────────────────────────
 function aide() {
-  message(`<h2>${son('Comment jouer. Un : fais des exercices pour gagner des pièces. Deux : achète dans les magasins. Trois : pose et déplace tes objets. Quatre : remplis le contrôle pour gagner des étoiles.')}Comment jouer ?</h2>
-  <div class="mr-etapes"><div><span>🎓</span><b>1. J’apprends</b><br>Je fais des exercices : je gagne des pièces 🪙.</div><div><span>🛍️</span><b>2. J’achète</b><br>Je choisis dans les magasins.</div><div><span>✋</span><b>3. Je construis</b><br>Je pose, je glisse, je tourne (touche R).</div><div><span>⭐</span><b>4. Je contrôle</b><br>Le contrôle donne des étoiles et ouvre la terrasse.</div></div>
-  <p class="mr-sous">Je bloque sur un exercice ? « 📖 Revoir le cours », puis je réessaie. Je ne perds jamais mes pièces. Tout est enregistré avec mon code.</p>
+  message(`<h2>${son('Comment jouer. Un : fais des exercices pour gagner des euros. Deux : achète dans les magasins. Trois : pose et déplace tes objets. Quatre : remplis le contrôle pour gagner des étoiles.')}Comment jouer ?</h2>
+  <div class="mr-etapes"><div><span>🎓</span><b>1. J’apprends</b><br>Je fais des exercices : je gagne des euros pour mon restaurant.</div><div><span>🛍️</span><b>2. J’achète</b><br>Je choisis dans les magasins.</div><div><span>✋</span><b>3. Je construis</b><br>Je pose, je glisse, je tourne (touche R).</div><div><span>⭐</span><b>4. Je contrôle</b><br>Le contrôle donne des étoiles et ouvre la terrasse.</div></div>
+  <p class="mr-sous">Je bloque sur un exercice ? « 📖 Revoir le cours », puis je réessaie. Je ne perds jamais mon crédit. Tout est enregistré avec mon code.</p>
   <div class="mr-haut"><button class="mr-btn mr-vert" data-fermer>C’est compris</button></div>`);
 }
 $('#mr-aide').onclick = aide;
@@ -861,6 +968,8 @@ async function demarrer(c) {
     if (enLigneTrouve) S.ecrireLocal(code, etat);
   }
   E.appliquerModele(etat.modele);
+  if (!etat.ouverture) etat.ouverture = { autorisee: null, visites: 0 };
+  if (!etat.ouverture.autorisee && (etat.services?.total || 0) > 0) etat.ouverture.autorisee = 'avant'; // déjà ouvert avant le scénario 1
   construireBatiment(); toutAfficher(); vie.majEquipe(); majAller();
   majBourse(); majEtoiles(); majStock(); verifierObjectifs();
   redimensionner(); $('#mr-chargement').hidden = true; boucle();
@@ -888,6 +997,6 @@ const missions = creerMissions({ RECETTES, THREE, scene, camera, BY_ID, E, fabri
   majBourse, cible: () => controls.target, noterGain: S.noterGain, etoiles: () => E.etoiles(etat.objets, etat), redessiner: () => { if (panneau === 'missions') dessinerPanneau(); } });
 $('#mr-niveau').onclick = () => { missions.voir('album'); ouvrirPanneau('missions'); };
 $('#mr-panneau').addEventListener('change', ev => { if (panneau === 'missions' && missions.changement(ev.target)) dessinerPanneau(); });
-$('#mr-ouvrir').onclick = () => (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : vie.ouvrir());
+$('#mr-ouvrir').onclick = () => (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : ouvrirRestaurant());
 const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
 window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, missions, reglerCiel, calculerPlace, posesDessus };

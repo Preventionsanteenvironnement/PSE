@@ -18,7 +18,7 @@ export const NIVEAUX = {
 export const THEMES = [
   {
     id: 'froid', nom: 'Le froid', emoji: '🧊', couleur: '#3b8fd6',
-    texte: 'Les températures, la livraison, le frigo et les dates.',
+    texte: 'Les températures, la livraison, l’armoire froide et les dates.',
     badge: 'Expert du froid',
     exercices: [
       {
@@ -29,34 +29,36 @@ export const THEMES = [
           'Froid positif : entre 0 et +4 °C pour la plupart des produits frais (lire l’étiquette).',
           'Froid négatif : −18 °C ou plus froid.',
           'On utilise d’abord le produit dont la date limite est la plus proche.',
+          'On ne recongèle jamais un produit décongelé.',
         ],
       },
       {
-        id: 'froid-frigo', niveau: 1, type: 'frigo', emoji: '🧊', titre: 'Ranger le frigo',
-        consigne: 'Touche l’étage où tu ranges le produit.',
+        id: 'froid-frigo', niveau: 1, type: 'frigo', emoji: '🧊', titre: 'Ranger l’armoire froide',
+        consigne: 'On range de haut en bas, des denrées les plus fragiles aux denrées sans risques. Touche l’étage où tu ranges le produit.',
         zones: [
-          { id: 'haut', nom: 'En haut', aide: 'Prêt à manger : cuit, desserts', emoji: '🍰' },
-          { id: 'bas', nom: 'En bas', aide: 'Cru : viandes, poissons, sous film', emoji: '🥩' },
-          { id: 'bac', nom: 'Le bac', aide: 'Fruits et légumes', emoji: '🥬' },
+          { id: 'haut', nom: 'En haut', aide: 'Les plus fragiles : prêt à consommer (cuit, desserts)', emoji: '🍰' },
+          { id: 'bas', nom: 'En bas', aide: 'Le cru : viandes, poissons, filmés', emoji: '🥩' },
+          { id: 'bac', nom: 'Fruits et légumes, à part, en bacs', aide: 'Dans des bacs alimentaires, séparés', emoji: '🥬' },
         ],
-        // À VALIDER PAR BRAHIM : règle de rangement d'une enceinte commune (le cru en bas pour qu'il ne coule pas sur le prêt à manger).
+        // Règle du livre : Foucher, Sciences appliquées CAP 2023, p. 38 (PDF p. 40) — de haut en bas, des plus fragiles aux sans risques ; contamination croisée ; étage étiqueté.
         pool: () => [
           { nom: 'Crème dessert en pot fermé', emoji: '🍮', bonne: 'haut', pourquoi: 'Un dessert se mange sans cuisson : il va en haut, loin du cru.' },
           { nom: 'Taboulé préparé, en boîte fermée', emoji: '🥗', bonne: 'haut', pourquoi: 'Préparation prête à servir : en haut, couverte et étiquetée.' },
           { nom: 'Rôti cuit, filmé et étiqueté', emoji: '🍖', bonne: 'haut', pourquoi: 'Le cuit est prêt à manger : en haut, au-dessus du cru.' },
-          { nom: 'Tarte aux pommes du jour', emoji: '🥧', bonne: 'haut', pourquoi: 'Dessert prêt à servir : en haut.' },
+          { nom: 'Tarte aux pommes du jour, filmée et étiquetée', emoji: '🥧', bonne: 'haut', pourquoi: 'Dessert prêt à consommer : en haut, avec les denrées les plus fragiles.' },
           { nom: 'Jambon cuit en barquette fermée', emoji: '🥓', bonne: 'haut', pourquoi: 'Le jambon cuit se mange tel quel : en haut.' },
           { nom: 'Filets de poulet crus, filmés', emoji: '🍗', bonne: 'bas', pourquoi: 'La viande crue peut couler : en bas, pour ne rien salir en dessous.' },
           { nom: 'Steaks hachés crus en barquette', emoji: '🥩', bonne: 'bas', pourquoi: 'Cru : tout en bas, dans un bac fermé.' },
           { nom: 'Poisson frais cru, filmé', emoji: '🐟', bonne: 'bas', pourquoi: 'Le poisson cru va en bas, couvert.' },
           { nom: 'Saucisses crues', emoji: '🌭', bonne: 'bas', pourquoi: 'Viande crue : en bas.' },
-          { nom: 'Salades lavées en boîte', emoji: '🥬', bonne: 'bac', pourquoi: 'Les légumes vont dans le bac à légumes, à part.' },
-          { nom: 'Tomates', emoji: '🍅', bonne: 'bac', pourquoi: 'Fruits et légumes : dans le bac.' },
-          { nom: 'Citrons', emoji: '🍋', bonne: 'bac', pourquoi: 'Les fruits vont dans le bac.' },
+          { nom: 'Salade de 4e gamme (lavée, prête à consommer), sachet fermé', emoji: '🥗', bonne: 'haut', pourquoi: 'La 4e gamme est prête à consommer : en haut, avec les denrées les plus fragiles.' },
+          { nom: 'Carottes non épluchées', emoji: '🥕', bonne: 'bac', pourquoi: 'Les légumes bruts peuvent porter de la terre : à part, dans un bac alimentaire.' },
+          { nom: 'Tomates', emoji: '🍅', bonne: 'bac', pourquoi: 'Fruits et légumes : à part, dans un bac alimentaire.' },
+          { nom: 'Citrons', emoji: '🍋', bonne: 'bac', pourquoi: 'Les fruits vont à part, dans un bac alimentaire.' },
         ],
         retenir: [
-          'Le prêt à manger en haut, le cru en bas : le cru ne doit jamais couler sur ce qui ne sera pas cuit.',
-          'Tout est couvert, filmé ou en boîte fermée, avec une étiquette.',
+          'On range de haut en bas, des denrées les plus fragiles aux denrées sans risques, pour éviter la contamination croisée.',
+          'Chaque étage est étiqueté ; tout est couvert, filmé ou en boîte fermée, avec une étiquette.',
         ],
       },
       {
@@ -64,8 +66,8 @@ export const THEMES = [
         consigne: TRIS.reception.consigne, cases: TRIS.reception.cases,
         pool: () => TRIS.reception.items,
         retenir: [
-          'On range d’abord les surgelés, puis le frais, puis l’épicerie sèche.',
-          'On refuse : température trop haute, surgelé mou ou givré, boîte bombée, produit sans étiquette, DLC dépassée.',
+          'Je contrôle en présence du livreur, je déconditionne, puis je range vite au bon endroit, en commençant par les surgelés et le frais.',
+          'On refuse : température non conforme, surgelé avec du givre, emballage abîmé, boîte bombée, étiquette absente ou illisible, DLC dépassée.',
         ],
       },
       {
@@ -74,15 +76,15 @@ export const THEMES = [
         pool: () => TRIS_21['temperatures-produits'].items,
         retenir: [
           'On compare la mesure du produit au repère indiqué : égal au maximum, c’est encore conforme.',
-          'L’afficheur du frigo mesure l’air, pas le produit : sans mesure du produit, on signale.',
-          'Un écart se signale au responsable : on ne décide pas seul.',
+          'L’affichage de l’armoire froide ne suffit pas : je lis le thermomètre placé au milieu, je note la température, mon nom et l’heure.',
+          'Un écart se signale au responsable pour une action corrective : on ne décide pas seul.',
         ],
       },
     ],
   },
   {
     id: 'hygiene', nom: 'Hygiène et propreté', emoji: '🧼', couleur: '#1f6f6b',
-    texte: 'La plonge, les produits, les couleurs du ménage, les contaminations.',
+    texte: 'La plonge, les produits, les couleurs du nettoyage, les contaminations.',
     badge: 'Champion de l’hygiène',
     exercices: [
       {
@@ -90,17 +92,17 @@ export const THEMES = [
         consigne: 'Choisis la bonne réponse.',
         pool: () => [...QUESTIONS.plonge.items, ...QUESTIONS.produits.items],
         retenir: [
-          'D’abord nettoyer (détergent), puis désinfecter : ou un produit qui fait les deux.',
+          'D’abord nettoyer (détergent), puis désinfecter, ou un détergent désinfectant alimentaire (DDA) qui fait les deux.',
           'La bonne dose est sur l’étiquette ; on ne mélange jamais deux produits.',
           'Un produit reste dans son emballage d’origine, jamais dans une bouteille de boisson.',
         ],
       },
       {
-        id: 'hyg-codes', niveau: 1, type: 'tri', emoji: '🧽', titre: 'Les couleurs du ménage',
+        id: 'hyg-codes', niveau: 1, type: 'tri', emoji: '🧽', titre: 'Les couleurs du nettoyage',
         consigne: TRIS.codes.consigne, cases: TRIS.codes.cases, pool: () => TRIS.codes.items,
         retenir: [
-          'Chaque zone a son matériel de couleur : il ne sert jamais ailleurs.',
-          'Le code couleur change d’un établissement à l’autre : on suit celui de son lieu de travail.',
+          'Deux seaux de couleurs différentes : un pour le produit d’entretien, un (bleu) pour l’eau pure de rinçage.',
+          'Une lavette pour laver, une autre pour rincer : on suit le protocole de nettoyage affiché.',
         ],
       },
       {
@@ -116,7 +118,7 @@ export const THEMES = [
         id: 'hyg-contaminations', niveau: 3, type: 'tri', emoji: '🧫', titre: 'Repérer une contamination',
         consigne: TRIS.contaminations.consigne, cases: TRIS.contaminations.cases, pool: () => TRIS.contaminations.items,
         retenir: [
-          'Biologique : des microbes. Chimique : un produit. Physique : un objet. Allergène : un aliment qui rend certaines personnes malades.',
+          'Biologique : des micro-organismes. Chimique : une substance (produit de nettoyage, pesticide). Physique : un corps étranger (verre, vis, cheveu, os, bijou). Allergène : une substance qui déclenche une réaction de l’organisme chez certaines personnes.',
           'On isole ce qui est touché, on prévient, puis on corrige la cause.',
         ],
       },
@@ -124,22 +126,22 @@ export const THEMES = [
   },
   {
     id: 'aliments', nom: 'Les aliments', emoji: '🥗', couleur: '#d9971a',
-    texte: 'Les familles, les saisons, les allergènes, la restauration collective.',
+    texte: 'Les groupes alimentaires, les saisons, les allergènes, la restauration collective.',
     badge: 'As de la nutrition',
     exercices: [
       {
-        id: 'ali-familles', niveau: 1, type: 'tri', emoji: '🥕', titre: 'Les familles d’aliments',
+        id: 'ali-familles', niveau: 1, type: 'tri', emoji: '🥕', titre: 'Les groupes alimentaires',
         consigne: TRIS.equilibre.consigne, cases: TRIS.equilibre.cases, pool: () => TRIS.equilibre.items,
         retenir: [
-          'Six familles : fruits et légumes, féculents, viande-poisson-œufs, produits laitiers, matières grasses, produits sucrés.',
-          'Un repas équilibré mélange les familles ; l’eau est la seule boisson indispensable.',
+          'Sept groupes alimentaires : légumes et fruits ; céréales et féculents ; viandes, poissons, œufs ; lait et produits laitiers ; matières grasses ; sucres et produits sucrés ; boissons.',
+          'Eau et boissons non sucrées : à volonté. Produits sucrés et matières grasses : à limiter.',
         ],
       },
       {
         id: 'ali-saisons', niveau: 1, type: 'tri', emoji: '🍓', titre: 'Les fruits et légumes de saison',
         consigne: TRIS.saisons.consigne, cases: TRIS.saisons.cases, pool: () => TRIS.saisons.items,
         retenir: [
-          'Un produit de saison a plus de goût et vient souvent de moins loin.',
+          'Un produit de saison a plus de goût ; le produire demande moins d’énergie et émet moins de gaz à effet de serre.',
           'Le calendrier des saisons aide à composer la carte.',
         ],
       },
@@ -147,17 +149,17 @@ export const THEMES = [
         id: 'ali-allergenes', niveau: 2, type: 'tri', emoji: '⚠️', titre: 'Trouver les allergènes',
         consigne: TRIS.allergenes.consigne, cases: TRIS.allergenes.cases, tous: true, pool: () => TRIS.allergenes.items,
         retenir: [
-          'Il y a 14 allergènes à signaler aux clients.',
+          'Il y a 14 allergènes à déclaration obligatoire.',
           'Le client doit pouvoir lire une information écrite et à jour ; dans le doute, on demande au responsable.',
         ],
       },
       {
         id: 'ali-self', niveau: 3, type: 'qcm', emoji: '🏫', titre: 'La restauration collective',
         consigne: 'Choisis la bonne réponse.',
-        pool: () => [...QUESTIONS.self.items, ...QUESTIONS.froid.items.slice(0, 2), ...QUESTIONS.vente.items.filter(x => /allerg/i.test(x.q))],
+        pool: () => [...QUESTIONS.self.items, ...QUESTIONS.vente.items.filter(x => /allerg/i.test(x.q))],
         retenir: [
-          'Liaison froide : cuire, refroidir vite, garder au froid, remettre en température. Liaison chaude : 63 °C ou plus jusqu’au service.',
-          'Les plats témoins permettent l’enquête si des convives tombent malades.',
+          'Liaison froide : refroidir de +63 °C à +10 °C en moins de 2 h, stocker entre 0 et +3 °C, remettre à +63 °C en moins d’une heure. Liaison chaude : jamais en dessous de +63 °C.',
+          'Les plats témoins (100 g de chaque plat, gardés 5 jours entre 0 et +3 °C) permettent les analyses en cas d’incident sanitaire.',
         ],
       },
     ],
@@ -172,15 +174,16 @@ export const THEMES = [
         consigne: TRIS.dechets.consigne, cases: TRIS.dechets.cases, pool: () => TRIS.dechets.items,
         retenir: [
           'Les biodéchets (épluchures, restes) se trient à part.',
-          'Huiles, verre, cartons : chacun sa collecte.',
+          'Les déchets sont séparés selon leur nature : verre, carton, plastique, métal, biodéchets.',
+          'L’huile usagée va dans un récupérateur : une entreprise vient la chercher.',
         ],
       },
       {
         id: 'dec-pro', niveau: 2, type: 'tri', emoji: '🚛', titre: 'Les collectes professionnelles',
         consigne: TRIS['dechets-pro'].consigne, cases: TRIS['dechets-pro'].cases, pool: () => TRIS['dechets-pro'].items,
         retenir: [
-          'On suit la fiche du collecteur : c’est elle qui dit ce qui est accepté.',
-          'La casse va dans un contenant sécurisé ; les produits dangereux ont leur propre filière.',
+          'Les déchets sont séparés selon leur nature : verre, carton, plastique, métal, biodéchets.',
+          'L’huile usagée va dans un récupérateur. La vaisselle cassée et les produits chimiques ont leur propre collecte.',
         ],
       },
     ],
@@ -210,16 +213,17 @@ export const THEMES = [
         id: 'ris-prevention', niveau: 2, type: 'qcm', emoji: '🛡️', titre: 'Choisir une mesure de prévention',
         consigne: 'Choisis la bonne réponse.', pool: () => QUESTIONS.prevention.items,
         retenir: [
-          'D’abord supprimer le danger, puis protéger tout le monde (protection collective), puis chacun (protection individuelle).',
-          'Informer et former font aussi partie de la prévention.',
+          'Les mesures, de la plus efficace à la moins efficace : supprimer ou réduire le danger, puis la protection collective (en priorité) et la protection individuelle.',
+          'Dans tous les cas : la formation et l’information.',
         ],
       },
       {
         id: 'ris-analyse', niveau: 3, type: 'tri', emoji: '⚠️', titre: 'Analyser un risque',
         consigne: TRIS['analyse-risque'].consigne, cases: TRIS['analyse-risque'].cases, pool: () => TRIS['analyse-risque'].items,
         retenir: [
-          'Danger → situation dangereuse → événement déclencheur → dommage.',
-          'Pour prévenir, on agit le plus tôt possible dans cette chaîne.',
+          'Opérateur → danger → situation dangereuse → événement déclencheur → dommage.',
+          'Le dommage arrive quand l’opérateur travaille en présence d’un danger (situation dangereuse) et qu’un événement déclencheur le provoque.',
+          'Pour prévenir, on choisit d’abord la mesure la plus efficace : supprimer ou réduire le danger.',
         ],
       },
     ],

@@ -1,5 +1,6 @@
 // Corrections de la relecture R4 de Codex (12/12/2026), triées par Claude. À VALIDER PAR BRAHIM.
 // Écartées : n° 12-14 (titre de fin de scène : traité dans missions.mjs), 47-48 (EPI de plonge : la reformulation donnait la réponse).
+// N° 5-11 (couleurs du ménage par zone) retirées le 13/12 : exercice refait sur le modèle des livres (code couleur par opération, Delagrave Commercialisation CAP p. 168).
 // N° 1-2 (friteuse) : formulation de Claude qui garde « jamais d’eau ».
 export const CORRECTIONS_R4 = [
 {
@@ -8,7 +9,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/9",
 "champ": "tous/0",
 "avant": "Couper la friteuse et laisser refroidir ; si le feu prend : couvercle ou couverture anti-feu, jamais d’eau",
-"apres": "Alerter et éloigner les personnes. Couper la friteuse seulement si c’est sans danger. Jamais d’eau.",
+"apres": "Alerter, éloigner les personnes, jamais d’eau sur l’huile",
 "gravite": "bloquant",
 "source": "INRS — évacuation, intervention et consignes de sécurité, 12 octobre 2022 — https://www.inrs.fr/risques/incendie-lieu-travail/evacuation-intervention-consignes-securite.html"
 },
@@ -18,7 +19,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/9",
 "champ": "explication",
 "avant": "Une huile qui fume peut prendre feu. On coupe l’appareil. Sur un feu d’huile, jamais d’eau : elle projette l’huile en flammes. On étouffe le feu (couvercle, couverture anti-feu) et on donne l’alerte.",
-"apres": "Une huile qui fume peut prendre feu. On alerte et on éloigne les personnes. On coupe l’appareil seulement si on peut le faire sans danger. Jamais d’eau sur un feu d’huile : elle projette l’huile en flammes. Seule une personne formée utilise le couvercle, la couverture anti-feu ou l’extincteur adapté, selon les consignes.",
+"apres": "Une huile qui fume peut prendre feu. On alerte et on éloigne les personnes. Ne jamais arroser d’eau un feu d’huile : on utilise l’extincteur adapté ou la couverture anti-feu, selon les consignes.",
 "gravite": "bloquant",
 "source": "INRS — évacuation, intervention et consignes de sécurité, 12 octobre 2022 — https://www.inrs.fr/risques/incendie-lieu-travail/evacuation-intervention-consignes-securite.html ; formulation fusionnée par Claude (garde « jamais d’eau »)"
 },
@@ -43,82 +44,12 @@ export const CORRECTIONS_R4 = [
 "source": "Service Public Entreprendre — allergènes, 23 octobre 2025, liste et information écrite accessible — https://entreprendre.service-public.gouv.fr/vosdroits/F32192"
 },
 {
-"n": 5,
-"fichier": "missions-contenus.mjs",
-"id": "/TRIS/codes/cases/3",
-"champ": "nom",
-"avant": "Jaune : mobilier",
-"apres": "Jaune : mobilier du bureau",
-"gravite": "bloquant",
-"source": "INRS — nettoyage en entreprise, 14 septembre 2023, §2 et §5 — https://www.inrs.fr/actualites/faq-nettoyage-entreprise.html"
-},
-{
-"n": 6,
-"fichier": "missions-contenus.mjs",
-"id": "/TRIS/codes/items/3",
-"champ": "nom",
-"avant": "Dépoussiérer les étagères et chaises",
-"apres": "Dépoussiérer les étagères et chaises du bureau",
-"gravite": "bloquant",
-"source": "INRS — nettoyage en entreprise, 14 septembre 2023, §2 et §5 — https://www.inrs.fr/actualites/faq-nettoyage-entreprise.html"
-},
-{
-"n": 7,
-"fichier": "missions-contenus.mjs",
-"id": "/TRIS/codes/items/3",
-"champ": "pourquoi",
-"avant": "Le mobilier a son propre matériel.",
-"apres": "Dans cet exemple local, le mobilier du bureau utilise le kit jaune.",
-"gravite": "bloquant",
-"source": "INRS — nettoyage en entreprise, 14 septembre 2023, §2 et §5 — https://www.inrs.fr/actualites/faq-nettoyage-entreprise.html"
-},
-{
-"n": 8,
-"fichier": "missions-contenus.mjs",
-"id": "/TRIS/codes/items/0",
-"champ": "modele",
-"avant": "resto7-kit-red",
-"apres": null,
-"gravite": "bloquant",
-"source": "INRS — nettoyage en entreprise, 14 septembre 2023, §2 et §5 — https://www.inrs.fr/actualites/faq-nettoyage-entreprise.html"
-},
-{
-"n": 9,
-"fichier": "missions-contenus.mjs",
-"id": "/TRIS/codes/items/1",
-"champ": "modele",
-"avant": "resto7-kit-blue",
-"apres": null,
-"gravite": "bloquant",
-"source": "INRS — nettoyage en entreprise, 14 septembre 2023, §2 et §5 — https://www.inrs.fr/actualites/faq-nettoyage-entreprise.html"
-},
-{
-"n": 10,
-"fichier": "missions-contenus.mjs",
-"id": "/TRIS/codes/items/2",
-"champ": "modele",
-"avant": "resto7-kit-green",
-"apres": null,
-"gravite": "bloquant",
-"source": "INRS — nettoyage en entreprise, 14 septembre 2023, §2 et §5 — https://www.inrs.fr/actualites/faq-nettoyage-entreprise.html"
-},
-{
-"n": 11,
-"fichier": "missions-contenus.mjs",
-"id": "/TRIS/codes/items/3",
-"champ": "modele",
-"avant": "resto7-kit-yellow",
-"apres": null,
-"gravite": "bloquant",
-"source": "INRS — nettoyage en entreprise, 14 septembre 2023, §2 et §5 — https://www.inrs.fr/actualites/faq-nettoyage-entreprise.html"
-},
-{
 "n": 15,
 "fichier": "missions-contenus.mjs",
 "id": "/QUESTIONS/froid/items/0",
 "champ": "q",
 "avant": "À quelle température est un congélateur (froid négatif) ?",
-"apres": "Quelle température maximale impose le stockage des légumes surgelés de cette livraison ?",
+"apres": "À quelle température stocke-t-on les produits surgelés ?",
 "gravite": "à corriger",
 "source": "Légifrance — arrêté du 21 décembre 2009, annexe I (version du 9 mai 2020) — https://www.legifrance.gouv.fr/loda/id/JORFTEXT000021573483"
 },
@@ -168,7 +99,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/reception",
 "champ": "consigne",
 "avant": "Le livreur est là. Pour chaque produit, choisis où le ranger… ou refuse-le.",
-"apres": "Dans cet exercice, dates, emballages et traçabilité sont conformes sauf indication contraire. Classer chaque livraison selon les informations données.",
+"apres": "Les dates, les emballages et la traçabilité sont conformes, sauf si c’est écrit. Classe chaque produit livré selon les informations données.",
 "gravite": "à corriger",
 "source": "GBPH Restaurateur, DILA, novembre 2015 — fiches hygiène, réception et matières premières — https://agriculture.gouv.fr/sites/default/files/gph_20165905_0001_p000.pdf"
 },
@@ -306,7 +237,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/dechets",
 "champ": "consigne",
 "avant": "Le service est fini. Mets chaque déchet dans la bonne poubelle. (Les consignes peuvent changer un peu selon la commune.)",
-"apres": "Exemple de collecte professionnelle : biodéchets, huiles et emballages séparés. Classer les déchets selon cette fiche. Les contenants restent à valider localement.",
+"apres": "Exemple de collecte professionnelle : biodéchets, huiles et emballages séparés. Classe chaque déchet dans la bonne poubelle.",
 "gravite": "à corriger",
 "source": "Service Public Entreprendre — tri à la source des entreprises, 17 mars 2025 — https://entreprendre.service-public.gouv.fr/vosdroits/F37782"
 },
@@ -316,7 +247,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/dechets/cases/2",
 "champ": "nom",
 "avant": "Verre",
-"apres": "Verre d’emballage",
+"apres": "Emballages en verre (bac vert)",
 "gravite": "à corriger",
 "source": "Service Public Entreprendre — tri à la source des entreprises, 17 mars 2025 — https://entreprendre.service-public.gouv.fr/vosdroits/F37782"
 },
@@ -326,7 +257,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/dechets/items/0",
 "champ": "pourquoi",
 "avant": "Les déchets de cuisine se trient en biodéchets (obligatoire pour les restaurants depuis 2024) : ils deviennent du compost ou du biogaz.",
-"apres": "Les biodéchets se trient à la source pour tous depuis 2024. Leur collecte permet notamment compostage ou méthanisation.",
+"apres": "Depuis le 1er janvier 2024, le tri des biodéchets est obligatoire. Ils deviennent du compost ou du biogaz (méthanisation).",
 "gravite": "à corriger",
 "source": "Service Public Entreprendre — tri à la source des entreprises, 17 mars 2025 — https://entreprendre.service-public.gouv.fr/vosdroits/F37782"
 },
@@ -336,7 +267,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/dechets/items/3",
 "champ": "pourquoi",
 "avant": "Les cartons se recyclent avec les emballages (ou au compacteur).",
-"apres": "Ici, le carton propre et aplati rejoint la collecte prévue. Un compacteur est un équipement, pas une filière.",
+"apres": "Le carton aplati va avec les emballages, dans le bac jaune.",
 "gravite": "à corriger",
 "source": "Service Public Entreprendre — tri à la source des entreprises, 17 mars 2025 — https://entreprendre.service-public.gouv.fr/vosdroits/F37782"
 },
@@ -346,7 +277,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/dechets/items/8",
 "champ": "nom",
 "avant": "Gants jetables usagés",
-"apres": "Gants jetables alimentaires usagés, sans contamination chimique ; fiche : ordures résiduelles",
+"apres": "Gants jetables usagés",
 "gravite": "à corriger",
 "source": "Service Public Entreprendre — tri à la source des entreprises, 17 mars 2025 — https://entreprendre.service-public.gouv.fr/vosdroits/F37782"
 },
@@ -356,7 +287,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/dechets/items/9",
 "champ": "nom",
 "avant": "Verre à boire cassé",
-"apres": "Petite quantité de verre à boire cassé ; fiche : contenant rigide fermé et identifié, puis filière résiduelle autorisée",
+"apres": "Verre à boire cassé",
 "gravite": "à corriger",
 "source": "ADEME — morceaux de verre : distinguer vaisselle et emballages ; compléter par le contrat professionnel — https://quefairedemesdechets.ademe.fr/categories/morceaux-de-verre/"
 },
@@ -366,7 +297,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/dechets/items/9",
 "champ": "pourquoi",
 "avant": "La vaisselle cassée ne va pas au conteneur à verre : on l’emballe pour que personne ne se coupe, puis aux ordures résiduelles.",
-"apres": "Utiliser pelle et balayette, puis le contenant prévu. Cette fiche autorise la filière résiduelle ; ailleurs, appliquer le contrat professionnel.",
+"apres": "La vaisselle cassée ne va pas dans le bac à verre. On la ramasse avec une pelle et une balayette, dans un contenant rigide, puis aux ordures ménagères.",
 "gravite": "à corriger",
 "source": "ADEME — morceaux de verre : distinguer vaisselle et emballages ; compléter par le contrat professionnel — https://quefairedemesdechets.ademe.fr/categories/morceaux-de-verre/"
 },
@@ -386,7 +317,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/allergenes/cases/0",
 "champ": "nom",
 "avant": "Gluten",
-"apres": "Céréales avec gluten (blé, seigle, orge, avoine…)",
+"apres": "Céréales contenant du gluten (blé, seigle, orge, avoine…)",
 "gravite": "à corriger",
 "source": "Service Public Entreprendre — allergènes, 23 octobre 2025, liste et information écrite accessible — https://entreprendre.service-public.gouv.fr/vosdroits/F32192"
 },
@@ -426,7 +357,7 @@ export const CORRECTIONS_R4 = [
 "id": "/QUESTIONS/self/items/2",
 "champ": "q",
 "avant": "Pourquoi garde-t-on un plat témoin de chaque repas ?",
-"apres": "En restauration collective, pourquoi conserver des échantillons représentatifs des différents plats distribués ?",
+"apres": "À quoi servent les plats témoins ?",
 "gravite": "à corriger",
 "source": "Légifrance — arrêté du 21 décembre 2009, annexe IV §5 — https://www.legifrance.gouv.fr/loda/id/JORFTEXT000021573483"
 },
@@ -436,7 +367,7 @@ export const CORRECTIONS_R4 = [
 "id": "/QUESTIONS/self/items/2",
 "champ": "choix/0",
 "avant": "Pour pouvoir analyser le repas si des personnes tombent malades",
-"apres": "Pour permettre les analyses lors d’une enquête sanitaire",
+"apres": "À permettre les analyses en cas d’incident sanitaire",
 "gravite": "à corriger",
 "source": "Légifrance — arrêté du 21 décembre 2009, annexe IV §5 — https://www.legifrance.gouv.fr/loda/id/JORFTEXT000021573483"
 },
@@ -446,7 +377,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/6",
 "champ": "moi/0",
 "avant": "Plier les jambes, garder le dos droit, la charge près du corps",
-"apres": "Utiliser l’aide prévue ; demander un transfert adapté si le port reste nécessaire",
+"apres": "Fléchir les jambes, garder le dos droit, porter la charge près du corps",
 "gravite": "à corriger",
 "source": "INRS — prévention des risques liés à l’activité physique — https://www.inrs.fr/risques/activite-physique/prevention.html"
 },
@@ -456,7 +387,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/6",
 "champ": "explication",
 "avant": "Le chariot réduit l’effort pour tout le monde. Si je porte, je plie les jambes et je garde le dos droit.",
-"apres": "Le chariot réduit le port manuel. Si un transfert reste nécessaire, appliquer la méthode évaluée et la formation. Ne pas porter seul par défaut.",
+"apres": "Le chariot évite de porter. Si on doit porter : jambes fléchies, dos bien droit, charge près du corps.",
 "gravite": "à corriger",
 "source": "INRS — prévention des risques liés à l’activité physique — https://www.inrs.fr/risques/activite-physique/prevention.html"
 },
@@ -466,7 +397,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/1",
 "champ": "moi/0",
 "avant": "Un gant anti-coupure",
-"apres": "Le gant adapté sur la main qui maintient l’aliment, selon la consigne",
+"apres": "Un gant anti-coupure sur la main qui tient l’aliment",
 "gravite": "à corriger",
 "source": "INRS — prévention des risques liés à l’activité physique — https://www.inrs.fr/risques/activite-physique/prevention.html"
 },
@@ -476,7 +407,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/1",
 "champ": "explication",
 "avant": "Un support pour ranger les couteaux protège tout le monde. Le gant anti-coupure protège la main de celui qui coupe.",
-"apres": "Ranger le couteau dans un support adapté. Pour la découpe manuelle, protéger la main de maintien selon la tâche et la consigne.",
+"apres": "Le support à couteaux protège tout le monde. Le gant anti-coupure protège la main qui tient l’aliment.",
 "gravite": "à corriger",
 "source": "INRS — prévention des risques liés à l’activité physique — https://www.inrs.fr/risques/activite-physique/prevention.html"
 },
@@ -496,7 +427,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/3",
 "champ": "explication",
 "avant": "Le manche tourné vers l’intérieur évite de renverser la poêle. Les gants anti-chaleur protègent les mains.",
-"apres": "Le manche reste hors du passage et des autres foyers. Pour saisir du chaud, utiliser la protection adaptée à la tâche.",
+"apres": "Le manche tourné vers l’intérieur évite de renverser la poêle. Pour saisir du chaud, on utilise des maniques.",
 "gravite": "à corriger",
 "source": "INRS ED 6490, juillet 2022, p. 2 — poignées, friteuses et formation — https://www.inrs.fr/dam/inrs/CataloguePapier/ED/TI-ED-6490.pdf"
 },
@@ -506,7 +437,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/10",
 "champ": "danger/1",
 "avant": "L’eau chaude",
-"apres": "L’eau du bac, indiquée tiède dans cet exercice",
+"apres": "L’eau du bac",
 "gravite": "à corriger",
 "source": "INRS ED 6075 — restauration collective, coupures et manutentions — https://www.inrs.fr/dam/inrs/CataloguePapier/ED/TI-ED-6075.pdf"
 },
@@ -526,7 +457,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/10",
 "champ": "tous/0",
 "avant": "Ne jamais mettre de couteau dans le bac : on le lave à part, tout de suite, puis on le range",
-"apres": "Suspendre l’usage du bac et prévenir. Faire récupérer le couteau selon une méthode sûre, sans y plonger les mains.",
+"apres": "Arrêter d’utiliser le bac et prévenir le responsable",
 "gravite": "à corriger",
 "source": "INRS ED 6075 — restauration collective, coupures et manutentions — https://www.inrs.fr/dam/inrs/CataloguePapier/ED/TI-ED-6075.pdf"
 },
@@ -536,7 +467,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/10",
 "champ": "explication",
 "avant": "Un couteau invisible dans l’eau coupe celui qui plonge la main. Les couteaux se lavent à part, tout de suite, et se rangent dans leur support.",
-"apres": "Sécuriser d’abord le bac et le signaler. Ensuite, organiser le lavage séparé des couteaux et leur rangement dans un support.",
+"apres": "On ne plonge jamais la main dans le bac. Ne pas déposer ni laisser tremper des couteaux au fond du bac de plonge.",
 "gravite": "à corriger",
 "source": "INRS ED 6075 — restauration collective, coupures et manutentions — https://www.inrs.fr/dam/inrs/CataloguePapier/ED/TI-ED-6075.pdf"
 },
@@ -546,7 +477,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/0",
 "champ": "tous/0",
 "avant": "Poser le panneau « sol glissant », puis essuyer tout de suite le sol",
-"apres": "Protéger l’accès, traiter le sol et le contrôler avant de rouvrir le passage",
+"apres": "Essuyer tout de suite le sol et poser le panneau « sol glissant »",
 "gravite": "à corriger",
 "source": "INRS — chutes de plain-pied, mesures de prévention, 5 janvier 2022 — https://www.inrs.fr/risques/chutes-de-plain-pied/mesures-de-prevention.html"
 },
@@ -556,7 +487,7 @@ export const CORRECTIONS_R4 = [
 "id": "/INCIDENTS/0",
 "champ": "explication",
 "avant": "On signale la zone pour protéger les autres, puis on essuie tout de suite : le danger disparaît. Les chaussures antidérapantes protègent la personne qui les porte.",
-"apres": "Protéger l’accès pendant le traitement. Vérifier le sol avant réouverture. Les chaussures adaptées complètent ces mesures.",
+"apres": "Essuyer le sol supprime le danger. Le panneau informe les autres. Les chaussures antidérapantes protègent la personne qui les porte.",
 "gravite": "à corriger",
 "source": "INRS — chutes de plain-pied, mesures de prévention, 5 janvier 2022 — https://www.inrs.fr/risques/chutes-de-plain-pied/mesures-de-prevention.html"
 },
@@ -676,7 +607,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/saisons",
 "champ": "consigne",
 "avant": "Au marché, range chaque produit dans une saison où on le trouve en France (repère : calendrier de l’ADEME). Beaucoup de produits ont plusieurs saisons : toutes celles du calendrier sont acceptées.",
-"apres": "Utiliser le calendrier ADEME fourni. Hiver : décembre–février. Printemps : mars–mai. Été : juin–août. Automne : septembre–novembre. Choisir une saison contenant un mois indiqué.",
+"apres": "Range chaque produit dans une saison où on le trouve en France. Hiver : décembre–février. Printemps : mars–mai. Été : juin–août. Automne : septembre–novembre. Plusieurs saisons sont parfois justes.",
 "gravite": "à corriger",
 "source": "ADEME — À chaque mois ses fruits et légumes, septembre 2022, réf. 011910 ; transcription mensuelle — https://librairie.ademe.fr/ged/7331/transcription-textuelle-infographie-a-chaque-mois-ses-fruits-et-legumes.pdf"
 },
@@ -796,7 +727,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/saisons/items/5",
 "champ": "pourquoi",
 "avant": "Les cerises se cueillent de la fin du printemps au début de l’été.",
-"apres": "Juin et juillet : été, selon la convention annoncée.",
+"apres": "Juin et juillet : été.",
 "gravite": "à corriger",
 "source": "ADEME — À chaque mois ses fruits et légumes, septembre 2022, réf. 011910 ; transcription mensuelle — https://librairie.ademe.fr/ged/7331/transcription-textuelle-infographie-a-chaque-mois-ses-fruits-et-legumes.pdf"
 },
@@ -918,7 +849,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/saisons/items/10",
 "champ": "pourquoi",
 "avant": "Le raisin se récolte de la fin de l’été à l’automne.",
-"apres": "Septembre et octobre : automne selon ce calendrier.",
+"apres": "Septembre et octobre : automne.",
 "gravite": "à corriger",
 "source": "ADEME — À chaque mois ses fruits et légumes, septembre 2022, réf. 011910 ; transcription mensuelle — https://librairie.ademe.fr/ged/7331/transcription-textuelle-infographie-a-chaque-mois-ses-fruits-et-legumes.pdf"
 },
@@ -928,7 +859,7 @@ export const CORRECTIONS_R4 = [
 "id": "/TRIS/saisons/items/8",
 "champ": "nom",
 "avant": "Potimarrons",
-"apres": "Courges (catégorie du calendrier ADEME)",
+"apres": "Courges",
 "gravite": "à corriger",
 "source": "ADEME — À chaque mois ses fruits et légumes, septembre 2022, réf. 011910 ; transcription mensuelle — https://librairie.ademe.fr/ged/7331/transcription-textuelle-infographie-a-chaque-mois-ses-fruits-et-legumes.pdf"
 },
@@ -1578,7 +1509,7 @@ export const CORRECTIONS_R4 = [
 "id": "/SCENES_22/26",
 "champ": "question/pourquoi",
 "avant": "La casse de vaisselle ne rejoint pas le verre d’emballage ; le bac « verre » représenté reste à valider localement.",
-"apres": "La casse ne va pas avec les emballages en verre. Le contenant représenté reste à valider selon le contrat professionnel.",
+"apres": "Verre à boire cassé : dans un contenant rigide, puis aux ordures ménagères. Il ne va pas avec les emballages en verre.",
 "gravite": "à corriger",
 "source": "GBPH Restaurateur, DILA, novembre 2015 — fiches hygiène, réception et matières premières — https://agriculture.gouv.fr/sites/default/files/gph_20165905_0001_p000.pdf"
 },

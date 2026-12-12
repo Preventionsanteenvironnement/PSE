@@ -25,9 +25,9 @@ export function etatNeuf(code, modele) {
   return {
     v: E.VERSION, modele: modele || 'brasserie', nom: '', genre: 'restaurant', pieces: essai ? E.PIECES_ESSAI : E.PIECES_DEPART, gagne: 0,
     sols: Object.fromEntries(E.PIECES.map(p => [p.id, p.sol])), mur: 'creme', solsAchetes: [], peinturesAchetees: ['creme'],
-    objets: E.DEPART.map((d, i) => ({ uid: 'd' + i, type: d.type, x: d.x, z: d.z, r: d.r, y: null, piece: d.piece, place: true, prix: 0 })),
+    objets: [], // scénario 1 : au départ, le restaurant est vide (Brahim, 13/12/2026)
     agrandi: [], exos: {}, quiz: { total: 0, jours: {} }, bonus3d: {}, controles: {}, objectifs: {},
-    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {}, carte: {}, pannes: {}, pannesVues: {}, salaries: [], missions: {}, ncVues: {}, niveauxPayes: {}, cadeauxRecus: {}, ecole: {}, ecoleBadges: {}, inspections: 0, livraisons: 0,
+    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {}, carte: {}, pannes: {}, pannesVues: {}, salaries: [], missions: {}, ncVues: {}, niveauxPayes: {}, cadeauxRecus: {}, ecole: {}, ecoleBadges: {}, inspections: 0, livraisons: 0, ouverture: { autorisee: null, visites: 0 }, ouvertureMateriel: null,
     stats: { achats: 0, poses: 0, deco: 0 }, maj: '',
   };
 }

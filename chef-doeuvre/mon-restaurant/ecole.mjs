@@ -1,5 +1,5 @@
 // ecole.mjs — « L'École du chef » (maquette du 13/12/2026) : exercices notés sur 10, à refaire.
-// Argent : 1er essai = 5 🪙 par point ; ensuite seulement les points AU-DELÀ de la meilleure note
+// Argent : 1er essai = 5 € par point ; ensuite seulement les points AU-DELÀ de la meilleure note
 // (on ne gagne rien à refaire la même note) ; 10/10 la première fois : +20 ; thème parfait : +50.
 // Tout est gardé dans etat.ecole (essais, première note, meilleure note, dernières notes) :
 // enregistré avec le restaurant, donc sur Firebase avec le code de l'élève.
@@ -21,8 +21,8 @@ export function creerEcole(ctx) {
   // ── Accueil : les thèmes ──
   function accueil() {
     const e = E();
-    return `<div class="ec-intro">${son('L’École du chef. Choisis un thème. Chaque exercice est noté sur dix. Tu peux le refaire autant de fois que tu veux : tu gagnes des pièces chaque fois que tu bats ta meilleure note.')}
-      <div><b>Entraîne-toi, bats ton record, gagne des pièces.</b><small>Chaque exercice est noté sur 10. 1er essai : <b>${GAINS_ECOLE.point} 🪙 par point</b>. Ensuite : ${GAINS_ECOLE.point} 🪙 par point gagné sur ta meilleure note.</small></div></div>
+    return `<div class="ec-intro">${son('L’École du chef. Choisis un thème. Chaque exercice est noté sur dix. Tu peux le refaire autant de fois que tu veux : tu gagnes des euros chaque fois que tu bats ta meilleure note.')}
+      <div><b>Entraîne-toi, bats ton record, gagne des euros.</b><small>Chaque exercice est noté sur 10. 1er essai : <b>${GAINS_ECOLE.point} € par point</b>. Ensuite : ${GAINS_ECOLE.point} € par point gagné sur ta meilleure note.</small></div></div>
       <div class="ec-themes">${THEMES.map(t => {
         const ex = t.exercices || [], tot = ex.length * 3, got = ex.reduce((n, x) => n + etoiles(fiche(x.id)?.meilleure || 0), 0);
         return `<button class="ec-theme ${t.bientot ? 'bientot' : ''}" style="--c:${t.couleur}" ${t.bientot ? 'disabled' : `data-e="theme:${t.id}"`}>
@@ -35,7 +35,7 @@ export function creerEcole(ctx) {
   function dessinerTheme() {
     const t = theme, e = E();
     fc.innerHTML = ctx.entete(`${t.emoji} ${esc(t.nom)}`, 'onglet:ecole') +
-      (e.ecoleBadges[t.id] ? `<div class="ec-badge">🏅 Badge « ${esc(t.badge)} » obtenu !</div>` : `<p class="mr-sous">${son('Réussis tous les exercices à dix sur dix pour obtenir le badge ' + t.badge + ' et cinquante pièces.')}Tous les exercices à 10/10 : badge <b>« ${esc(t.badge)} »</b> et <b>+${GAINS_ECOLE.theme} 🪙</b>.</p>`) +
+      (e.ecoleBadges[t.id] ? `<div class="ec-badge">🏅 Badge « ${esc(t.badge)} » obtenu !</div>` : `<p class="mr-sous">${son('Réussis tous les exercices à dix sur dix pour obtenir le badge ' + t.badge + ' et cinquante euros.')}Tous les exercices à 10/10 : badge <b>« ${esc(t.badge)} »</b> et <b>+${GAINS_ECOLE.theme} €</b>.</p>`) +
       [1, 2, 3].map(n => {
         const xs = t.exercices.filter(x => x.niveau === n); if (!xs.length) return '';
         const N_ = NIVEAUX[n];
@@ -43,7 +43,7 @@ export function creerEcole(ctx) {
           const f = fiche(x.id), m = f?.meilleure ?? null, et = etoiles(m || 0);
           return `<button class="ec-exo" style="--c:${N_.couleur}" data-e="go:${x.id}"><span class="ico">${x.emoji}</span><b>${esc(x.titre)}</b>
             <span class="ec-et">${'★'.repeat(et)}<span>${'★'.repeat(3 - et)}</span></span>
-            <small>${f ? `Record : <b>${m}/10</b> · ${f.essais} essai${f.essais > 1 ? 's' : ''}` : `Jusqu’à <b>+${N * GAINS_ECOLE.point + GAINS_ECOLE.parfait} 🪙</b>`}</small></button>`;
+            <small>${f ? `Record : <b>${m}/10</b> · ${f.essais} essai${f.essais > 1 ? 's' : ''}` : `Jusqu’à <b>+${N * GAINS_ECOLE.point + GAINS_ECOLE.parfait} €</b>`}</small></button>`;
         }).join('')}</div>`;
       }).join('');
   }
@@ -113,11 +113,11 @@ export function creerEcole(ctx) {
     f.essais++; if (f.premiere == null) f.premiere = note; f.notes = [...(f.notes || []), [aujourdhui(), note]].slice(-20);
     const lignes = []; let gain = 0;
     const progres = Math.max(0, note - avant) * GAINS_ECOLE.point;
-    if (progres) { gain += progres; lignes.push(premier ? `Premier essai : ${note} point${note > 1 ? 's' : ''} × ${GAINS_ECOLE.point} 🪙` : `Nouveau record : +${note - avant} point${note - avant > 1 ? 's' : ''} × ${GAINS_ECOLE.point} 🪙`); }
+    if (progres) { gain += progres; lignes.push(premier ? `Premier essai : ${note} point${note > 1 ? 's' : ''} × ${GAINS_ECOLE.point} €` : `Nouveau record : +${note - avant} point${note - avant > 1 ? 's' : ''} × ${GAINS_ECOLE.point} €`); }
     f.meilleure = Math.max(avant, note);
-    if (note === 10 && !f.parfait) { f.parfait = true; gain += GAINS_ECOLE.parfait; lignes.push(`Premier 10/10 : +${GAINS_ECOLE.parfait} 🪙`); }
+    if (note === 10 && !f.parfait) { f.parfait = true; gain += GAINS_ECOLE.parfait; lignes.push(`Premier 10/10 : +${GAINS_ECOLE.parfait} €`); }
     let badge = false;
-    if (!e.ecoleBadges[theme.id] && theme.exercices.every(x => e.ecole[x.id]?.meilleure === 10)) { e.ecoleBadges[theme.id] = aujourdhui(); gain += GAINS_ECOLE.theme; badge = true; lignes.push(`Badge « ${theme.badge} » : +${GAINS_ECOLE.theme} 🪙`); }
+    if (!e.ecoleBadges[theme.id] && theme.exercices.every(x => e.ecole[x.id]?.meilleure === 10)) { e.ecoleBadges[theme.id] = aujourdhui(); gain += GAINS_ECOLE.theme; badge = true; lignes.push(`Badge « ${theme.badge} » : +${GAINS_ECOLE.theme} €`); }
     if (gain) ctx.gagner(gain, 'École du chef : ' + ex.titre); else ctx.enregistrer();
     const et = etoiles(note), msg = note === 10 ? 'Parfait !' : note >= 8 ? 'Très bien !' : note >= 6 ? 'C’est réussi !' : 'Continue, tu progresses !';
     fc.innerHTML = ctx.entete(`${ex.emoji} ${esc(ex.titre)}`, 'ecole-theme') + `<div class="ec-fin">
@@ -125,7 +125,7 @@ export function creerEcole(ctx) {
       <div class="ec-et grand">${'★'.repeat(et)}<span>${'★'.repeat(3 - et)}</span></div>
       <h2>${son(msg + ' Tu as ' + note + ' sur 10.')}${msg}</h2>
       ${badge ? `<div class="ec-badge">🏅 Badge « ${esc(theme.badge)} » !</div>` : ''}
-      <div class="ec-gains">${gain ? `<b class="total">+${fmt(gain)} 🪙</b>${lignes.map(l => `<small>${esc(l)}</small>`).join('')}` : `<small>${avant >= note ? `Ton record est ${avant}/10 : bats-le pour gagner des pièces.` : ''}</small>`}</div>
+      <div class="ec-gains">${gain ? `<b class="total">+${fmt(gain)} €</b>${lignes.map(l => `<small>${esc(l)}</small>`).join('')}` : `<small>${avant >= note ? `Ton record est ${avant}/10 : bats-le pour gagner des euros.` : ''}</small>`}</div>
       <p class="mr-sous">Essai n° ${f.essais} · Première note : ${f.premiere}/10 · Record : ${f.meilleure}/10</p>
       <div class="ec-retenir"><b>${son('Je retiens. ' + ex.retenir.join(' '))}💡 Je retiens</b><ul>${ex.retenir.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>
       ${s.erreurs.length ? `<details class="ec-erreurs"><summary>${s.erreurs.length > 1 ? `Revoir mes ${s.erreurs.length} erreurs` : 'Revoir mon erreur'}</summary>${s.erreurs.map(x => `<div><b>${esc(x.q)}</b><br>✅ ${esc(x.juste)}${x.explication ? `<br><small>${esc(x.explication)}</small>` : ''}</div>`).join('')}</details>` : ''}

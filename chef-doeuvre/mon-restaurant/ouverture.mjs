@@ -1,0 +1,87 @@
+// ouverture.mjs — Scénario 1 « Ouvrir mon restaurant » (demande de Brahim, 13/12/2026).
+// Au départ, le restaurant est vide. L'élève l'équipe pièce par pièce, embauche un commis de cuisine et un serveur,
+// puis demande la visite d'inspection : l'inspecteur passe dans chaque pièce. L'ouverture n'est possible qu'avec son accord.
+// Règle de Brahim : tout s'appuie sur les livres scolaires (sources indiquées). Textes proposés par Claude, à valider par Brahim.
+
+import { FROID_POS, CUISSON, TABLES, CHAISES, tenueComplete } from './economie.mjs';
+
+const places = (objs, piece, types) => objs.filter(o => o.place && !o.panne && (!piece || o.piece === piece) && types.includes(o.type));
+const a = (objs, piece, types) => places(objs, piece, types).length > 0;
+
+// Types d'objets reconnus par l'inspecteur
+export const T = {
+  sec: ['shelf', 'blue-cabinet', 'cabinet', 'open-cabinet'],
+  decond: ['resto5-bac-deconditionnement', 'resto7-reception'],
+  froidPos: FROID_POS,
+  froidNeg: ['freezer', 'resto7-froid-negatif', 'resto8-anime-froid-negatif'],
+  thermo: ['resto20-thermometre-froid', 'recorder', 'resto7-enregistreur'],
+  laveMains: ['handwash', 'resto3-lave-mains-genou', 'resto3-lave-mains-pedale'],
+  savon: ['soap'], essuie: ['paper'],
+  cuisson: CUISSON,
+  hotte: ['hood', 'island-hood'],
+  plan: ['table', 'island', 'island-hood'],
+  poubelle: ['bin', 'bag-holder'],
+  plonge: ['sink', 'double-sink'],
+  laveVaisselle: ['dishwasher', 'resto8-anime-capot'],
+  biodechets: ['resto3-conteneur-biodechets', 'sorting-table', 'resto7-tri-identifie'],
+  extincteur: ['extinguisher', 'resto3-extincteur-eau', 'resto3-extincteur-co2'],
+  sortie: ['exit-sign'],
+  secours: ['first-aid', 'resto3-pharmacie-ouverte', 'resto3-trousse-secours'],
+  alarme: ['alarm'],
+  tables: TABLES, chaises: [...CHAISES, 'resto1-banquette'],
+};
+
+// Chaque point : obligatoire (sans lui, pas d'ouverture) ou « pour mieux faire ».
+// magasin : où le trouver. source : le livre (page du PDF).
+export const ZONES = [
+  { id: 'reserve', nom: 'La réserve et la réception', emoji: '📦', piece: 'reserve', points: [
+    { id: 'sec', titre: 'Ranger les denrées sèches', aide: 'Une étagère ou une armoire dans la réserve.', regle: 'Les denrées sont rangées dans un local propre, à l’abri de la lumière et de l’humidité.', obligatoire: true, magasin: 'rangement', source: 'Foucher, Sciences appliquées CAP, p. 37-39', test: o => a(o, 'reserve', T.sec) },
+    { id: 'decond', titre: 'Déconditionner à la réception', aide: 'Un bac ou une zone de déconditionnement dans la réserve.', regle: 'À la réception, on retire les cartons et les cagettes avant de stocker : ils ne vont pas en cuisine (marche en avant).', obligatoire: true, magasin: 'rangement', source: 'Delagrave, Cuisine CAP, p. 117 et 120 ; Foucher, Sciences appliquées CAP, p. 37', test: o => a(o, 'reserve', T.decond) },
+  ] },
+  { id: 'froid', nom: 'Le froid', emoji: '❄️', piece: 'cuisine', points: [
+    { id: 'froidpos', titre: 'Garder les aliments au froid', aide: 'Une armoire froide positive dans la cuisine ou la réserve.', regle: 'Froid positif : entre 0 et + 4 °C pour la majorité des denrées.', obligatoire: true, magasin: 'froid', source: 'Delagrave, Cuisine CAP, p. 8 et 111', test: o => a(o, 'cuisine', T.froidPos) || a(o, 'reserve', T.froidPos) },
+    { id: 'thermo', titre: 'Contrôler la température', aide: 'Un thermomètre d’enceinte ou un enregistreur.', regle: 'On relève la température deux fois par jour et on la note, avec son nom et l’heure.', obligatoire: true, magasin: 'froid', source: 'Foucher, Sciences appliquées CAP, p. 76', test: o => a(o, null, T.thermo) },
+    { id: 'froidneg', titre: 'Conserver les surgelés', aide: 'Une armoire froide négative.', regle: 'Les surgelés se conservent à − 18 °C ; on ne recongèle jamais un produit décongelé.', obligatoire: false, magasin: 'froid', source: 'Foucher, Sciences appliquées CAP, p. 39 et 75', test: o => a(o, null, T.froidNeg) },
+  ] },
+  { id: 'cuisine', nom: 'La cuisine', emoji: '🔥', piece: 'cuisine', points: [
+    { id: 'mains', titre: 'Se laver les mains', aide: 'Un lave-mains, du savon et des essuie-mains à usage unique dans la cuisine.', regle: 'Lave-mains à commande non manuelle, savon, essuie-mains à usage unique : jamais le torchon.', obligatoire: true, magasin: 'hygiene', source: 'Delagrave, Cuisine CAP, p. 121-124', test: o => a(o, 'cuisine', T.laveMains) && a(o, 'cuisine', T.savon) && a(o, 'cuisine', T.essuie) },
+    { id: 'plan', titre: 'Préparer', aide: 'Une table de préparation dans la cuisine.', regle: 'Le plan de travail est nettoyé et désinfecté avant et après chaque préparation.', obligatoire: true, magasin: 'prepa', source: 'Delagrave, Cuisine CAP, p. 135', test: o => a(o, 'cuisine', T.plan) },
+    { id: 'cuire', titre: 'Cuire', aide: 'Un appareil de cuisson dans la cuisine.', regle: 'Un appareil de cuisson en bon état ; on signale toute panne.', obligatoire: true, magasin: 'cuisson', source: 'Delagrave, Cuisine CAP, p. 110', test: o => a(o, 'cuisine', T.cuisson) },
+    { id: 'poubcuis', titre: 'Jeter les déchets', aide: 'Une poubelle à pédale dans la cuisine.', regle: 'Poubelle à commande non manuelle, avec couvercle.', obligatoire: true, magasin: 'hygiene', source: 'Delagrave, Sciences appliquées Bac Pro, p. 190', test: o => a(o, 'cuisine', T.poubelle) },
+    { id: 'hotte', titre: 'Évacuer les fumées', aide: 'Une hotte au-dessus des appareils de cuisson.', regle: 'La hotte évacue fumées et vapeurs ; ses filtres se nettoient régulièrement.', obligatoire: false, magasin: 'cuisson', source: 'Delagrave, Cuisine CAP, p. 110', test: o => a(o, 'cuisine', T.hotte) },
+  ] },
+  { id: 'plonge', nom: 'La plonge et les déchets', emoji: '🫧', piece: 'plonge', points: [
+    { id: 'laver', titre: 'Laver la vaisselle', aide: 'Un bac de plonge ou un lave-vaisselle dans la plonge.', regle: 'Pré-lavage, lavage, rinçage, séchage à l’air libre.', obligatoire: true, magasin: 'lavage', source: 'Delagrave, Sciences appliquées CAP, p. 31-32', test: o => a(o, 'plonge', [...T.plonge, ...T.laveVaisselle]) },
+    { id: 'poubplonge', titre: 'Jeter les déchets à la plonge', aide: 'Une poubelle à pédale dans la plonge.', regle: 'Poubelle à commande non manuelle, avec couvercle.', obligatoire: true, magasin: 'hygiene', source: 'Delagrave, Sciences appliquées Bac Pro, p. 190', test: o => a(o, 'plonge', T.poubelle) },
+    { id: 'bio', titre: 'Trier les biodéchets', aide: 'Un conteneur ou une table de tri des biodéchets.', regle: 'Depuis le 1er janvier 2024, le tri des biodéchets est obligatoire.', obligatoire: true, magasin: 'hygiene', source: 'Delagrave, Cuisine CAP, p. 11', test: o => a(o, null, T.biodechets) },
+    { id: 'lv', titre: 'Un lave-vaisselle', aide: 'Un lave-vaisselle dans la plonge.', regle: 'Le rinçage très chaud du lave-vaisselle aide à éliminer les microbes.', obligatoire: false, magasin: 'lavage', source: 'Nathan, Sciences appliquées CAP, p. 123-124', test: o => a(o, 'plonge', T.laveVaisselle) },
+  ] },
+  { id: 'salle', nom: 'La salle', emoji: '🍽️', piece: 'salle', points: [
+    { id: 'tables', titre: 'Accueillir les clients', aide: 'Au moins 2 tables et 4 places assises dans la salle.', regle: 'Les places assises ne dépassent pas la capacité d’accueil de la salle.', obligatoire: true, magasin: 'salle', source: 'Delagrave, Commercialisation et services CAP', test: o => places(o, 'salle', T.tables).length >= 2 && places(o, 'salle', T.chaises).length >= 4 },
+  ] },
+  { id: 'securite', nom: 'La sécurité', emoji: '🧯', piece: 'salle', gratuit: true, points: [
+    { id: 'extincteur', titre: 'Un extincteur', aide: 'Un extincteur dans le restaurant (il est fourni).', regle: 'Un extincteur à moins de 15 m de chaque poste, vérifié tous les ans.', obligatoire: true, magasin: 'securite', source: 'Delagrave, Cuisine CAP, p. 82', test: o => a(o, null, T.extincteur) },
+    { id: 'sortie', titre: 'Signaler la sortie', aide: 'Un bloc lumineux « sortie » dans la salle (il est fourni).', regle: 'Les sorties sont signalées et jamais encombrées.', obligatoire: true, magasin: 'securite', source: 'Delagrave, Les Parcours Pros PSE CAP, p. 142', test: o => a(o, 'salle', T.sortie) },
+    { id: 'secours', titre: 'Soigner une petite blessure', aide: 'Une armoire à pharmacie ou une trousse de secours (fournie).', regle: 'La boîte à pharmacie contient de quoi donner les premiers soins et la liste des numéros d’urgence.', obligatoire: true, magasin: 'securite', source: 'Delagrave, Cuisine CAP, p. 84', test: o => a(o, null, T.secours) },
+    { id: 'alarme', titre: 'Donner l’alarme', aide: 'Un déclencheur manuel d’alarme (fourni).', regle: 'En cas d’incendie, on donne l’alarme puis on évacue.', obligatoire: false, magasin: 'securite', source: 'Delagrave, Les Parcours Pros PSE CAP, p. 142', test: o => a(o, null, T.alarme) },
+  ] },
+  { id: 'equipe', nom: 'L’équipe', emoji: '👩‍🍳', piece: 'cuisine', points: [
+    { id: 'tenue', titre: 'La tenue du cuisinier', aide: 'Cheveux couverts, veste, pantalon, tablier, chaussures de travail (« Mon équipe »).', regle: 'L’employeur fournit les vêtements de travail et les équipements de protection individuelle.', obligatoire: true, action: 'equipe', source: 'Delagrave, Les Parcours Pros PSE CAP', test: (o, e) => tenueComplete(e?.equipe?.chef?.tenue) },
+    { id: 'commis', titre: 'Embaucher un commis de cuisine', aide: '« Mon équipe » → Recruter.', regle: 'L’employeur équipe ses salariés, les forme à la sécurité et les accueille à leur poste.', obligatoire: true, action: 'equipe', source: 'Foucher, Les Nouveaux Cahiers PSE CAP, p. 98-100', test: (o, e) => (e?.salaries || []).some(s => s.poste === 'commis') },
+    { id: 'serveur', titre: 'Embaucher un serveur ou une serveuse', aide: '« Mon équipe » → Recruter.', regle: 'L’employeur équipe ses salariés, les forme à la sécurité et les accueille à leur poste.', obligatoire: true, action: 'equipe', source: 'Foucher, Les Nouveaux Cahiers PSE CAP, p. 98-100', test: (o, e) => (e?.salaries || []).some(s => s.poste === 'serveur2') },
+  ] },
+];
+
+// Ce qui arrivera avec les prochains objets (toilettes, vestiaires) : affiché, pas encore exigé.
+export const BIENTOT = [
+  { emoji: '🚻', titre: 'Des toilettes pour les clients, dont une accessible (PMR)' },
+  { emoji: '🧥', titre: 'Un vestiaire et des toilettes pour le personnel, séparés de la cuisine' },
+];
+
+export function bilan(objs, e) {
+  const res = ZONES.map(z => ({ z, pts: z.points.map(p => ({ p, ok: !!p.test(objs, e) })) }));
+  const manquent = res.flatMap(r => r.pts.filter(x => x.p.obligatoire && !x.ok).map(x => ({ ...x, z: r.z })));
+  const total = res.reduce((n, r) => n + r.pts.filter(x => x.p.obligatoire).length, 0);
+  return { res, manquent, total, faits: total - manquent.length };
+}
+export const autorise = e => !!e?.ouverture?.autorisee;

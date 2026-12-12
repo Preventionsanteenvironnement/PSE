@@ -7,8 +7,8 @@
 export const ETAPES = [
   { id: 'danger',  titre: 'Le danger',  question: 'Quel est le danger ?', icone: '⚠️' },
   { id: 'dommage', titre: 'Le dommage', question: 'Quel dommage peut arriver ?', icone: '🩹' },
-  { id: 'tous',    titre: 'Pour tout le monde', question: 'Que faire d’abord ? Une mesure qui protège tout le monde.', icone: '👥' },
-  { id: 'moi',     titre: 'Pour moi',   question: 'Et pour me protéger, moi ?', icone: '🧤' },
+  { id: 'tous',    titre: 'Prévention collective', question: 'Que faire d’abord ? Supprimer ou réduire le danger, ou protéger tout le monde.', icone: '👥' },
+  { id: 'moi',     titre: 'Protection individuelle', question: 'Et pour me protéger, moi ?', icone: '🧤' },
 ];
 
 export const INCIDENTS = [
@@ -39,7 +39,7 @@ export const INCIDENTS = [
     danger:  ['L’huile chaude', 'Les pommes de terre', 'La cuillère en bois'],
     dommage: ['Une brûlure', 'Une entorse', 'Une électrisation'],
     tous:    ['Tourner le manche de la poêle vers l’intérieur', 'Laisser le manche dépasser dans l’allée', 'Remplir la poêle à ras bord'],
-    moi:     ['Des gants anti-chaleur', 'Des chaussures de ville', 'Une charlotte'],
+    moi:     ['Des maniques', 'Des chaussures de ville', 'Une charlotte'],
     explication: 'Le manche tourné vers l’intérieur évite de renverser la poêle. Les gants anti-chaleur protègent les mains.' },
   { id: 'produit', titre: 'Un produit dégraissant près des aliments', objet: 'ent-flacon', piece: 'cuisine', sur: ['table', 'island'],
     situation: 'Un flacon de produit dégraissant, sans étiquette, est posé à côté des aliments.',
@@ -84,7 +84,7 @@ export const INCIDENTS = [
   { id: 'friteuse', titre: 'Une friteuse qui fume', objet: 'resto2-fumee-friteuse', piece: 'cuisine',
     situation: 'La friteuse chauffe depuis longtemps : l’huile commence à fumer.',
     danger:  ['L’huile trop chaude', 'Les frites', 'Le panier de la friteuse'],
-    dommage: ['Un incendie et des brûlures graves', 'Une coupure', 'Un mal de dos'],
+    dommage: ['Des brûlures graves', 'Une coupure', 'Un mal de dos'],
     tous:    ['Couper la friteuse et laisser refroidir ; si le feu prend : couvercle ou couverture anti-feu, jamais d’eau', 'Jeter un verre d’eau dans l’huile', 'Déplacer la friteuse brûlante'],
     moi:     ['M’éloigner, prévenir et ne jamais mettre d’eau sur l’huile', 'Souffler sur la fumée', 'Mettre mes mains au-dessus pour sentir la chaleur'],
     titreMoi: 'Mon bon geste',
