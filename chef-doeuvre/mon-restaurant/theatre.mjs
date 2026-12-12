@@ -15,6 +15,9 @@ export function creerTheatre(THREE, objet, { animations = true, cadrage = null }
   sc.add(new THREE.HemisphereLight('#fff8ec', '#a89f8c', 1.5));
   const l = new THREE.DirectionalLight('#fff3dc', 1.7); l.position.set(-4, 9, 7); sc.add(l);
   sc.add(objet);
+  // Le panneau-titre des scènes (« … — BONNE PRATIQUE / À RISQUE ») donnerait la réponse : caché ici.
+  const titres = []; objet.traverse(o => { if (o.userData?.instance18 === 'titre') titres.push(o); });
+  const cacherTitres = () => titres.forEach(o => { o.visible = false; });
   // Cadrage : de face (+Z = avant), un peu en hauteur.
   // Cadre calculé à la main : certaines scènes gardent des repères sans forme (geometry null).
   const b = new THREE.Box3(), bb = new THREE.Box3(); objet.updateMatrixWorld(true);
@@ -33,7 +36,7 @@ export function creerTheatre(THREE, objet, { animations = true, cadrage = null }
   const cadrer = () => { if (!cadrage?.camera || !cadrage?.cible) return; if (cadrage.camera1 && cadrage.cible1 && k >= .75) poser(cadrage.camera1, cadrage.cible1); else poser(cadrage.camera, cadrage.cible); };
   if (cadrage?.fov) { cam.fov = cadrage.fov; cam.updateProjectionMatrix(); }
   let k = 0, cible = 0, vivant = true, dernier = performance.now();
-  const appliquer = () => { try { if (joueur) joueur(k); else if (correcteur) correcteur(k >= 1); } catch (e) { console.warn('Scène', e); } cadrer(); };
+  const appliquer = () => { try { if (joueur) joueur(k); else if (correcteur) correcteur(k >= 1); } catch (e) { console.warn('Scène', e); } cacherTitres(); cadrer(); };
   appliquer();
   function rendre() {
     if (!vivant) return;
