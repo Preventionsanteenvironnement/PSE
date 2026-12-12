@@ -1,6 +1,7 @@
 // missions.mjs — le moteur des « Missions » : il joue un scénario (scenarios.mjs) étape par étape, dans le restaurant 3D.
 // Une étape à la fois, jamais de chrono, tout est lu à voix haute ; une erreur n'enlève rien : on réessaie.
 // Le panneau « Missions » liste la mission du jour, les missions officielles, et les scénarios créés (éditeur intégré).
+import './corrections-r4.mjs'; // relecture R4 (Codex), à valider par Brahim
 import { NON_CONFORMITES, QUESTIONS_INSPECTEUR, TRIS, QUESTIONS, CLIENTS } from './missions-contenus.mjs';
 import { SCENARIOS, TYPES_ETAPE, missionDuJour, nettoyer, versLien, depuisLien, decrireEtape } from './scenarios.mjs';
 import { INCIDENTS, ETAPES } from './incidents.mjs';
@@ -334,8 +335,8 @@ export function creerMissions(ctx) {
     if (!M) return err;
     th.jouer(1);
     await new Promise(res => {
-      const t = th.anime ? 'Les bonnes mesures' : 'Après : c’est corrigé';
-      const dessiner = () => montrer(`<div class="mr-incident">${place}<h2>${son(t + '. ' + (q ? '' : f.question?.pourquoi || ''))}✅ ${t}</h2>${!q && f.question?.pourquoi ? `<p class="mr-retenir">${esc(f.question.pourquoi)}</p>` : ''}
+      const t = /-bonne$/.test(e.id) ? 'Les bonnes mesures' : 'La fin de la scène'; // R4 : une scène « à risque » ne finit pas forcément bien
+      const dessiner = () => montrer(`<div class="mr-incident">${place}<h2>${son(t + '. ' + (q ? '' : f.question?.pourquoi || ''))}${/-bonne$/.test(e.id) ? '✅' : '🎬'} ${t}</h2>${!q && f.question?.pourquoi ? `<p class="mr-retenir">${esc(f.question.pourquoi)}</p>` : ''}
         <div class="mr-haut" style="justify-content:center"><button class="mr-btn" data-th-revoir>🔁 Revoir</button><button class="mr-btn mr-vert" data-th-suite>Suivant ▶</button></div></div>`, dessiner);
       contenu.onclick = ev => {
         if (ev.target.closest('[data-th-revoir]')) th.jouer(1, 0);
