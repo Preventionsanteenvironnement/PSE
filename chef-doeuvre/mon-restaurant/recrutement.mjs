@@ -136,6 +136,6 @@ export function avisContrat(type, c) {
 export const ESSAIS = [
   { id: '1m', nom: '1 mois', services: 3, ok: true },
   { id: '2m', nom: '2 mois', services: 5, ok: true },
-  { id: '3m', nom: '3 mois', services: 7, ok: false, pourquoi: 'Pour un employé, la période d’essai d’un CDI dure au plus 2 mois (Code du travail).' },
+  { id: '3m', nom: '3 mois', services: 7, ok: false, pourquoi: 'Pour un ouvrier ou un employé, la période d’essai d’un CDI dure au plus 2 mois (Code du travail, article L1221-19). Elle ne peut être renouvelée qu’une fois, si un accord de branche le prévoit, si le contrat le dit et si le salarié l’accepte par écrit (article L1221-21).' },
 ];
 export const ESSAI_APPRENTI = { nom: '45 jours de travail dans l’entreprise', services: 4 };
