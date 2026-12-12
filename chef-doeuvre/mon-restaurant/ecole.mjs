@@ -62,14 +62,14 @@ export function creerEcole(ctx) {
     const ex = s.ex, it = s.items[s.i];
     let corps = '';
     if (ex.type === 'qcm') {
-      corps = `<div class="ec-carte ec-entre"><p class="ec-q">${son(it.q)}${esc(it.q)}</p></div>
+      corps = `<div class="ec-carte ec-entre ${it.modele ? 'ec-produit' : ''}">${it.modele ? `<img data-vig="${esc(it.modele)}" alt="">` : ''}<p class="ec-q">${son(it.q)}${esc(it.q)}</p></div>
         <div class="ec-choix">${it.ordre.map((c, k) => `<button class="ec-rep" data-e="qcm:${k}"><span class="l">${'ABC'[k]}</span>${esc(c)}</button>`).join('')}</div>`;
     } else if (ex.type === 'tri') {
       corps = `<div class="ec-carte ec-entre ec-produit">${it.modele ? `<img data-vig="${esc(it.modele)}" alt="">` : `<span class="emo">${ex.emoji}</span>`}<p class="ec-q">${son(it.nom)}${esc(it.nom)}</p></div>
-        <div class="ec-cases">${ex.cases.map(c => `<button class="ec-case" data-e="tri:${c.id}"><span class="emo">${c.emoji}</span>${esc(c.nom)}</button>`).join('')}</div>`;
+        <div class="ec-cases">${ex.cases.map(c => `<button class="ec-case" data-e="${ex.tous ? 'coche' : 'tri'}:${c.id}"><span class="emo">${c.emoji}</span>${esc(c.nom)}</button>`).join('')}</div>${ex.tous ? '<button class="mr-btn mr-vert ec-suite" data-e="valider" style="margin-top:.7rem">✔ Valider mes choix</button>' : ''}`;
     } else if (ex.type === 'frigo') {
       corps = `<div class="ec-frigo-jeu"><div class="ec-carte ec-entre ec-produit"><span class="emo">${it.emoji}</span><p class="ec-q">${son(it.nom)}${esc(it.nom)}</p></div>
-        <div class="ec-frigo">${ex.zones.map(z => `<button class="ec-etage ec-${z.id}" data-e="tri:${z.id}"><span class="nom">${z.emoji} ${esc(z.nom)}</span><small>${esc(z.aide)}</small><span class="poses">${s.items.slice(0, s.i).filter(x => x.ok && x.bonne === z.id).map(x => x.emoji).join('')}</span></button>`).join('')}</div></div>`;
+        <div class="ec-frigo">${ex.zones.map(z => `<button class="ec-etage ec-${z.id}" data-e="tri:${z.id}"><span class="nom">${z.emoji} ${esc(z.nom)}</span><small>${esc(z.aide)}</small><span class="poses">${s.items.slice(0, s.i).filter(x => x.ok && [].concat(x.bonne).includes(z.id)).map(x => x.emoji).join('')}</span></button>`).join('')}</div></div>`;
     }
     fc.innerHTML = ctx.entete(`${ex.emoji} ${esc(ex.titre)}`, 'ecole-theme') + barre() + `<p class="mr-sous">${son(ex.consigne)}${esc(ex.consigne)}</p>` + corps + '<div id="ec-retour"></div>';
     ctx.vignettes(fc);
@@ -81,9 +81,14 @@ export function creerEcole(ctx) {
     if (ex.type === 'qcm') {
       const c = it.ordre[+valeur]; ok = c === it.choix[0]; juste = it.choix[0]; explication = it.retenir || '';
       fc.querySelectorAll('.ec-rep').forEach((b, k) => { b.disabled = true; if (it.ordre[k] === it.choix[0]) b.classList.add('bon'); else if (k === +valeur) b.classList.add('faux'); });
+    } else if (ex.tous) {
+      const bonnes = [].concat(it.bonne), choisis = [...fc.querySelectorAll('[data-e^="coche:"].coche')].map(b => b.dataset.e.slice(6));
+      ok = choisis.length === bonnes.length && bonnes.every(b => choisis.includes(b)); juste = bonnes.map(id => ex.cases.find(c => c.id === id)?.nom).join(' + '); explication = it.pourquoi || '';
+      fc.querySelectorAll('[data-e^="coche:"]').forEach(b => { b.disabled = true; const v = b.dataset.e.slice(6); if (bonnes.includes(v)) b.classList.add('bon'); else if (choisis.includes(v)) b.classList.add('faux'); });
+      fc.querySelector('[data-e="valider"]')?.remove();
     } else {
-      ok = valeur === it.bonne; const cs = ex.cases || ex.zones; juste = cs.find(c => c.id === it.bonne)?.nom; explication = it.pourquoi || '';
-      fc.querySelectorAll('[data-e^="tri:"]').forEach(b => { b.disabled = true; const v = b.dataset.e.slice(4); if (v === it.bonne) b.classList.add('bon'); else if (v === valeur) b.classList.add('faux'); });
+      const bonnes = [].concat(it.bonne); ok = bonnes.includes(valeur); const cs = ex.cases || ex.zones; juste = bonnes.map(id => cs.find(c => c.id === id)?.nom).join(' ou '); explication = it.pourquoi || '';
+      fc.querySelectorAll('[data-e^="tri:"]').forEach(b => { b.disabled = true; const v = b.dataset.e.slice(4); if (bonnes.includes(v)) b.classList.add('bon'); else if (v === valeur) b.classList.add('faux'); });
     }
     s.rep = valeur; it.ok = ok; if (ok) s.points++; else s.erreurs.push({ q: it.q || it.nom, juste, explication });
     fc.querySelector('.ec-carte')?.classList.add(ok ? 'ec-bravo' : 'ec-oups');
@@ -140,6 +145,8 @@ export function creerEcole(ctx) {
     else if (a === 'go') commencer(x);
     else if (a === 'qcm' || a === 'tri') repondre(x);
     else if (a === 'suite') suite();
+    else if (a === 'coche') b.classList.toggle('coche');
+    else if (a === 'valider') { if (fc.querySelector('[data-e^="coche:"].coche')) repondre('tous'); else dire('Touche au moins un allergène.'); }
   });
   return { accueil };
 }
