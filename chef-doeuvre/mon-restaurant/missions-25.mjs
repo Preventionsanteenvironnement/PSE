@@ -1,0 +1,273 @@
+// missions-25.mjs — 20 missions de la commande 25 de Codex (chapitres vides, scènes), « adulte » retiré. À VALIDER PAR BRAHIM.
+// Commande 25 — propositions CAP PSR, 12/12/2026. Aucune intégration au jeu.
+// Référence : sources du jeu + corrections-r4.mjs (127 corrections appliquées).
+// Scènes appelées par ID : leurs textes/questions corrigés restent dans scenes-22/23.
+// Adultes fictifs. Les clips sont des cas comparés par les professionnels du récit.
+// Une variante « risque » reste à risque ; une fin de clip ne certifie aucun contrôle.
+// Procédures, tenue, notices, FDS, collecte et plan du site : à valider par Brahim.
+// Pas de statut officiel, cadeau, barème, lexique, auto-évaluation, réseau ou stockage.
+// nettoyer() transforme volontairement les IDs en perso-* et retire chapitre :
+// garder cet export original pour un éventuel classement ultérieur par Claude.
+
+export const SCENARIOS_25 = [
+  {
+    id: 'psr25-circulations', chapitre: 1, emoji: '🚪',
+    titre: 'Les passages de la cuisine de Nora',
+    texte: 'Préparer les circulations avant de poser le matériel et d’ouvrir.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Avant la première ouverture', texte: 'Nora, responsable, installe sa cuisine. Des cartons, un câble et un sol humide peuvent gêner les passages. Elle compare quatre situations avant de choisir les emplacements du matériel.' },
+      { type: 'scene', id: 'resto16-nc-issue' },
+      { type: 'scene', id: 'resto16-nc-porte' },
+      { type: 'scene', id: 'resto16-nc-cable' },
+      { type: 'scene', id: 'resto16-nc-sol' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la cuisine de Nora', texte: 'Mesure collective : l’équipe réserve les passages, garde les issues libres et organise le traitement du sol avant réouverture. Conduite individuelle : Nora signale les obstacles et attend la vérification du passage ; le cône seul ne supprime pas l’eau.' },
+    ],
+  },
+  {
+    id: 'psr25-reserve-accessible', chapitre: 1, emoji: '📦',
+    titre: 'Une réserve à portée de Samir',
+    texte: 'Choisir le rangement et les aides avant de déplacer les réserves.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Installer les rangements', texte: 'Samir, magasinier, prépare la réserve de la nouvelle cuisine. Les cartons utilisés souvent sont trop hauts. Il compare le chariot, le rangement accessible et deux exemples d’accès en hauteur. Le cas au marchepied reste exceptionnel et soumis à son évaluation locale.' },
+      { type: 'scene', id: 'resto18-scene-b-charge' },
+      { type: 'scene', id: 'resto18-scene-b-escabeau' },
+      { type: 'scene', id: 'resto16-nc-escabeau' },
+      { type: 'scene', id: 'resto23-scene-marchepied-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la réserve de Samir', texte: 'Mesure collective : l’équipe range les produits usuels à hauteur accessible et prépare une aide de transport adaptée. Conduite individuelle : Samir utilise l’aide prévue et demande un autre moyen si l’accès est inadapté. Le clip ne l’autorise pas à travailler habituellement sur un marchepied.' },
+    ],
+  },
+  {
+    id: 'psr25-zones-propres', chapitre: 1, emoji: '🧼',
+    titre: 'Les zones de travail de Leïla',
+    texte: 'Prévoir nettoyage, collecte de casse et équipement de sécurité.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Le poste encore en installation', texte: 'Leïla, cuisinière, prépare les zones de travail avant l’ouverture. Elle prévoit où retirer les denrées pour nettoyer et où sécuriser une casse. Elle vérifie aussi le support d’extincteur. Les scènes suivantes sont des exemples à comparer pour organiser ces zones.' },
+      { type: 'scene', id: 'resto18-scene-a-nettoyage-risque' },
+      { type: 'scene', id: 'resto18-scene-a-nettoyage-bonne' },
+      { type: 'scene', id: 'resto18-scene-d-verre' },
+      { type: 'scene', id: 'resto16-nc-extincteur' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour au poste de Leïla', texte: 'Mesure collective : l’équipe sépare denrées et nettoyage, prévoit outils et collecte sécurisée pour la casse et fait contrôler les moyens incendie. Conduite individuelle : Leïla protège l’accès à une casse, utilise les outils prévus et signale tout équipement manquant. Déplacer une denrée exposée ne la décontamine pas.' },
+    ],
+  },
+  {
+    id: 'psr25-tenue-tache', chapitre: 2, emoji: '🥼',
+    titre: 'La tenue de travail de Marc',
+    texte: 'Distinguer tenue d’hygiène et protections adaptées à la tâche.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Marc rejoint la plonge', texte: 'Marc, salarié, rejoint la plonge. Consigne locale de cet exercice : tenue propre réservée au poste, cheveux couverts et chaussures fermées adaptées. Les protections contre les projections dépendent de la tâche et du produit. Sa tutrice lui présente les documents du poste.' },
+      { type: 'maquestion', q: 'Choisir la tenue prévue par la consigne de Marc.', choix: ['Tenue réservée propre, cheveux couverts, chaussures adaptées.', 'Tenue réservée propre, cheveux libres, chaussures adaptées.', 'Vêtements de ville propres, cheveux couverts, chaussures ouvertes.'], retenir: 'Cette consigne locale distingue tenue et protections de la tâche. La tenue de cuisine ne remplace pas les EPI prévus contre les projections.' },
+      { type: 'scene', id: 'resto23-scene-epi-plonge-risque' },
+      { type: 'scene', id: 'resto23-scene-epi-plonge-bonne' },
+      { type: 'questions', banque: 'accueil-securite', n: 2 },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la prise de poste de Marc', texte: 'Mesure collective : l’équipe organise l’accueil, aménage le poste pour limiter les projections et fournit les protections adaptées à la consigne. Conduite individuelle : Marc porte la tenue prévue, complète les protections requises et signale un manque avant de commencer.' },
+    ],
+  },
+  {
+    id: 'psr25-mains-gants', chapitre: 2, emoji: '👐',
+    titre: 'Julie change de tâche',
+    texte: 'Comparer lavage des mains et changement de gants entre deux tâches.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Du poste sale à la préparation', texte: 'Julie, commise, termine une tâche sale avant de rejoindre la préparation. Avec son tuteur, elle compare les cas de lavage et de gants. Pour la nouvelle tâche montrée, la procédure prévoit une paire propre après l’hygiène des mains ; cela ne rend pas les gants obligatoires partout.' },
+      { type: 'scene', id: 'resto18-scene-a-mains-risque' },
+      { type: 'scene', id: 'resto18-scene-a-mains-bonne' },
+      { type: 'scene', id: 'resto23-scene-gants-risque' },
+      { type: 'scene', id: 'resto23-scene-gants-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour au changement de tâche de Julie', texte: 'Mesure collective : l’équipe garde le lave-mains équipé et organise les changements de tâche pour éviter les transferts. Conduite individuelle : Julie retire les gants souillés, lave et sèche ses mains puis suit la consigne de la nouvelle tâche. Le temps du clip ne mesure pas un lavage réel.' },
+    ],
+  },
+  {
+    id: 'psr25-nouveau-collegue', chapitre: 2, emoji: '🤝',
+    titre: 'Nora accueille Karim dans l’équipe',
+    texte: 'Repérer les moyens de secours et les interlocuteurs du nouveau salarié.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Un accueil accompagné', texte: 'Nora accueille Karim, nouveau salarié. Elle lui présente le responsable à prévenir, les consignes du poste et le plan du site. Ils comparent une trousse vide, une anomalie d’éclairage et un exercice d’évacuation. Le trajet de la maquette ne remplace pas celui du restaurant.' },
+      { type: 'questions', banque: 'accueil-securite', n: 3 },
+      { type: 'scene', id: 'resto16-nc-trousse' },
+      { type: 'scene', id: 'resto16-nc-baes' },
+      { type: 'scene', id: 'resto23-scene-evacuation-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à l’accueil de Karim', texte: 'Mesure collective : l’équipe prévoit un tuteur, des consignes accessibles et le contrôle des moyens de secours du site. Conduite individuelle : Karim demande une explication si nécessaire, signale une anomalie et suit les consignes locales. Un éclairage allumé à l’écran ne prouve pas son autonomie.' },
+    ],
+  },
+  {
+    id: 'psr25-legumes-carte', chapitre: 4, emoji: '🥕',
+    titre: 'Les légumes de la carte de Samir',
+    texte: 'Préparer les végétaux avec un poste stable et un passage dégagé.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Préparer la garniture', texte: 'Samir, cuisinier, prépare la garniture de légumes de sa carte. Il compare quatre postes d’épluchage et de taillage. Dans l’exemple affiché, la planche verte est réservée aux végétaux ; la couleur est une convention de cet établissement.' },
+      { type: 'scene', id: 'resto18-scene-a-epluchage-risque' },
+      { type: 'scene', id: 'resto18-scene-a-epluchage-bonne' },
+      { type: 'scene', id: 'resto18-scene-a-taillage-risque' },
+      { type: 'scene', id: 'resto18-scene-a-taillage-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la garniture de Samir', texte: 'Mesure collective : l’équipe prévoit un poste stable, une séparation des usages et un récipient à épluchures hors du passage. Conduite individuelle : Samir recentre sa planche et utilise le matériel réservé selon la consigne locale. Ces scènes ne constituent pas une recette complète.' },
+    ],
+  },
+  {
+    id: 'psr25-plat-chaud', chapitre: 4, emoji: '🍲',
+    titre: 'Le plat chaud de Claire',
+    texte: 'Passer de la préparation au four puis au suivi d’un excédent connu.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Préparer puis sortir le plat', texte: 'Claire, cuisinière, prépare au couteau la garniture d’un plat cuit au four. Elle compare les prises et la zone de dépose. Elle étudie ensuite un excédent non servi à historique connu, admis au refroidissement par la procédure de l’exemple.' },
+      { type: 'scene', id: 'resto18-scene-b-coupure' },
+      { type: 'scene', id: 'resto18-scene-a-four-risque' },
+      { type: 'scene', id: 'resto18-scene-a-four-bonne' },
+      { type: 'scene', id: 'resto23-scene-reste-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour au plat de Claire', texte: 'Mesure collective : l’équipe stabilise le poste et prépare dépose, trajet et suivi du refroidissement selon la fiche. Conduite individuelle : Claire utilise les protections adaptées à sa tâche et renseigne les contrôles réellement faits. Un excédent connu se distingue d’un retour d’assiette ; la cellule ne prouve pas le résultat.' },
+    ],
+  },
+  {
+    id: 'psr25-dressage-lait', chapitre: 4, emoji: '🍽️',
+    titre: 'La commande sans lait préparée par Nora',
+    texte: 'Comparer le dressage et les transferts d’allergène entre postes.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Une commande particulière', texte: 'Nora, cuisinière, prépare une commande pour laquelle le lait doit être évité. La recette et les ingrédients sont vérifiés dans cet exercice. Elle compare les gestes de dressage et le trajet d’une pince utilisée sur du fromage au poste voisin.' },
+      { type: 'scene', id: 'resto18-scene-a-dressage-risque' },
+      { type: 'scene', id: 'resto18-scene-a-dressage-bonne' },
+      { type: 'scene', id: 'resto23-scene-allergene-risque' },
+      { type: 'scene', id: 'resto23-scene-allergene-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la commande de Nora', texte: 'Mesure collective : l’équipe organise le poste, le nettoyage et les ustensiles dédiés prévus par la procédure vérifiée. Conduite individuelle : Nora interrompt et signale tout transfert suspect et écarte la portion exposée. Changer de pince ne décontamine pas le plat ; la 3D ne garantit pas une absence de traces.' },
+    ],
+  },
+  {
+    id: 'psr25-self-liaisons', chapitre: 8, emoji: '🏫',
+    titre: 'Le service au self préparé par Leïla',
+    texte: 'Relier liaisons, contrôle du froid et procédure de préparation.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Préparer la distribution collective', texte: 'Leïla, agente d’un self, prépare les liaisons du service. Elle compare d’abord trois exemples filmés en restaurant commercial : attente, refroidissement et décongélation. Ils illustrent des points de vigilance. Au self, les contrôles et les règles propres à la restauration collective restent ceux de son plan de maîtrise sanitaire.' },
+      { type: 'scene', id: 'resto18-scene-a-refroidissement-risque' },
+      { type: 'scene', id: 'resto18-scene-a-refroidissement-bonne' },
+      { type: 'scene', id: 'resto23-scene-decongelation-bonne' },
+      { type: 'questions', banque: 'self', n: 5 },
+      { type: 'texte', emoji: '↩️', titre: 'Retour au service de Leïla', texte: 'Mesure collective : l’équipe organise les liaisons, les contrôles et l’information écrite sur les plats selon les procédures du self. Conduite individuelle : Leïla consulte la fiche du produit et signale un contrôle manquant. Ni le transfert en cellule ni le rangement au froid ne prouvent une température ou une durée.' },
+    ],
+  },
+  {
+    id: 'psr25-self-retour', chapitre: 8, emoji: '🛒',
+    titre: 'Le retour des plateaux de Karim',
+    texte: 'Organiser débarrassage, transport et circuit de vaisselle du self.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Après le passage des convives', texte: 'Karim, agent du self, prépare le retour des plateaux. Avec sa collègue, il compare le transport de vaisselle et le circuit de plonge. Les exemples montrent les points à vérifier ; le circuit précis et la notice de la machine restent ceux du self.' },
+      { type: 'scene', id: 'resto18-scene-a-debar-risque' },
+      { type: 'scene', id: 'resto18-scene-a-debar-bonne' },
+      { type: 'scene', id: 'resto18-scene-a-plonge-risque' },
+      { type: 'scene', id: 'resto18-scene-a-plonge-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour au circuit de Karim', texte: 'Mesure collective : l’équipe prépare les chariots et sépare le circuit sale de la zone propre d’égouttage prévue. Conduite individuelle : Karim utilise l’aide de transport et évite de ramener la vaisselle propre en zone sale. Les clips ne prouvent pas l’efficacité d’un cycle de lavage.' },
+    ],
+  },
+  {
+    id: 'psr25-self-dechets', chapitre: 8, emoji: '♻️',
+    titre: 'Les déchets du self de Julie',
+    texte: 'Séparer les flux et organiser leur évacuation sans compression manuelle.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Préparer la collecte', texte: 'Julie, agente du self, prépare l’évacuation des déchets. Elle compare le transport des sacs et la séparation des flux. Les contenants exacts, notamment pour la casse, sont à confirmer avec le collecteur professionnel ; leurs couleurs ne définissent pas une règle nationale.' },
+      { type: 'scene', id: 'resto18-scene-a-poubelle-risque' },
+      { type: 'scene', id: 'resto18-scene-a-poubelle-bonne' },
+      { type: 'scene', id: 'resto18-scene-a-tri-risque' },
+      { type: 'scene', id: 'resto18-scene-a-tri-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la collecte de Julie', texte: 'Mesure collective : l’équipe organise les flux, les contenants adaptés et une aide de transport suivant le contrat professionnel. Conduite individuelle : Julie ne comprime pas les sacs à la main et applique l’hygiène des mains après cette tâche. La casse reste séparée du verre d’emballage selon la filière prévue.' },
+    ],
+  },
+  {
+    id: 'psr25-panne-froid', chapitre: 10, emoji: '🌡️',
+    titre: 'Nora signale une anomalie du froid',
+    texte: 'Séparer sécurité des personnes, contrôle des denrées et réparation.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Deux constats à transmettre', texte: 'Nora, responsable, voit un carton réfrigéré oublié hors du froid. Elle contrôle aussi les moyens de sortie de la chambre froide. Dans l’exercice de panne qui suit, l’afficheur de l’armoire positive indique 9 °C. Cette indication n’est pas une mesure de chaque denrée.' },
+      { type: 'scene', id: 'resto23-scene-carton-froid-risque' },
+      { type: 'scene', id: 'resto18-scene-b-froid' },
+      { type: 'panne', id: 'froid' },
+      { type: 'maquestion', q: 'Choisir le signalement fidèle au constat de Nora.', choix: ['Armoire positive : afficheur à 9 °C ; denrées à faire contrôler.', 'Armoire positive : toutes les denrées mesurées à 9 °C.', 'Armoire positive : denrées déclarées sûres après retour au froid.'], retenir: 'Transmettre au responsable les faits observés et les mesures prises, puis les tracer selon la procédure. Ne pas inventer une mesure des denrées ni leur historique.' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour au signalement de Nora', texte: 'Mesure collective : le responsable organise le contrôle des denrées et l’intervention compétente sur l’équipement. Conduite individuelle : Nora suspend l’utilisation concernée, transmet ses constats et suit la procédure. La fin de l’exercice ne valide ni une réparation réelle ni les denrées oubliées.' },
+    ],
+  },
+  {
+    id: 'psr25-panne-plonge', chapitre: 10, emoji: '💧',
+    titre: 'Marc signale la fuite en plonge',
+    texte: 'Protéger l’accès sans nettoyer au voisinage d’une installation dangereuse.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'De l’eau près de la prise', texte: 'Marc, plongeur, voit une flaque s’agrandir sous le lave-vaisselle, près d’une prise. Il compare aussi une installation de multiprises dont la surcharge est déclarée dans l’exercice. Il doit transmettre les faits sans intervenir sur l’électricité.' },
+      { type: 'scene', id: 'resto18-scene-b-electrique' },
+      { type: 'scene', id: 'resto16-nc-multiprise' },
+      { type: 'panne', id: 'lave-vaisselle' },
+      { type: 'maquestion', q: 'Choisir le message de signalement de Marc au responsable.', choix: ['Fuite sous le lave-vaisselle près d’une prise ; accès protégé.', 'Fuite sous le lave-vaisselle ; nettoyage engagé près de la prise.', 'Fuite sous le lave-vaisselle ; circuit déclaré sûr sans contrôle.'], retenir: 'Décrire l’emplacement, l’anomalie et les mesures prises. Rester à distance ; le nettoyage attend la mise en sécurité par une personne compétente.' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la plonge de Marc', texte: 'Mesure collective : l’équipe protège l’accès et fait organiser la mise en sécurité puis l’intervention compétente. Conduite individuelle : Marc reste loin de l’eau et de la prise, alerte et trace les constats selon la procédure. Il ne débranche pas dans la zone dangereuse et attend avant de nettoyer.' },
+    ],
+  },
+  {
+    id: 'psr25-panne-friteuse', chapitre: 10, emoji: '🔧',
+    titre: 'Claire écarte la friteuse défectueuse',
+    texte: 'Distinguer cordon abîmé, matériel chaud et départ de feu.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Avant de reprendre la cuisson', texte: 'Claire, cuisinière, repère un cordon de friteuse abîmé avec du cuivre visible. Elle compare ensuite deux autres situations : une poignée chaude dans le passage et un départ de feu. Ces cas sont distincts : le cordon abîmé ne prouve pas qu’un feu a commencé.' },
+      { type: 'panne', id: 'friteuse' },
+      { type: 'scene', id: 'resto18-scene-b-brulure' },
+      { type: 'scene', id: 'resto18-scene-b-friteuse' },
+      { type: 'maquestion', q: 'Choisir le signalement exact du défaut repéré par Claire.', choix: ['Cordon abîmé, cuivre visible ; friteuse non utilisée.', 'Incendie déclaré sur la seule observation du cordon abîmé.', 'Cordon réparé après ajout de ruban par la cuisinière.'], retenir: 'Signaler le matériel, le défaut observé et l’arrêt d’utilisation au responsable, puis tracer selon la procédure. Ne pas toucher le cordon ni improviser une réparation.' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la cuisson de Claire', texte: 'Mesure collective : le responsable écarte l’appareil défectueux et organise sa remise en état compétente ou son remplacement. Conduite individuelle : Claire ne l’utilise plus et signale sans toucher le cordon. En cas de feu, elle alerte et protège les personnes selon les consignes ; jamais d’eau sur l’huile en feu.' },
+    ],
+  },
+  {
+    id: 'psr25-terrasse', chapitre: 9, emoji: '⛱️',
+    titre: 'Karim prépare la nouvelle terrasse',
+    texte: 'Préparer service, passage et accueil avant d’étendre la salle.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Un service à l’extérieur', texte: 'Karim, serveur, prépare l’ouverture d’une terrasse de plain-pied. Le trajet de service comporte un carton et une zone humide à traiter. Il compare les passages de salle et l’accueil en fauteuil pour préparer l’accès extérieur. Le choix de place reste celui du client.' },
+      { type: 'scene', id: 'resto18-scene-a-service-risque' },
+      { type: 'scene', id: 'resto18-scene-a-service-bonne' },
+      { type: 'scene', id: 'resto18-scene-b-glissade' },
+      { type: 'scene', id: 'resto18-scene-d-fauteuil' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la terrasse de Karim', texte: 'Mesure collective : l’équipe prépare le trajet sans obstacle et traite le sol avant d’ouvrir la terrasse. Conduite individuelle : Karim signale une zone encore dangereuse et demande au client quelle aide lui convient. Le questionnaire ne certifie pas l’accessibilité de la terrasse réelle.' },
+    ],
+  },
+  {
+    id: 'psr25-traiteur', chapitre: 9, emoji: '🚚',
+    titre: 'Samir prépare le service traiteur',
+    texte: 'Organiser livraison, transfert de matériel et accueil sur le nouveau lieu.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Un buffet hors du restaurant', texte: 'Samir, salarié, prépare un service traiteur sur un autre lieu. L’équipe prévoit une réception avec chariot, un transfert court à deux selon une procédure étudiée et une attente hors du passe. Un client malvoyant demande un guidage ; son accord reste nécessaire.' },
+      { type: 'scene', id: 'resto18-scene-d-cargo' },
+      { type: 'scene', id: 'resto23-scene-binome-bonne' },
+      { type: 'scene', id: 'resto18-scene-b-passe' },
+      { type: 'scene', id: 'resto23-scene-malvoyant-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour au service traiteur de Samir', texte: 'Mesure collective : l’équipe prépare les aides mécaniques, la réception et les flux sur le lieu du buffet. Conduite individuelle : Samir suit le signal de départ prévu pour le transfert à deux et attend l’accord avant de guider le client. Le binôme n’autorise pas tout port ; le transport des plats exige ses contrôles propres.' },
+    ],
+  },
+  {
+    id: 'psr25-comptoir-emporter', chapitre: 13, emoji: '🥡',
+    titre: 'Le nouveau comptoir à emporter de Julie',
+    texte: 'Organiser réception, déconditionnement et rotation avant les ventes.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Une nouvelle activité de vente', texte: 'Julie, vendeuse, prépare le nouveau comptoir à emporter. Les livraisons ne doivent pas encombrer le poste propre. Elle compare réception et rotation. Les deux exemples de lots se placent le 18 mars, avec leurs dates fournies ; ce sont des exercices distincts de la date réelle du service.' },
+      { type: 'scene', id: 'resto18-scene-a-reception-risque' },
+      { type: 'scene', id: 'resto18-scene-a-reception-bonne' },
+      { type: 'scene', id: 'resto18-scene-a-rotation-risque' },
+      { type: 'scene', id: 'resto18-scene-a-rotation-bonne' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour au comptoir de Julie', texte: 'Mesure collective : l’équipe prévoit une réception séparée du poste propre et un rangement permettant la rotation selon les échéances. Conduite individuelle : Julie contrôle les informations du produit et suit la consigne de sortie sans prolonger une DLC. L’ordre d’arrivée et l’ordre des dates peuvent différer ; le clip ne mesure aucune température.' },
+    ],
+  },
+  {
+    id: 'psr25-vendre-informer', chapitre: 13, emoji: '💳',
+    titre: 'Nora informe et encaisse',
+    texte: 'Vérifier identification, information écrite, calcul de vente et paiement.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Une cliente au comptoir', texte: 'Nora, vendeuse, reçoit une cliente qui demande les allergènes avant de payer. Elle vérifie les informations du bac fabriqué par l’équipe et compare les scènes de renseignement et de paiement. Les questions de vente portent ensuite sur des cas distincts, avec leurs données propres.' },
+      { type: 'scene', id: 'resto23-scene-etiquette-bonne' },
+      { type: 'scene', id: 'resto18-scene-d-allergenes' },
+      { type: 'scene', id: 'resto18-scene-d-paiement' },
+      { type: 'questions', banque: 'vente', n: 5 },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à la vente de Nora', texte: 'Mesure collective : l’équipe tient à jour identification, fiches des plats et prix, et prévoit les conditions de vente et de gestion des invendus. Conduite individuelle : Nora consulte l’information écrite, vérifie le montant et laisse le client saisir son code seul. Le calcul du jeu est un reste avant les autres coûts, pas un bénéfice complet.' },
+    ],
+  },
+  {
+    id: 'psr25-entretien-organise', chapitre: 7, emoji: '🧴',
+    titre: 'Leïla prépare l’entretien après service',
+    texte: 'Comparer séparation des produits, dosage prévu et nettoyage du poste.',
+    etapes: [
+      { type: 'texte', emoji: '📖', titre: 'Après le dernier client', texte: 'Leïla, agente d’entretien, prépare le nettoyage après service. Elle dispose du plan local, des notices et des fiches de données de sécurité. Elle compare les situations de produits rapprochés, de dosage estimé et de dosage organisé avant d’observer le geste sur le plan.' },
+      { type: 'scene', id: 'resto18-scene-b-chimique' },
+      { type: 'scene', id: 'resto23-scene-dilution-risque' },
+      { type: 'scene', id: 'resto23-scene-dilution-bonne' },
+      { type: 'scene', id: 'resto18-scene-c-apres' },
+      { type: 'texte', emoji: '↩️', titre: 'Retour à l’entretien de Leïla', texte: 'Mesure collective : l’équipe organise le stockage séparé, les documents accessibles et le dispositif de dosage prévu et vérifié. Conduite individuelle : Leïla suit la notice et la consigne, utilise les protections adaptées et signale un produit non identifié. Aucun mélange ni dosage réel n’est enseigné ; un essuyage ne prouve pas une désinfection.' },
+    ],
+  },
+];

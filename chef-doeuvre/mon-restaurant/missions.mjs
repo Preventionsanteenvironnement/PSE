@@ -565,7 +565,7 @@ export function creerMissions(ctx) {
   }
   // Trophées et médailles en 3D (lot 10 de Codex) : ils se gagnent, ils ne s'achètent pas.
   const DOSSIER_VIG = new URL('./vignettes/', import.meta.url).href;
-  const NOMS_CHAP = { 3: 'Le service', 5: 'Les courses', 6: 'L’inspection', 7: 'Plonge et entretien', 8: 'Le self', 9: 'L’accueil', 10: 'Les pannes', 11: 'Les saisons', 13: 'Vendre' };
+  const NOMS_CHAP = { 1: 'Ma cuisine', 2: 'Mon équipe', 3: 'Le service', 4: 'Ma carte', 5: 'Les courses', 6: 'L’inspection', 7: 'Plonge et entretien', 8: 'Le self', 9: 'L’accueil', 10: 'Les pannes', 11: 'Les saisons', 13: 'Vendre' };
   function trophees(s) {
     const fait = id => !!s.missions?.[id], chap = [...new Set(SCENARIOS.map(sc => sc.chapitre))].filter(c => NOMS_CHAP[c]).sort((x, y) => x - y);
     const nInc = Object.keys(s.incidents || {}).length, nPlats = Object.keys(s.carte || {}).length;
