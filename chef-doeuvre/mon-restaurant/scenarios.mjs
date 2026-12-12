@@ -16,6 +16,7 @@
 //   { type:'chercher', objet:'resto2-huile', piece:'cuisine', q, choix:[bon,…], retenir }  n'importe quel objet 3D posé dans
 import { SCENARIOS_R3 } from './scenarios-r3.mjs';
 import { SCENARIOS_21 } from './banques-21.mjs';
+import { SCENARIOS_22 } from './scenes-22.mjs';
 //        une pièce ; l'élève le trouve, le touche, et répond à la question
 import { NON_CONFORMITES, TRIS, QUESTIONS, CLIENTS } from './missions-contenus.mjs';
 import { INCIDENTS } from './incidents.mjs';
@@ -109,7 +110,7 @@ function graine(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.
 // Les 10 missions de la relecture R3 de Codex (à valider par Brahim) rejoignent la liste.
 SCENARIOS.push(...SCENARIOS_R3);
 // Les 5 parcours de la commande 21 deviennent des missions (à valider par Brahim) : identifiant sans « perso- ».
-SCENARIOS.push(...SCENARIOS_21.map(({ perso, ...sc }) => ({ ...sc, id: sc.id.replace(/^perso-/, ''), officiel: true, aValider: true })));
+SCENARIOS.push(...[...SCENARIOS_21, ...SCENARIOS_22].map(({ perso, ...sc }) => ({ ...sc, id: sc.id.replace(/^perso-/, ''), officiel: true, aValider: true })));
 
 export function missionDuJour(jour) {
   const r = graine('mission' + jour), un = a => a[Math.floor(r() * a.length)];
