@@ -3,7 +3,7 @@
 // Les montants sont une PROPOSITION à valider par Brahim (11/12/2026).
 
 export const VERSION = 1;
-export const PIECES_DEPART = 1500;          // budget de départ en euros (scénario 1 : le restaurant est vide)
+export const PIECES_DEPART = 2500;          // budget de départ en euros (scénario 1 : le restaurant est vide)
 export const PIECES_ESSAI = 5000;            // codes ESSAI / PROF : tout essayer
 export const GAINS = {
   exoPremier: 30,      // exercice d'une séance réussi la première fois
@@ -62,8 +62,24 @@ export const AGRANDISSEMENTS = [
 // ── Ce qui se vend dans les magasins ──
 const EXCLUS = /à confirmer|non identifié|repère|absent|retiré|démonstration|masse à préciser|scénario|intrus/i;
 const EXCLUS_ID = new Set(['drain', 'grating', 'electrical-box', 'indicator-box', 'water-heater', 'radiator', 'blackboard', 'rotary-ladder', 'sterilizer', 'personnage-homme', 'personnage-femme']);
+
+// Lot 28 de Codex (13/12/2026) : ce qui se vend, et dans quel magasin. Les états (plein, débordant, à risque, corrigé),
+// les documents, les personnes et le camion servent au jeu (missions, dangers, collecte) : ils ne se vendent pas.
+const R28 = [
+  ['sanitaires', /^resto28-(toilettes-(clients|pmr|personnel-sas)|lavabo-detecteur|mains|wc-(hommes|femmes|pmr))$/],
+  ['hygiene', /^resto28-((ordures|emballages|verre|biodechets|huiles)-vide|aire-tri|poubelle-(frontale|genou|clapet)|papier|tapis-decontamination|armoire-couteaux|desinsectiseur|rideau-mouches|brosse-ongles|canon-mousse|balai-brosse|tampon|vitres|manche-telescopique|lingettes|chiffon|zone-lavage-poubelles)$/],
+  ['securite', /^resto28-(affiche-sgh|passages|tenue|etiquette|chute)$/],
+  ['rangement', /^resto28-(casiers-aeres|terminal-inventaire|lecteur-code|zone-(decartonnage|economat|bureau))$/],
+  ['prepa', /^resto28-(zone-legumerie|mini-mixeur|blender-chauffant|siphon-creme|chalumeau|billot|etiqueteuse|mallette-couteaux|meule|ciseaux-poisson|pince-aretes|aiguille-brider|batte|pochon|bahut|moules-patisserie|testeur-huile|bandelettes-huile)$/],
+  ['cuisson', /^resto28-(plancha|coup-feu|friteuse-zone|fourneau-suspendu|cuiseur-refroidisseur|thermoplongeur|marmite-bascule|turbotiere|poissonniere|poelon-sucre|bassin-blancs)$/],
+  ['salle', /^resto28-(gueridon|chariot-(fromages|desserts|infusions|linge-propre)|voiture-tranche|rechaud-salle|table-(ovale|demi-lune)|fauteuil|suggestions|molleton|napperon|nappe-ronde|carnet-commande)$/],
+  ['vaisselle', /^resto28-(liteau|essuie-verres|torchon|assiette-pain|beurrier|sauciere|legumier|soupiere|plats-service|couverts-poisson|couteau-steak|cuillere-moka)$/],
+  ['service', /^resto28-(plaque-chaude|bagasse|consigne|restes)$/],
+];
+const magasinR28 = it => /^resto28-/.test(it.id) ? (R28.find(([, re]) => re.test(it.id))?.[0] || null) : null;
 export function enVente(it) {
   if (EXCLUS_ID.has(it.id) || EXCLUS.test(it.name)) return false;
+  if (/^resto28-/.test(it.id)) return !!magasinR28(it);
   // Lot 10 : récompenses, trophées et galerie : elles se GAGNENT, elles ne s'achètent pas.
   if (/^resto10-/.test(it.id)) return false;
   // Lot 12 : les denrées (fruits, frais, épicerie, surgelés) servent aux courses et aux missions, pas au mobilier.
@@ -166,6 +182,7 @@ export const MAGASINS = [
   { id: 'hyg2',      nom: 'Hygiène',             icone: '🧼', couleur: '#3c9a5f', texte: '', cache: true, test: it => /^resto2-(raclette|etiquette-produit|conteneurs-tri|chariot-menage|bac-dilution)$/.test(it.id) },
   { id: 'rang2',     nom: 'Rangement',           icone: '📦', couleur: '#8a6a4b', texte: '', cache: true, test: it => /^resto2-(casiers|banc-vestiaire)$/.test(it.id) },
   { id: 'vais2',     nom: 'Vaisselle',           icone: '🍽️', couleur: '#3f7f9a', texte: '', cache: true, test: it => /^resto2-(carafe|corbeille-pain|plateau-serveur)$/.test(it.id) },
+  { id: 'sanitaires', nom: 'Toilettes et vestiaires', icone: '🚻', couleur: '#5b7fa6', texte: 'Toilettes clients et PMR, vestiaire du personnel.', test: it => /^resto28-(toilettes|lavabo|wc-|mains)/.test(it.id) || ['locker'].includes(it.id) },
   { id: 'salle',     nom: 'Salle et décoration', icone: '🪑', couleur: '#d9822b', texte: 'Tables, chaises, service.',          test: it => /Restaurant/.test(it.category) || ['screen', 'napkins', 'pendant', 'coffee-counter', 'bread-counter'].includes(it.id) },
   { id: 'vaisselle', nom: 'La vaisselle',        icone: '🍽️', couleur: '#3f7f9a', texte: 'Assiettes, verres, couverts.',      test: it => /^Service à table|Vaisselle/.test(it.category) },
   { id: 'cuisson',   nom: 'Cuisson',             icone: '🔥', couleur: '#c2452d', texte: 'Fourneaux, fours, friteuse.',       test: it => /Cuisson$/.test(it.category) && !/^Préparation culinaire/.test(it.category) },
@@ -179,7 +196,7 @@ export const MAGASINS = [
   { id: 'securite',  nom: 'Sécurité',            icone: '🧯', couleur: '#d23c3c', texte: 'Extincteur, pharmacie, sorties.',   test: it => /Sécurité|Bâtiment/.test(it.category) },
 ];
 const ALIAS = { secu2: 'securite', hyg2: 'hygiene', rang2: 'rangement', vais2: 'vaisselle' };
-export function magasinDe(it) { if (/^resto4-(tableau-accueil|bureau-recrutement)$/.test(it.id)) return 'rangement'; if (/^resto4-/.test(it.id)) return 'securite'; const r3 = magasinR1420(it) || magasinR1113(it) || magasinR789(it) || magasinR5(it) || magasinR3(it); if (r3) return r3; const m = MAGASINS.find(m => m.test(it)); return m ? (ALIAS[m.id] || m.id) : 'rangement'; }
+export function magasinDe(it) { const r28 = magasinR28(it); if (r28) return r28; if (/^resto4-(tableau-accueil|bureau-recrutement)$/.test(it.id)) return 'rangement'; if (/^resto4-/.test(it.id)) return 'securite'; const r3 = magasinR1420(it) || magasinR1113(it) || magasinR789(it) || magasinR5(it) || magasinR3(it); if (r3) return r3; const m = MAGASINS.find(m => m.test(it)); return m ? (ALIAS[m.id] || m.id) : 'rangement'; }
 
 // Prix : selon la taille de l'objet (un gros équipement coûte plus cher), arrondi à 5.
 const PRIX_FIXES = { 'resto1-parasol': 120, 'resto1-grande-plante': 70, 'resto1-plante-pot': 25, 'resto1-plante-fleurie': 30, 'resto1-tableau': 35, 'resto1-miroir': 45, 'resto1-suspension': 45, 'resto1-applique': 30, 'resto1-tapis': 25, 'resto1-nappe': 20, 'resto1-desserts': 40, 'resto1-banquette': 140, 'resto1-accueil': 160, 'resto1-ardoise': 35, 'resto2-cactus': 20, 'resto2-olivier': 80, 'resto2-monstera': 55, 'resto2-herbes': 15, 'resto2-guirlande': 30, 'resto2-horloge-deco': 30, 'resto2-cadre-plat': 35, 'resto2-frise': 20, 'resto2-rideaux': 40, 'resto2-bar-cafe': 260, 'resto2-vitrine-desserts': 220, 'resto2-fontaine-eau': 90, 'resto2-chaise-bebe': 35, extinguisher: 40, 'first-aid': 40, 'exit-sign': 30, soap: 15, paper: 15, handwash: 60, bin: 25, alarm: 20, emergency: 20 };
@@ -368,8 +385,33 @@ export const MODELES = [
       { type: 'dining-table', piece: 'salle', x: -1.8, z: 2.6, r: 0 }, { type: 'chair', piece: 'salle', x: -1.8, z: 1.95, r: 0 }, { type: 'chair', piece: 'salle', x: -1.8, z: 3.25, r: Math.PI }] },
 ];
 // Remplit PIECES, MURS et DEPART avec le modèle choisi (les autres fichiers gardent les mêmes tableaux).
+// Scénario 1 (Brahim, 13/12/2026) : chaque restaurant a aussi des toilettes pour les clients (ouvertes sur la salle),
+// un vestiaire pour le personnel (ouvert sur la réserve, jamais sur la cuisine) et une cour de service à l'arrière
+// (sortie de service, poubelles de tri, collecte). Sources : Delagrave Cuisine CAP p. 115-120 ; règlement (CE) 852/2004 ; Code du travail R4228-1.
+function avecAnnexes(m) {
+  const bati = m.pieces.filter(p => !p.achat), X0 = Math.min(...bati.map(p => p.x0)), X1 = Math.max(...bati.map(p => p.x1));
+  const Z0 = Math.min(...bati.map(p => p.z0)), Z1 = Math.max(...bati.map(p => p.z1)), ZS = m.pieces.find(p => p.id === 'salle')?.z0 ?? 0, L = 2.8;
+  const pieces = [...m.pieces,
+    { id: 'vestiaire', nom: 'Vestiaire et toilettes du personnel', x0: X0 - L, x1: X0, z0: Z0, z1: ZS, sol: 'carrelage-gris' },
+    { id: 'sanitaires', nom: 'Toilettes des clients', x0: X1, x1: X1 + L, z0: ZS, z1: Z1, sol: 'carrelage-gris' },
+    { id: 'cour', nom: 'Cour de service', x0: X0 - L, x1: X1, z0: Z0 - 4, z1: Z0, sol: 'carrelage-gris', exterieur: true }];
+  const murs = m.murs.flatMap(w => {
+    if (w.id === 'gauche') return [{ ...w, id: 'gauche-salle', a: [X0, ZS], b: [X0, Z1] }, { id: 'res-vest', a: [X0, Z0], b: [X0, ZS], portes: [[ZS - 1.6, ZS - .7, 'Porte du vestiaire']] }];
+    if (w.id === 'droite') return [{ ...w, id: 'droite-plonge', a: [X1, Z0], b: [X1, ZS] }, { id: 'salle-wc', a: [X1, ZS], b: [X1, Z1], portes: [[ZS + .6, ZS + 1.5, 'Porte des toilettes']] }];
+    if (w.id === 'fond') return [{ ...w, portes: (w.portes || []).map(p => [p[0], p[1], 'Porte de service et de livraison']) }];
+    return [w];
+  });
+  murs.push(
+    { id: 'vest-fond', a: [X0 - L, Z0], b: [X0, Z0], ext: true, portes: [] },
+    { id: 'vest-cote', a: [X0 - L, Z0], b: [X0 - L, ZS], ext: true, portes: [] },
+    { id: 'vest-avant', a: [X0 - L, ZS], b: [X0, ZS], ext: true, portes: [] },
+    { id: 'wc-fond', a: [X1, ZS], b: [X1 + L, ZS], ext: true, portes: [] },
+    { id: 'wc-cote', a: [X1 + L, ZS], b: [X1 + L, Z1], ext: true, portes: [] },
+    { id: 'wc-facade', a: [X1, Z1], b: [X1 + L, Z1], ext: true, portes: [] });
+  return { pieces, murs };
+}
 export function appliquerModele(id) {
-  const m = MODELES.find(x => x.id === id) || MODELES[1];
-  PIECES.splice(0, PIECES.length, ...m.pieces); MURS.splice(0, MURS.length, ...m.murs); DEPART.splice(0, DEPART.length, ...m.depart);
+  const m = MODELES.find(x => x.id === id) || MODELES[1], a = avecAnnexes(m);
+  PIECES.splice(0, PIECES.length, ...a.pieces); MURS.splice(0, MURS.length, ...a.murs); DEPART.splice(0, DEPART.length, ...m.depart);
   return m.id;
 }

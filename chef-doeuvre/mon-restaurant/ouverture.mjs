@@ -23,7 +23,13 @@ export const T = {
   poubelle: ['bin', 'bag-holder'],
   plonge: ['sink', 'double-sink'],
   laveVaisselle: ['dishwasher', 'resto8-anime-capot'],
-  biodechets: ['resto3-conteneur-biodechets', 'sorting-table', 'resto7-tri-identifie'],
+  biodechets: ['resto3-conteneur-biodechets', 'sorting-table', 'resto7-tri-identifie', 'resto28-biodechets-vide', 'resto28-aire-tri'],
+  wcClients: ['resto28-toilettes-clients', 'resto28-toilettes-pmr'],
+  wcPmr: ['resto28-toilettes-pmr'],
+  wcPersonnel: ['resto28-toilettes-personnel-sas'],
+  casiers: ['locker', 'resto2-casiers', 'resto3-casier-1', 'resto3-casier-2'],
+  collecte: ['resto28-ordures-vide', 'resto28-emballages-vide', 'resto28-verre-vide', 'resto28-biodechets-vide', 'resto28-huiles-vide'],
+  lavagePoubelles: ['resto28-zone-lavage-poubelles'],
   extincteur: ['extinguisher', 'resto3-extincteur-eau', 'resto3-extincteur-co2'],
   sortie: ['exit-sign'],
   secours: ['first-aid', 'resto3-pharmacie-ouverte', 'resto3-trousse-secours'],
@@ -37,6 +43,10 @@ export const ZONES = [
   { id: 'reserve', nom: 'La réserve et la réception', emoji: '📦', piece: 'reserve', points: [
     { id: 'sec', titre: 'Ranger les denrées sèches', aide: 'Une étagère ou une armoire dans la réserve.', regle: 'Les denrées sont rangées dans un local propre, à l’abri de la lumière et de l’humidité.', obligatoire: true, magasin: 'rangement', source: 'Foucher, Sciences appliquées CAP, p. 37-39', test: o => a(o, 'reserve', T.sec) },
     { id: 'decond', titre: 'Déconditionner à la réception', aide: 'Un bac ou une zone de déconditionnement dans la réserve.', regle: 'À la réception, on retire les cartons et les cagettes avant de stocker : ils ne vont pas en cuisine (marche en avant).', obligatoire: true, magasin: 'rangement', source: 'Delagrave, Cuisine CAP, p. 117 et 120 ; Foucher, Sciences appliquées CAP, p. 37', test: o => a(o, 'reserve', T.decond) },
+  ] },
+  { id: 'vestiaire', nom: 'Le vestiaire du personnel', emoji: '🧥', piece: 'vestiaire', points: [
+    { id: 'casiers', titre: 'Un vestiaire pour le personnel', aide: 'Une armoire-vestiaire dans le vestiaire (magasin « Toilettes et vestiaires »).', regle: 'Le personnel range sa tenue de ville à part et met sa tenue de travail avant d’entrer en cuisine.', obligatoire: true, magasin: 'sanitaires', source: 'Delagrave, Cuisine CAP, p. 115-116 ; Code du travail, art. R4228-1', test: o => a(o, 'vestiaire', T.casiers) },
+    { id: 'wcperso', titre: 'Des toilettes pour le personnel', aide: 'L’ensemble « Toilettes du personnel avec sas » dans le vestiaire.', regle: 'Les toilettes ne donnent jamais directement sur la cuisine : un sas avec un lave-mains les sépare.', obligatoire: true, magasin: 'sanitaires', source: 'Règlement (CE) 852/2004, annexe II ; Code du travail, art. R4228-11', test: o => a(o, 'vestiaire', T.wcPersonnel) },
   ] },
   { id: 'froid', nom: 'Le froid', emoji: '❄️', piece: 'cuisine', points: [
     { id: 'froidpos', titre: 'Garder les aliments au froid', aide: 'Une armoire froide positive dans la cuisine ou la réserve.', regle: 'Froid positif : entre 0 et + 4 °C pour la majorité des denrées.', obligatoire: true, magasin: 'froid', source: 'Delagrave, Cuisine CAP, p. 8 et 111', test: o => a(o, 'cuisine', T.froidPos) || a(o, 'reserve', T.froidPos) },
@@ -56,8 +66,16 @@ export const ZONES = [
     { id: 'bio', titre: 'Trier les biodéchets', aide: 'Un conteneur ou une table de tri des biodéchets.', regle: 'Depuis le 1er janvier 2024, le tri des biodéchets est obligatoire.', obligatoire: true, magasin: 'hygiene', source: 'Delagrave, Cuisine CAP, p. 11', test: o => a(o, null, T.biodechets) },
     { id: 'lv', titre: 'Un lave-vaisselle', aide: 'Un lave-vaisselle dans la plonge.', regle: 'Le rinçage très chaud du lave-vaisselle aide à éliminer les microbes.', obligatoire: false, magasin: 'lavage', source: 'Nathan, Sciences appliquées CAP, p. 123-124', test: o => a(o, 'plonge', T.laveVaisselle) },
   ] },
+  { id: 'cour', nom: 'La cour de service et les poubelles', emoji: '♻️', piece: 'cour', points: [
+    { id: 'tri', titre: 'Trier les déchets dehors', aide: 'Dans la cour de service : l’aire de tri, ou au moins 3 conteneurs de collecte (ordures, emballages, verre, biodéchets, huiles).', regle: 'Les déchets sortent par la porte de service, jamais par la salle. Ils sont triés selon leur nature dans des conteneurs fermés.', obligatoire: true, magasin: 'hygiene', source: 'Delagrave, Cuisine CAP, p. 11 et 115 ; Nathan, Sciences appliquées CAP, p. 88', test: o => a(o, 'cour', ['resto28-aire-tri']) || new Set(places(o, 'cour', T.collecte).map(x => x.type)).size >= 3 },
+    { id: 'lavpoub', titre: 'Laver les poubelles', aide: 'Le kit de lavage des poubelles dans la cour.', regle: 'Les poubelles et leur local sont nettoyés et désinfectés régulièrement.', obligatoire: false, magasin: 'hygiene', source: 'Nathan, Sciences appliquées CAP, p. 88', test: o => a(o, 'cour', T.lavagePoubelles) },
+  ] },
   { id: 'salle', nom: 'La salle', emoji: '🍽️', piece: 'salle', points: [
     { id: 'tables', titre: 'Accueillir les clients', aide: 'Au moins 2 tables et 4 places assises dans la salle.', regle: 'Les places assises ne dépassent pas la capacité d’accueil de la salle.', obligatoire: true, magasin: 'salle', source: 'Delagrave, Commercialisation et services CAP', test: o => places(o, 'salle', T.tables).length >= 2 && places(o, 'salle', T.chaises).length >= 4 },
+  ] },
+  { id: 'sanitaires', nom: 'Les toilettes des clients', emoji: '🚻', piece: 'sanitaires', points: [
+    { id: 'wcclients', titre: 'Des toilettes pour les clients', aide: 'Un ensemble « Toilettes des clients » ou « Toilettes PMR » dans la pièce des toilettes.', regle: 'Les toilettes des clients donnent sur la salle, jamais sur la cuisine. Un lavabo, du savon et un sèche-mains sont à côté.', obligatoire: true, magasin: 'sanitaires', source: 'Delagrave, Cuisine CAP, p. 120 ; règlement (CE) 852/2004, annexe II', test: o => a(o, 'sanitaires', T.wcClients) },
+    { id: 'pmr', titre: 'Des toilettes accessibles (PMR)', aide: 'L’ensemble « Toilettes PMR » dans la pièce des toilettes.', regle: 'Un restaurant reçoit du public : il doit être accessible aux personnes handicapées ou à mobilité réduite.', obligatoire: true, magasin: 'sanitaires', source: 'Delagrave, Gestion appliquée CAP, p. 29', test: o => a(o, 'sanitaires', T.wcPmr) },
   ] },
   { id: 'securite', nom: 'La sécurité', emoji: '🧯', piece: 'salle', gratuit: true, points: [
     { id: 'extincteur', titre: 'Un extincteur', aide: 'Un extincteur dans le restaurant (il est fourni).', regle: 'Un extincteur à moins de 15 m de chaque poste, vérifié tous les ans.', obligatoire: true, magasin: 'securite', source: 'Delagrave, Cuisine CAP, p. 82', test: o => a(o, null, T.extincteur) },
@@ -73,10 +91,7 @@ export const ZONES = [
 ];
 
 // Ce qui arrivera avec les prochains objets (toilettes, vestiaires) : affiché, pas encore exigé.
-export const BIENTOT = [
-  { emoji: '🚻', titre: 'Des toilettes pour les clients, dont une accessible (PMR)' },
-  { emoji: '🧥', titre: 'Un vestiaire et des toilettes pour le personnel, séparés de la cuisine' },
-];
+export const BIENTOT = [];
 
 export function bilan(objs, e) {
   const res = ZONES.map(z => ({ z, pts: z.points.map(p => ({ p, ok: !!p.test(objs, e) })) }));
