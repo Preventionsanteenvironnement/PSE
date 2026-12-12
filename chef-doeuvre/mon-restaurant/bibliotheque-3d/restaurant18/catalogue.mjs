@@ -1,0 +1,2 @@
+import {OFFRE_18} from './donnees.mjs';import {MESURES} from './mesures.mjs';
+export const RESTAURANT_MAGASINS_18=OFFRE_18.map(s=>({...s,category:s.kind==='scene'?'Scènes animées — '+s.part:'Détails du restaurant',family:s.kind==='scene'?'restaurant18-scene':'restaurant18-prop',size:MESURES[s.id]||s.conception||[6.1,2.7,5.1],placement:'sol',defaultY:0,finish:'inox',finishOptions:[],quality:'Assemblage illustratif métrique ; préparation non installée, non publiée',keywords:s.name+' '+s.note+' '+(s.situation||s.key)+' restaurant18'}));

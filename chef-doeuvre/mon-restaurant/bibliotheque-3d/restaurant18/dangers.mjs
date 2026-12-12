@@ -1,0 +1,36 @@
+import {contexte,u,lerp,T} from './commun.mjs';
+export function danger(s){const c=contexte(s),{obj,actor,board,detail,pose,move,reach,attach}=c,key=s.situation,p=actor(key==='chimique'?'resto8-entretien':'resto8-commis','operateur',[0,0,.8],Math.PI);let tick=()=>{};
+ board(['SITUATION  /  ÉVÉNEMENT  /  MESURES','Symbole : aucune blessure représentée'],'lecture',[-1.45,1.35,-2.36],2.65,.4);
+ if(key==='glissade'){
+  const eau=obj('resto8-effet-flaque','eau',[.2,.005,.9]),cone=obj('resto16-cone-glissant','cone',[1.1,0,1.2]),raclette=obj('ent-raclette','raclette',[1.8,0,.2]);const second=actor('resto8-entretien','entretien',[1.8,0,1.1],Math.PI);cone.visible=false;
+  tick=k=>{const restant=k<.65?1:1-u(k,.65,.9);eau.userData.animer(restant*6,{active:restant>0,intensite:1});cone.visible=k>=.60&&k<.98;pose(p,k<.32?'marcher':k<.60?'glisser':'attendre',k<.6?u(k,.30,.58)*.8:k*3);p.position.x=lerp(-1.0,0,u(k,.05,.32));pose(second,k>.6&&k<.92?'passer-serpilliere':'attendre',k*3);raclette.visible=k>.6;raclette.position.x=1.2-.8*u(k,.6,.9);c.event(k,[.2,.012,.9]);};
+ }else if(key==='coupure'){
+  obj('table','plan',[0,0,.1]);const planche=obj('resto11-planche-verte','planche',[.35,.94,.33]),food=c.aliment('resto5-carotte-epluchee','carotte',[.35,.965,.33]),knife=obj('prep-couteau-chef','couteau',[.4,1.01,.36]),gant=obj('resto2-gant-coupure','gant',[-.2,1.02,.35]);obj('resto11-bloc-couteaux','rangement',[-1.5,.94,.1]);board(['Ranger et stabiliser le poste','Gant adapté sur main de maintien','Couteau manuel : pas une machine'],'prevention',[1.5,1.3,-2.36],2.7,.6);
+  tick=k=>{pose(p,k<.55?'emincer':'couper-couteau',k*4);gant.visible=k>.60;if(gant.visible)attach(gant,p,0);const safe=u(k,.60,.8);planche.position.x=food.position.x=lerp(.60,0,safe);reach(p,1,[.18,1.07,.42]);attach(knife,p,1,[0,-.025,-.03]);c.event(k,[.4,.95,.4]);};
+ }else if(key==='brulure'){
+  obj('range','fourneau',[0,0,-.20]);const pot=obj('resto11-casserole-20','casserole',[0,.97,.15]),mitt=obj('resto11-manique','manique',[1,.94,.3]);board(['Poignée hors du passage','Vers l’intérieur, hors autre foyer','Protection adaptée pour la prise'],'prevention',[1.45,1.3,-2.36],2.7,.6);
+  tick=k=>{pose(p,'recevoir',k*3);pot.rotation.y=Math.PI*u(k,.6,.85);mitt.visible=k>.6;if(mitt.visible)attach(mitt,p,1);reach(p,1,[.2,1.18,.55]);c.event(k,[0,.97,.5]);};
+ }else if(key==='friteuse'){
+  const fry=obj('fryer','friteuse',[0,0,-.45]),flames=obj('resto8-effet-flammes','foyer',[0,1.03,-.40]),cover=detail('couverture-deployee','couverture',[0,1.8,-.4]);obj('sec-couverture','boitier',[-1.8,1.2,-2.30]);obj('resto16-coupure-gaz','coupure',[-2.2,1.1,-2.3]);board(['NE JAMAIS METTRE D’EAU','Alerter et protéger les personnes','Intervention selon consigne / formation'],'prevention',[1.35,1.23,-2.36],2.9,.7);cover.visible=false;
+  tick=k=>{p.position.set(0,0,1.0);pose(p,'recevoir',k*3);flames.userData.animer(k*3,{active:k>.15&&k<.82,intensite:k<.6?.7:1-u(k,.6,.82)});cover.visible=k>=.6;if(cover.visible){move(cover,[0,1.65,.05],[0,1.05,-.4],u(k,.6,.82));reach(p,0,[-.42,cover.position.y+.1,cover.position.z+.53]);reach(p,1,[.42,cover.position.y+.1,cover.position.z+.53]);}if(k>.86)p.position.z=1.0+.5*u(k,.86,1);c.event(k,[0,1.06,-.4]);};
+ }else if(key==='charge'){
+  const crate=obj('mach-caisse','charge',[0,.05,.28]),cart=obj('resto7-chariot-plateau','aide',[1.5,0,.1]);board(['Charge déclarée lourde dans le récit','Aide adaptée, trajet dégagé','Réduire le port avant la posture'],'prevention',[1.35,1.3,-2.36],2.8,.65);
+  tick=k=>{if(k<.6){pose(p,'porter-cagette-dos-rond',.6+u(k,0,.6)*.6);crate.position.y=.12+.08*u(k,0,.5);}else{pose(p,'pousser-chariot',k*4);const t=u(k,.6,1);p.position.set(lerp(.8,0,t),0,1.1);cart.position.x=lerp(1.5,.7,t);crate.position.set(cart.position.x,.16,cart.position.z);}c.event(k,[0,.03,.35]);};
+ }else if(key==='escabeau'){
+  obj('mach-escabeau','escabeau',[.7,0,-.3]);obj('shelf','rayonnage',[-1.0,0,-.85]);const carton=obj('resto1-cartons','carton',[-1,1.7,-.85]);board(['Ranger à hauteur accessible','Matériel d’accès choisi selon tâche','Pas de travail habituel sur escabeau'],'prevention',[1.35,1.3,-2.36],2.9,.65);
+  tick=k=>{p.position.x=-.30;pose(p,'recevoir',k*3);reach(p,1,[-.6,k<.60?1.65:1.04,-.10]);move(carton,[-1,1.7,-.85],[-1,.66,-.85],u(k,.6,.85));c.event(k,[.5,.015,-.1]);};
+ }else if(key==='chimique'){
+  obj('table','plan',[0,0,.1]);const a=obj('resto7-bidon-detergent','produit-a',[-.50,.94,.18]),b=obj('resto7-bidon-desinfectant','produit-b',[.50,.94,.18]);obj('resto7-fds','fds',[-1.2,.94,.1]);board(['MÉLANGE INTERDIT','Lire étiquette / fiche de sécurité','Émission : éloigner, alerter, baliser'],'prevention',[1.35,1.3,-2.36],2.9,.65);
+  tick=k=>{pose(p,k>.6?'montrer-consigne':'recevoir',k*3);const t=k<.6?u(k,.1,.4):1-u(k,.6,.85);a.position.x=lerp(-.5,-.20,t);b.position.x=lerp(.5,.2,t);if(k>.6)p.position.x=-.75;reach(p,1,[-.40,1.30,.3]);c.event(k,[0,1.02,.3]);};
+ }else if(key==='electrique'){
+  const cable=obj('resto2-rallonge','cable',[0,0,.4]),eau=obj('resto8-effet-flaque','eau',[.4,.005,.4]),balise=obj('resto16-chainette','barriere',[0,0,1.1]);obj('resto4-hors-service','hors-service',[1.6,1.1,-.4]);board(['Rester à distance','Arrêter l’usage, baliser, alerter','Mise en sécurité par personne compétente'],'prevention',[1.35,1.3,-2.36],2.9,.65);balise.visible=false;
+  tick=k=>{eau.userData.animer(4.2,{active:true,intensite:1});p.position.set(-1.3,0,1.35);pose(p,k>.6?'telephoner':'attendre',k*3);balise.visible=k>.6;c.event(k,[.3,.012,.4]);};
+ }else if(key==='froid'){
+  const room=obj('resto8-anime-chambre-froide','chambre',[0,0,-.7]);room.userData.vueInterieure(true);room.userData.ecarterLanieres?.(true);const push=detail('poussoir-froid','poussoir',[.48,1.02,.43]);board(['Ouverture depuis l’intérieur','Poussoir et moyen d’alerte repérés','Organisation / contrôle à prévoir'],'prevention',[1.35,1.3,-2.36],2.9,.65);
+  tick=k=>{room.userData.vueInterieure(true);room.userData.ecarterLanieres?.(true);room.userData.ouvrir(k<.6?.12:lerp(.12,1,u(k,.6,.83)));const door=room.getObjectByName('porte-isotherme');if(door){c.g.updateMatrixWorld(true);push.position.copy(c.g.worldToLocal(door.localToWorld(new T.Vector3(.9,1,-.10))));push.quaternion.copy(c.g.getWorldQuaternion(new T.Quaternion()).invert().multiply(door.getWorldQuaternion(new T.Quaternion())));push.rotateY(Math.PI);}p.position.set(.1,0,lerp(.60,1.55,u(k,.72,1)));p.rotation.y=0;pose(p,k>.72?'marcher':'recevoir',k*3);if(k>.6&&k<.75)reach(p,1,push.position.clone().add(new T.Vector3(0,.05,0)).toArray());c.event(k,[.48,1.02,.43]);};
+ }else if(key==='passe'){
+  obj('table','passe',[0,0,-.55]);const b=actor('resto8-serveur','collegue',[1.4,0,.65],-Math.PI/2);const ass=obj('resto5-plat-carottes-rapees','assiette',[-1,1.05,.8]);board(['Zone d’attente et sens organisés','Annoncer son passage','S’arrêter, ne pas courir'],'prevention',[1.35,1.3,-2.36],2.9,.65);
+  tick=k=>{const t=u(k,.05,.36);p.position.set(lerp(-1.4,-.50,t),0,.8);p.rotation.y=Math.PI/2;b.position.set(lerp(1.4,.50,t),0,.8);pose(p,'porter-plateau',k*4);pose(b,k>.6?'attendre':'marcher',k*4);if(k>.6){b.position.z=lerp(.8,1.6,u(k,.6,.8));p.position.x=lerp(-.5,.9,u(k,.8,1));}attach(ass,p,0,[0,0,.1]);c.event(k,[0,.015,.8]);};
+ }else throw Error('Danger absent '+key);
+ return c.finaliser(tick);
+}

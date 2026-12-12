@@ -12,6 +12,7 @@ import * as S from './sauvegarde.mjs';
 import { creerVie } from './vie.mjs';
 import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
+import { creerCiel } from './bibliotheque-3d/restaurant14/ciel.mjs';
 import { creerBatimentModele, libererObjet, vignetteSol, creerMarquePose, creerCadreSelection } from './batiment/index.mjs';
 
 const $ = s => document.querySelector(s);
@@ -97,6 +98,25 @@ scene.add(new THREE.HemisphereLight('#fff6e6', '#a59c86', .95));
 const soleil = new THREE.DirectionalLight('#fff3dc', 2.1); soleil.position.set(-8, 16, 10); soleil.castShadow = true;
 Object.assign(soleil.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 50 }); soleil.shadow.mapSize.set(2048, 2048); soleil.shadow.bias = -.0005;
 scene.add(soleil);
+// Ciel du lot 14 (Codex) : l'heure de l'appareil et une météo du jour, douce (beau le plus souvent, neige seulement l'hiver).
+// Les lumières du restaurant restent allumées : de nuit, on voit l'intérieur éclairé sous les étoiles.
+const hemiResto = scene.children.find(o => o.isHemisphereLight);
+let ciel = null;
+function meteoDuJour(d = new Date()) {
+  const j = Math.floor(d.getTime() / 864e5), r = Math.abs(Math.sin(j * 12.9898) * 43758.5453) % 1, mois = d.getMonth();
+  if (r < .55) return 'beau';
+  if (r < .78) return 'nuageux';
+  if (r < .9) return (mois === 11 || mois <= 1) ? 'neige-legere' : 'pluie-fine';
+  return 'pluie-fine';
+}
+function reglerCiel(heure = new Date().getHours() + new Date().getMinutes() / 60, meteo = meteoDuJour()) {
+  if (!ciel) return;
+  try { ciel.regler(heure, meteo); } catch (e) { console.warn('Ciel', e); return; }
+  const jour = Math.max(0, Math.min(1, ciel.etat().soleil / 2.5));
+  soleil.intensity = .2 + .8 * jour; if (hemiResto) { hemiResto.intensity = .42 + .13 * jour; hemiResto.color.set(jour > .3 ? '#fff6e6' : '#ffe2b8'); }
+  renderer.toneMappingExposure = .82; scene.environmentIntensity = .22 + .33 * jour;
+}
+try { ciel = creerCiel(scene, { ombres: false, animations: animations }); reglerCiel(); setInterval(() => reglerCiel(), 5 * 60 * 1000); } catch (e) { console.warn('Ciel indisponible', e); }
 const camera = new THREE.PerspectiveCamera(38, 1, .1, 200); camera.position.set(9, 15, 17);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 0, 1); controls.enableDamping = true; controls.maxPolarAngle = 1.32; controls.minDistance = 4; controls.maxDistance = 42;
@@ -398,7 +418,7 @@ const vignettes = new Map(); let rendVig = null; const fileVig = [];
 // Le rendu 3D sur place ne sert plus que pour les grandes images, les variantes (couleur, tenue) et les objets sans vignette.
 const DOSSIER_VIG = new URL('./vignettes/', import.meta.url).href;
 let STATIQUES = new Set();
-fetch(DOSSIER_VIG + 'liste.json?v=20261212m').then(r => r.ok ? r.json() : []).then(l => { STATIQUES = new Set(l); }).catch(() => {});
+fetch(DOSSIER_VIG + 'liste.json?v=20261212q').then(r => r.ok ? r.json() : []).then(l => { STATIQUES = new Set(l); }).catch(() => {});
 function vignette(type, taille = [240, 180], extra) {
   if (!extra && taille[0] <= 240 && STATIQUES.has(type)) return Promise.resolve(DOSSIER_VIG + encodeURIComponent(type) + '.webp?v=1');
   const cle = type + taille.join('x') + (extra ? JSON.stringify(extra) : ''); if (vignettes.has(cle)) return Promise.resolve(vignettes.get(cle));
@@ -782,7 +802,7 @@ function demanderCode() {
 }
 let horloge = new THREE.Clock();
 function boucle() {
-  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); missions.tick(dt, horloge.elapsedTime); portes(dt);
+  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); missions.tick(dt, horloge.elapsedTime); portes(dt); if (ciel && animations) ciel.animer(horloge.elapsedTime);
   if (choisi && objets3d.get(choisi.uid) && !glisse) cadrer(objets3d.get(choisi.uid));
   renderer.render(scene, camera);
 }
@@ -842,4 +862,4 @@ $('#mr-niveau').onclick = () => { missions.voir('album'); ouvrirPanneau('mission
 $('#mr-panneau').addEventListener('change', ev => { if (panneau === 'missions' && missions.changement(ev.target)) dessinerPanneau(); });
 $('#mr-ouvrir').onclick = () => (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : vie.ouvrir());
 const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
-window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, missions, calculerPlace, posesDessus };
+window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, missions, reglerCiel, calculerPlace, posesDessus };

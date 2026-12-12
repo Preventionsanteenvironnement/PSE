@@ -70,6 +70,11 @@ export function enVente(it) {
   if (/^resto12-/.test(it.id)) return false;
   // Lot 13 : les pâtisseries et pains dressés sont des produits, pas du matériel.
   if (/^resto13-/.test(it.id) && /dressés/.test(it.category || '')) return false;
+  // Lots 16 à 18 : les avant/après, les aliments, les dressages et les scènes animées servent aux missions, pas à la vente.
+  if (/^resto16-/.test(it.id) && /avant après/i.test(it.category || '')) return false;
+  if (/^resto1[78]-/.test(it.id) && !/^resto18-/.test(it.id)) return false;
+  if (/^resto18-/.test(it.id) && /Scènes animées/.test(it.category || '')) return false;
+  if (/^resto18-couverture-deployee$/.test(it.id)) return false;
   if (/^(epi-|repere-|psr-|sec-flaque|sec-verre-casse|sec-cable|sec-conserve|sec-carton-abime|sec-protecteur|sec-etiquette|sec-couvercle)/.test(it.id)) return false;
   if (/^Vestiaire|^Équipements individuels|^Personnages|Restaurant · Clients/.test(it.category)) return false;
   // Lot 1 de Codex : le mobilier de magasin sert au décor de la rue ; vitrine, porte et store vont avec la façade (plus tard).
@@ -106,6 +111,24 @@ const R789 = [
   ['vaisselle', /^resto9-couvert-/],
   ['deco', /^resto9-(couronne|centre-.*)$/],
 ];
+// Lots 14 à 20 : lumière, rue, styles de salle, sécurité, détails, locaux du restaurant.
+function magasinR1420(it) {
+  const m = /^resto(14|15|16|18|20)-/.exec(it.id); if (!m) return null;
+  const c = it.category || '', id = it.id;
+  if (m[1] === '14') return /Rue et végétation/.test(c) || /cendrier|caniveau|potelet|bac-sel|arrosage|boite-lettres|numero-rue|range-parapluies/.test(id) ? 'terrasse' : /Détails du bâtiment/.test(c) ? 'batiment' : 'deco';
+  if (m[1] === '15') return /Mobilier/.test(c) ? 'salle' : /Art de la table/.test(c) ? 'vaisselle' : 'deco';
+  if (m[1] === '16') return 'securite';
+  if (m[1] === '18') return /siphon|crepine|surverse|goupillon|brosse-joint|filtre-chicane|bac-condensats/.test(id) ? 'hygiene' : /grille-insectes/.test(id) ? 'hygiene' : /rail-bons|pince-bon|bobine|tiroir|protection-clavier|tampon-ardoise/.test(id) ? 'service' : /sangle|filet-roll|corniere|cale-roue/.test(id) ? 'rangement' : 'batiment';
+  if (/sanitaires|douche|vestiaire|entretien/.test(c)) return 'hygiene';
+  if (/bar|passe|office/.test(c)) return 'service';
+  if (/froid/.test(c)) return 'froid';
+  if (/plonge|buanderie/.test(c)) return 'lavage';
+  if (/reserve|cave|quai/.test(c)) return 'rangement';
+  if (/terrasse/.test(c)) return 'terrasse';
+  if (/legumerie|cuisine-froide/.test(c)) return 'prepa';
+  if (/bureau|entree/.test(c)) return 'salle';
+  return 'batiment';
+}
 // Lots 11 et 13 : batterie de cuisine, gastronormes, boulangerie et machines.
 function magasinR1113(it) {
   if (!/^resto1[13]-/.test(it.id)) return null;
@@ -152,10 +175,11 @@ export const MAGASINS = [
   { id: 'rangement', nom: 'Rangement et chariots', icone: '📦', couleur: '#8a6a4b', texte: 'Armoires, étagères, chariots.',   test: it => /Rangement|Chariots|Mobilier|Manutention|Restaurant · Magasins/.test(it.category) },
   { id: 'service',   nom: 'Le self et le service', icone: '🧾', couleur: '#9a5aa5', texte: 'Banque, bain-marie, caisse.',     test: it => /Service/.test(it.category) },
   { id: 'hygiene',   nom: 'Hygiène et entretien', icone: '🧼', couleur: '#3c9a5f', texte: 'Lave-mains, poubelles, nettoyage.', test: it => /Hygiène|Entretien/.test(it.category) },
+  { id: 'batiment',  nom: 'Bâtiment et technique', icone: '🔧', couleur: '#6b7280', texte: 'Portes, prises, ventilation, eau.', test: () => false },
   { id: 'securite',  nom: 'Sécurité',            icone: '🧯', couleur: '#d23c3c', texte: 'Extincteur, pharmacie, sorties.',   test: it => /Sécurité|Bâtiment/.test(it.category) },
 ];
 const ALIAS = { secu2: 'securite', hyg2: 'hygiene', rang2: 'rangement', vais2: 'vaisselle' };
-export function magasinDe(it) { if (/^resto4-(tableau-accueil|bureau-recrutement)$/.test(it.id)) return 'rangement'; if (/^resto4-/.test(it.id)) return 'securite'; const r3 = magasinR1113(it) || magasinR789(it) || magasinR5(it) || magasinR3(it); if (r3) return r3; const m = MAGASINS.find(m => m.test(it)); return m ? (ALIAS[m.id] || m.id) : 'rangement'; }
+export function magasinDe(it) { if (/^resto4-(tableau-accueil|bureau-recrutement)$/.test(it.id)) return 'rangement'; if (/^resto4-/.test(it.id)) return 'securite'; const r3 = magasinR1420(it) || magasinR1113(it) || magasinR789(it) || magasinR5(it) || magasinR3(it); if (r3) return r3; const m = MAGASINS.find(m => m.test(it)); return m ? (ALIAS[m.id] || m.id) : 'rangement'; }
 
 // Prix : selon la taille de l'objet (un gros équipement coûte plus cher), arrondi à 5.
 const PRIX_FIXES = { 'resto1-parasol': 120, 'resto1-grande-plante': 70, 'resto1-plante-pot': 25, 'resto1-plante-fleurie': 30, 'resto1-tableau': 35, 'resto1-miroir': 45, 'resto1-suspension': 45, 'resto1-applique': 30, 'resto1-tapis': 25, 'resto1-nappe': 20, 'resto1-desserts': 40, 'resto1-banquette': 140, 'resto1-accueil': 160, 'resto1-ardoise': 35, 'resto2-cactus': 20, 'resto2-olivier': 80, 'resto2-monstera': 55, 'resto2-herbes': 15, 'resto2-guirlande': 30, 'resto2-horloge-deco': 30, 'resto2-cadre-plat': 35, 'resto2-frise': 20, 'resto2-rideaux': 40, 'resto2-bar-cafe': 260, 'resto2-vitrine-desserts': 220, 'resto2-fontaine-eau': 90, 'resto2-chaise-bebe': 35, extinguisher: 40, 'first-aid': 40, 'exit-sign': 30, soap: 15, paper: 15, handwash: 60, bin: 25, alarm: 20, emergency: 20 };
