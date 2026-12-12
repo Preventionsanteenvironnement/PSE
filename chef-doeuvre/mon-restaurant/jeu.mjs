@@ -12,6 +12,8 @@ import * as S from './sauvegarde.mjs';
 import { creerVie } from './vie.mjs';
 import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
+import { creerEcole } from './ecole.mjs';
+import { FICHES, APPORTS } from './fiches-produits.mjs';
 import { creerCiel } from './bibliotheque-3d/restaurant14/ciel.mjs';
 import { creerBatimentModele, libererObjet, vignetteSol, creerMarquePose, creerCadreSelection } from './batiment/index.mjs';
 
@@ -494,11 +496,26 @@ const rayonDe = it => {
 };
 function carteArticle(it) {
   const p = E.prix(it), manque = p - etat.pieces, n = etat.objets.filter(o => BY_ID[o.type]?.name === it.name).length;
-  return `<div class="mr-article"><div class="vignette"><img data-vig="${it.id}" alt="">${n ? `<span class="mr-possede" title="Déjà acheté">×${n}</span>` : ''}</div>
+  return `<div class="mr-article"><button class="vignette" data-fiche="${it.id}" aria-label="Voir la fiche : ${esc(it.name)}"><img data-vig="${it.id}" alt="">${n ? `<span class="mr-possede" title="Déjà acheté">×${n}</span>` : ''}${FICHES[it.id] ? '<span class="mr-info">ℹ️ Fiche</span>' : ''}</button>
    <div class="ligne"><b>${esc(it.name)}</b>${son(it.name)}</div>
    <div class="ligne"><span class="mr-prix">${fmt(p)} 🪙</span><button class="mr-btn ${manque > 0 ? 'mr-gris' : 'mr-vert'}" data-acheter="${it.id}">${manque > 0 ? '🔒' : 'Acheter'}</button></div>
    ${manque > 0 ? `<span class="mr-manque">Il te manque ${fmt(manque)} 🪙</span>` : ''}</div>`;
 }
+// Fiche d'un produit : à quoi il sert, ce qu'il apporte, la règle, le prix.
+function ouvrirFiche(id) {
+  const it = BY_ID[id]; if (!it) return; const f = FICHES[id], p = E.prix(it), manque = p - etat.pieces;
+  const lu = [it.name, f ? 'À quoi ça sert : ' + f.sert : '', f ? 'La règle : ' + f.regle : ''].filter(Boolean).join('. ');
+  message(`<div class="mr-fiche"><div class="grande"><img data-vig="${it.id}" data-grand="1" alt=""></div>
+    <h2>${son(lu)}${esc(it.name)}</h2>
+    ${f ? `<div class="bloc"><b>🔧 À quoi ça sert ?</b><p>${esc(f.sert)}</p></div>
+    <div class="bloc"><b>➕ Ce que ça apporte à mon restaurant</b><p class="apports">${f.apporte.map(a => `<span>${APPORTS[a].emoji} ${esc(APPORTS[a].nom)}</span>`).join('')}</p></div>
+    <div class="bloc regle"><b>💡 La règle à retenir</b><p>${esc(f.regle)}</p></div>` : `<p class="mr-sous">${it.use ? esc(it.use) : 'La fiche de ce produit arrive bientôt.'}</p>`}
+    <div class="mr-haut" style="justify-content:space-between;margin-top:.8rem"><span class="mr-prix" style="font-size:1.3rem">${fmt(p)} 🪙</span>
+    ${manque > 0 ? `<span class="mr-manque" style="font-size:.9rem">Il te manque ${fmt(manque)} 🪙</span>` : `<button class="mr-btn mr-vert" data-fiche-acheter="${it.id}">Acheter</button>`}
+    <button class="mr-btn mr-gris" data-fermer>Fermer</button></div></div>`);
+  remplirVignettes($('#mr-message-contenu'));
+}
+$('#mr-message').addEventListener('click', e => { const b = e.target.closest('[data-fiche-acheter]'); if (b) { $('#mr-message').close(); acheter(b.dataset.ficheAcheter); } });
 function htmlMagasin(id) {
   const m = E.MAGASINS.find(x => x.id === id), items = EN_VENTE.filter(it => E.magasinDe(it) === id).sort((a, b) => E.prix(a) - E.prix(b));
   let rayons = new Map(); for (const it of items) { const r = rayonDe(it); if (!rayons.has(r)) rayons.set(r, []); rayons.get(r).push(it); }
@@ -547,6 +564,7 @@ $('#mr-panneau').addEventListener('click', ev => {
   if (d.magasin) { magasinOuvert = d.magasin; dessinerPanneau(); }
   else if (d.rue !== undefined) { magasinOuvert = null; dessinerPanneau(); }
   else if (d.acheter) acheter(d.acheter);
+  else if (d.fiche) ouvrirFiche(d.fiche);
   else if (d.poser) commencerPose(etat.objets.find(o => o.uid === d.poser));
   else if (d.ouvrir) ouvrirPanneau(d.ouvrir);
   else if (d.boutique) { magasinOuvert = d.boutique; ouvrirPanneau('magasins'); }
@@ -684,7 +702,7 @@ $('#mr-guide').addEventListener('click', ev => {
 
 // ───────────────────────── Gagner des pièces ─────────────────────────
 const fen = $('#mr-gagner-fenetre'), fc = $('#mr-gagner-contenu');
-let ongletGagner = 'exos';
+let ongletGagner = 'ecole';
 function seances() { return (window.CDO_SEANCES || []).filter(s => Array.isArray(s.exercices) && s.exercices.some(b => window.CDO_EX?.TYPES[b.type])).sort((a, b) => (a.numero ?? 0) - (b.numero ?? 0)); }
 function ouvrirGagner(onglet) { if (onglet) ongletGagner = onglet; dessinerGagner(); if (!fen.open) fen.showModal(); }
 $('#mr-gagner').onclick = () => ouvrirGagner();
@@ -693,8 +711,9 @@ function enteteGagner(titre, retour) {
   return `<div class="mr-haut">${retour ? `<button class="mr-btn mr-gris" data-g="${retour}">← Retour</button>` : ''}<h2>${titre}</h2><div class="mr-bourse" style="font-size:1.1rem;min-width:0"><span>🪙</span><b>${fmt(etat.pieces)}</b></div><button class="mr-btn mr-rond mr-gris" data-g="fermer" aria-label="Fermer">✕</button></div>`;
 }
 function dessinerGagner() {
-  const onglets = `<div class="mr-onglets">${[['exos', '📚 Exercices du cours'], ['quiz', '🔎 Quiz des équipements'], ['p3d', '🧊 Mes parcours 3D']].map(([k, t]) => `<button data-g="onglet:${k}" class="${ongletGagner === k ? 'actif' : ''}">${t}</button>`).join('')}</div>`;
+  const onglets = `<div class="mr-onglets">${[['ecole', '🏫 L’École du chef'], ['exos', '📚 Exercices du cours'], ['quiz', '🔎 Quiz des équipements'], ['p3d', '🧊 Mes parcours 3D']].map(([k, t]) => `<button data-g="onglet:${k}" class="${ongletGagner === k ? 'actif' : ''}">${t}</button>`).join('')}</div>`;
   let corps = '';
+  if (ongletGagner === 'ecole') corps = ecole.accueil();
   if (ongletGagner === 'exos') {
     corps = `<p class="mr-sous">${son('Choisis un exercice. La première réussite rapporte 30 pièces. Commence par les exercices à une étoile : ce sont les plus faciles.')}Première réussite : <b>+${E.GAINS.exoPremier} 🪙</b>. Refait un autre jour : <b>+${E.GAINS.exoRefait} 🪙</b>. ★ = facile.</p>` +
      seances().map(s => {
@@ -716,6 +735,7 @@ function dessinerGagner() {
   }
   fc.innerHTML = enteteGagner('🎓 Gagner des pièces') + onglets + corps;
 }
+const ecole = creerEcole({ fc, entete: enteteGagner, son, dire, esc, fmt, gagner, enregistrer: () => enregistrer(), etat: () => etat, vignettes: remplirVignettes });
 function dessinerExo(sid, i) {
   const s = seances().find(x => x.id === sid), b = s.exercices[i];
   fc.innerHTML = enteteGagner(esc(s.titre), 'onglet:exos') +

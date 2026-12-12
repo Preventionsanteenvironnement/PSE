@@ -2,6 +2,7 @@
 // (Firebase devoirs-pse, resultats/{code}/stats/cdo-psr-2026-restaurant). Seul le code part, jamais un nom.
 // Les codes ESSAI / PROF ne sont jamais envoyés.
 import * as E from './economie.mjs';
+import { fusionnerEcole } from './ecole.mjs';
 
 const CLE = 'cdo-psr-2026';
 export const CODES_ESSAI = ['ESSAI', 'PROF', 'PROFPSE', 'PROFPSR'];
@@ -26,7 +27,7 @@ export function etatNeuf(code, modele) {
     sols: Object.fromEntries(E.PIECES.map(p => [p.id, p.sol])), mur: 'creme', solsAchetes: [], peinturesAchetees: ['creme'],
     objets: E.DEPART.map((d, i) => ({ uid: 'd' + i, type: d.type, x: d.x, z: d.z, r: d.r, y: null, piece: d.piece, place: true, prix: 0 })),
     agrandi: [], exos: {}, quiz: { total: 0, jours: {} }, bonus3d: {}, controles: {}, objectifs: {},
-    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {}, carte: {}, pannes: {}, pannesVues: {}, salaries: [], missions: {}, ncVues: {}, niveauxPayes: {}, cadeauxRecus: {}, inspections: 0, livraisons: 0,
+    equipe: JSON.parse(JSON.stringify(E.EQUIPE_DEPART)), services: { total: 0, clients: 0, jours: {} }, incidents: {}, carte: {}, pannes: {}, pannesVues: {}, salaries: [], missions: {}, ncVues: {}, niveauxPayes: {}, cadeauxRecus: {}, ecole: {}, ecoleBadges: {}, inspections: 0, livraisons: 0,
     stats: { achats: 0, poses: 0, deco: 0 }, maj: '',
   };
 }
@@ -112,7 +113,8 @@ export function fusionner(a, b) {
       out.journal = [...(out.journal || []), ...manquants].sort((x, y) => x[2] - y[2]).slice(-MAX_JOURNAL);
     }
   }
-  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs', 'incidents', 'carte', 'pannesVues', 'missions', 'ncVues', 'niveauxPayes', 'cadeauxRecus']) out[k] = { ...o[k], ...r[k] };
+  for (const k of ['exos', 'bonus3d', 'controles', 'objectifs', 'incidents', 'carte', 'pannesVues', 'missions', 'ncVues', 'niveauxPayes', 'cadeauxRecus', 'ecoleBadges']) out[k] = { ...o[k], ...r[k] };
+  out.ecole = fusionnerEcole(o.ecole, r.ecole);
   for (const k of ['inspections', 'livraisons']) out[k] = Math.max(o[k] || 0, r[k] || 0);
   return out;
 }
