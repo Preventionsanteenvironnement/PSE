@@ -5,7 +5,7 @@ import { INCIDENTS, ETAPES } from './incidents.mjs';
 import { PANNES, ETAPES_PANNE } from './pannes.mjs';
 import { creerAnneauDanger } from './batiment/index.mjs';
 import { modelePlat } from './recettes.mjs';
-import { POSTES, ACCUEIL, CANDIDATS } from './recrutement.mjs';
+import { POSTES, ACCUEIL, CANDIDATS, PROFILS, CONTRATS, ESSAIS, ESSAI_APPRENTI, avisContrat } from './recrutement.mjs';
 import { SKINS, HAIRS } from './bibliotheque-3d/personnages-core.mjs';
 import { creerPersonneAnimee } from './bibliotheque-3d/restaurant8/personnes.mjs'; // lot 8 : visages et vêtements plus fins, mêmes options
 
@@ -300,11 +300,27 @@ export function creerVie(ctx) {
     message(`<h2>${son('Le service est fini. ' + s.servis + ' clients servis.')}${s.servis >= s.total && !force ? '🎉' : '🔔'} Le service est fini !</h2>
       <div class="mr-bilan"><div><span>😋</span><small>Clients servis</small><b>${s.servis}</b></div><div><span>€</span><small>Recette</small><b>${s.paye ? '+' + fmt(gain) : '—'}</b></div><div><span>🪴</span><small>Bonus déco / client</small><b>+${bonusDeco()}</b></div><div><span>📜</span><small>Bonus carte / client</small><b>+${bonusCarte()}</b></div><div><span>👥</span><small>Bonus équipe / client</small><b>+${bonusEquipe()}</b></div></div>
       <p class="mr-sous">${s.paye ? `Services payés encore possibles aujourd’hui : ${Math.max(0, reste)}.` : 'Les services payés sont finis pour aujourd’hui : reviens demain ! Les exercices rapportent toujours.'} Plus de déco et plus de plats à ta carte = des clients plus contents.</p>
+      ${blocEssai()}
       <div class="mr-haut"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div>`);
     setTimeout(declencherPanne, 2500);
     if (gain) gagner(gain, 'Service : ' + s.servis + ' client' + (s.servis > 1 ? 's' : '') + ' servi' + (s.servis > 1 ? 's' : '')); else enregistrer();
     ctx.verifierObjectifs();
   }
+
+  // La fin de la période d'essai : l'employeur décide (demande de Brahim, 13/12/2026).
+  function finEssai(e) { return (e.salaries || []).find(s => s.contrat && !s.contrat.confirme && (e.services?.total || 0) - (s.contrat.debut || 0) >= (s.contrat.essaiServices || 3)); }
+  function blocEssai() { const s = finEssai(etat()); if (!s) return '';
+    return `<div class="mr-essai"><h3>${son('La période d’essai de ' + s.prenom + ' est terminée. Le garder ou arrêter le contrat ?')}⏳ La période d’essai de ${esc(s.prenom)} est terminée</h3>
+      <p>${esc(s.prenom)} a fait ses services avec sérieux. L’employeur a vérifié ses compétences. Que décides-tu ?</p>
+      <div class="mr-haut"><button class="mr-btn mr-vert" data-essaiok="${esc(s.poste)}">✅ Je garde ${esc(s.prenom)} : embauche définitive</button><button class="mr-btn mr-gris" data-essaistop="${esc(s.poste)}">J’arrête le contrat</button></div></div>`; }
+  document.getElementById('mr-message-contenu').addEventListener('click', ev => {
+    const t = ev.target.closest('[data-essaiok],[data-essaistop]'); if (!t) return; const e = etat();
+    const s = (e.salaries || []).find(x => x.poste === (t.dataset.essaiok || t.dataset.essaistop)); if (!s) return;
+    const bloc = t.closest('.mr-essai');
+    if (t.dataset.essaiok) { s.contrat.confirme = true; bloc.innerHTML = `<p class="mr-retenir">✅ L’embauche de ${esc(s.prenom)} est définitive. ${s.contrat.type === 'apprentissage' ? 'Son apprentissage continue jusqu’au diplôme.' : 'Son CDI continue, sans limite de durée.'}</p>`; dire('L’embauche est définitive.'); }
+    else { e.salaries = e.salaries.filter(x => x !== s); majSalaries(); bloc.innerHTML = `<p class="mr-retenir">Le contrat de ${esc(s.prenom)} s’arrête : pendant la période d’essai, l’employeur ou le salarié peut le rompre sans motif. Le poste est de nouveau libre : tu peux recruter.</p>`; }
+    enregistrer(); ctx.verifierObjectifs();
+  });
 
   // ───────── Boucle ─────────
   function tick(dt, t) {
@@ -491,22 +507,53 @@ export function creerVie(ctx) {
   function htmlRecruter() {
     const e = etat(), n = E.etoiles(e.objets, e), deja = e.salaries || [];
     return `<p class="mr-sous">${son('Recruter un salarié. Choisis un poste, remets-lui ses équipements de travail, puis fais-lui l’accueil sécurité.')}Chaque salarié travaille dans ton restaurant et rapporte <b>+1 €</b> par client servi.</p>
-     ${deja.length ? `<h3>Mon équipe</h3><div class="mr-liste">${deja.map(s => { const po = POSTES.find(x => x.id === s.poste); return `<div class="mr-carte ok"><div class="txt"><b>${po.emoji} ${esc(s.prenom)}</b><small>${esc(po.nom)} · arrivé(e) le ${esc(s.depuis)}</small></div></div>`; }).join('')}</div>` : ''}
+     ${deja.length ? `<h3>Mon équipe</h3><div class="mr-liste">${deja.map(s => { const po = POSTES.find(x => x.id === s.poste); return `<div class="mr-carte ok"><div class="txt"><b>${po.emoji} ${esc(s.prenom)}</b><small>${esc(po.nom)} · arrivé(e) le ${esc(s.depuis)}${s.contrat ? ' · ' + esc(CONTRATS.find(k => k.id === s.contrat.type)?.nom || '') + (s.contrat.confirme ? ' · embauche définitive' : ' · période d’essai : ' + esc(s.contrat.essai || '')) : ''}</small></div></div>`; }).join('')}</div>` : ''}
      <h3>Les postes</h3><div class="mr-liste">${POSTES.map(po => { const pris = deja.some(s => s.poste === po.id), ok = n >= po.etoiles;
        return `<div class="mr-carte ${pris ? 'ok' : ''}"><div class="txt"><b>${po.emoji} ${esc(po.nom)}</b><small>${esc(po.texte)}${ok ? '' : ` · ⭐ ${po.etoiles} étoiles au contrôle`}</small></div>${son(po.nom + '. ' + po.texte)}${pris ? '<span class="mr-badge">Recruté</span>' : `<button class="mr-btn ${ok ? 'mr-or' : 'mr-gris'}" data-recruter="${po.id}" ${ok ? '' : 'disabled'}>${ok ? 'Recruter' : '🔒'}</button>`}</div>`; }).join('')}</div>`;
   }
   let R = null;
+  const posteGenre = (po, sex) => { const [m, f] = po.nom.toLowerCase().split(' ou '); return f && sex === 'femme' ? f : m; };
   function lancerRecrutement(id) {
     const po = POSTES.find(x => x.id === id); if (!po) return;
-    const candidats = melanger(CANDIDATS).slice(0, 3).map(c => ({ ...c, skin: hasard(SKINS), hair: hasard(HAIRS.slice(0, 3)), finish: hasard(['blue', 'green', 'yellow', 'red']) }));
-    R = { po, candidats, etape: 'choix', remis: new Set(), q: 0, erreurs: 0, ordre: ACCUEIL.map(a => melanger(a.choix.map((t, i) => ({ t, bon: i === 0 })))) };
+    const metier = po.piece === 'salle' ? 'salle' : 'cuisine', profils = melanger(PROFILS.filter(p => p.metier === metier)).slice(0, 3);
+    const candidats = melanger(CANDIDATS).slice(0, profils.length).map((c, i) => ({ ...c, ...profils[i], prenom: c.prenom, skin: hasard(SKINS), hair: hasard(HAIRS.slice(0, 3)), finish: hasard(['blue', 'green', 'yellow', 'red']) }));
+    R = { po, candidats, etape: 'choix', voir: null, contrat: null, essai: null, remis: new Set(), q: 0, erreurs: 0, ordre: ACCUEIL.map(a => melanger(a.choix.map((t, i) => ({ t, bon: i === 0 })))) };
     dessinerRecrutement();
   }
   function dessinerRecrutement() {
-    const { po } = R, fil = ['Choisir', 'Équiper', 'Accueil sécurité', 'Bienvenue'], idx = { choix: 0, equiper: 1, accueil: 2, fin: 3 }[R.etape];
+    const { po } = R, fil = ['Choisir', 'Le contrat', 'Équiper', 'Accueil sécurité', 'Bienvenue'], idx = { choix: 0, contrat: 1, signer: 1, equiper: 2, accueil: 3, fin: 4 }[R.etape];
     const chaine = `<div class="mr-chaine">${fil.map((f, i) => `<span class="${i < idx ? 'fait' : i === idx ? 'ici' : ''}">${f}</span>`).join('<i>→</i>')}</div>`;
-    if (R.etape === 'choix') message(`<div class="mr-incident">${chaine}<h2>${son('Qui veux-tu recruter comme ' + po.nom + ' ?')}${po.emoji} Recruter : ${esc(po.nom)}</h2><p class="mr-sous">${esc(po.texte)} Choisis la personne.</p>
-      <div class="mr-choix">${R.candidats.map((c, i) => `<button class="mr-btn" data-cand="${i}">${c.sex === 'femme' ? '👩' : '👨'} ${esc(c.prenom)}</button>`).join('')}</div></div>`);
+    const nomResto = esc(etat().nom || 'Mon restaurant');
+    if (R.etape === 'choix' && R.voir) { const c = R.candidats[R.voir.i];
+      if (R.voir.quoi === 'cv') message(`<div class="mr-incident">${chaine}<div class="mr-cv"><div class="cv-tete"><b>${esc(c.prenom)}</b><span>${esc(c.titre)}</span></div>
+        <h4>Profil professionnel</h4><p>${esc(c.profil)}</p>
+        <h4>Formation</h4>${c.formation.map(([d, t, l]) => `<p><b>${esc(d)}</b> · ${esc(t)}<br><small>${esc(l)}</small></p>`).join('')}
+        <h4>Parcours professionnel</h4>${c.parcours.map(([d, t, m]) => `<p><b>${esc(d)}</b> · ${esc(t)}<br><small>${esc(m)}</small></p>`).join('')}
+        <h4>Compétences</h4><p>${c.competences.map(esc).join(' · ')}</p><h4>Langues</h4><p>${esc(c.langues)}</p><h4>Centres d’intérêt</h4><p>${esc(c.loisirs)}</p></div>
+        <div class="mr-haut"><button class="mr-btn mr-gris" data-cvretour>← Les candidats</button><button class="mr-btn" data-cvlettre="${R.voir.i}">✉️ Sa lettre</button><button class="mr-btn mr-vert" data-cand="${R.voir.i}">Je choisis ${esc(c.prenom)}</button></div></div>`);
+      else message(`<div class="mr-incident">${chaine}<div class="mr-lettre"><p>Madame, Monsieur,</p><p>Je souhaite rejoindre votre restaurant « ${nomResto} » comme ${esc(posteGenre(po, c.sex))}. ${esc(c.lettre)}</p><p>Mes points forts : ${c.competences.map(x => esc(x.toLowerCase())).join(', ')}. Je recherche ${esc(c.souhait)}.</p><p>Je me tiens à votre disposition pour un entretien.</p><p>Veuillez agréer, Madame, Monsieur, mes salutations distinguées.</p><p style="text-align:right"><b>${esc(c.prenom)}</b></p></div>
+        <div class="mr-haut"><button class="mr-btn mr-gris" data-cvretour>← Les candidats</button><button class="mr-btn" data-cvvoir="${R.voir.i}">📄 Son CV</button><button class="mr-btn mr-vert" data-cand="${R.voir.i}">Je choisis ${esc(c.prenom)}</button></div></div>`);
+    }
+    else if (R.etape === 'choix') message(`<div class="mr-incident">${chaine}<h2>${son('Qui veux-tu recruter comme ' + po.nom + ' ? Lis le CV et la lettre de motivation de chaque candidat.')}${po.emoji} Recruter : ${esc(po.nom)}</h2><p class="mr-sous">${esc(po.texte)} Lis le CV et la lettre de motivation, puis choisis la personne.</p>
+      <div class="mr-liste">${R.candidats.map((c, i) => `<div class="mr-carte"><div class="txt"><b>${c.sex === 'femme' ? '👩' : '👨'} ${esc(c.prenom)}</b><small>${esc(c.titre)}</small></div><button class="mr-btn mr-gris" data-cvvoir="${i}">📄 CV</button><button class="mr-btn mr-gris" data-cvlettre="${i}">✉️ Lettre</button><button class="mr-btn mr-vert" data-cand="${i}">Choisir</button></div>`).join('')}</div></div>`);
+    else if (R.etape === 'contrat') message(`<div class="mr-incident">${chaine}<h2>${son('Quel contrat proposes-tu à ' + R.c.prenom + ' ?')}📝 Quel contrat pour ${esc(R.c.prenom)} ?</h2>
+      <p class="mr-situation">${esc(R.c.prenom)} : ${esc(R.c.titre)}. Recherche ${esc(R.c.souhait)}.</p>
+      <div class="mr-liste">${CONTRATS.map(k => `<div class="mr-carte"><div class="txt"><b>${esc(k.nom)}</b><small>${esc(k.long)} : ${esc(k.texte)}</small></div>${son(k.long + '. ' + k.texte)}<button class="mr-btn mr-brique" data-contrat="${k.id}">Proposer</button></div>`).join('')}</div>
+      <p class="mr-retour" id="mr-rec-retour">${R.msg || ''}</p>
+      ${R.contrat === 'cdi' ? `<h3>${son('La période d’essai. Au début du contrat, elle permet à l’employeur de vérifier les compétences du salarié, et au salarié de vérifier que le poste lui convient.')}La période d’essai</h3><p class="mr-sous">Au début du contrat, elle permet à l’employeur de vérifier les compétences du salarié, et au salarié de vérifier que le poste lui convient. Pendant l’essai, chacun peut arrêter le contrat sans donner de motif.</p>
+        <div class="mr-choix">${ESSAIS.map(x => `<button class="mr-btn" data-essai="${x.id}">${esc(x.nom)}</button>`).join('')}</div>` : ''}
+      <p class="mr-source">📚 Delagrave, Les Parcours Pros PSE CAP, p. 92-93 ; Gestion appliquée CAP, p. 110-112.</p></div>`);
+    else if (R.etape === 'signer') { const k = CONTRATS.find(x => x.id === R.contrat), essai = R.contrat === 'apprentissage' ? ESSAI_APPRENTI.nom : ESSAIS.find(x => x.id === R.essai).nom;
+      message(`<div class="mr-incident">${chaine}<div class="mr-contrat"><h3>Contrat de travail</h3>
+        <p>Entre le restaurant « ${nomResto} », l’employeur, et <b>${esc(R.c.prenom)}</b>, le salarié.</p>
+        <p><b>Article 1 – Nature du contrat :</b> ${esc(k.long)}${R.contrat === 'apprentissage' ? ', pour préparer le diplôme au CFA' : ''}, à compter du ${esc(aujourdhui().split('-').reverse().join('/'))}. Poste : ${esc(posteGenre(po, R.c.sex))}.</p>
+        <p><b>Article 2 – Période d’essai :</b> ${esc(essai)}. Pendant cette période, le contrat peut être rompu par l’employeur ou le salarié sans justification.</p>
+        <p><b>Article 3 – Durée du travail :</b> 35 heures par semaine.</p>
+        <p><b>Article 4 – Rémunération :</b> selon la convention collective des hôtels, cafés, restaurants.</p>
+        <p><b>Article 5 – Congés payés :</b> 2,5 jours ouvrables par mois de travail.</p>
+        <div class="mr-signatures"><div>L’employeur<br>${R.signe ? '<i>✍️ signé</i>' : '…'}</div><div>${esc(R.c.prenom)}<br>${R.signe ? '<i>✍️ signé</i>' : '…'}</div></div></div>
+        ${R.signe ? `<p class="mr-retenir">📌 Avant le premier jour, l’employeur fait la déclaration préalable à l’embauche (DPAE) à l’Urssaf.</p><div class="mr-haut" style="justify-content:flex-end"><button class="mr-btn mr-vert" data-versequiper>Suivant : les équipements →</button></div>`
+          : `<div class="mr-haut" style="justify-content:flex-end"><button class="mr-btn mr-gris" data-recontrat>← Changer</button><button class="mr-btn mr-vert" data-signer>✍️ Signer le contrat</button></div>`}</div>`); }
     else if (R.etape === 'equiper') message(`<div class="mr-incident">${chaine}<h2>${son('Remets à ' + R.c.prenom + ' ses équipements de travail. Choisis tout ce qu’il faut, et seulement ce qu’il faut.')}🧥 Les équipements de ${esc(R.c.prenom)}</h2>
       <p class="mr-sous">L’employeur fournit les équipements de travail. Touche tout ce qu’il faut pour ce poste, puis « Remettre ».</p>
       <div class="mr-nuances">${po.equipements.map(q => `<button class="mr-nuance ${R.remis.has(q.id) ? 'choisie' : ''}" data-equip="${q.id}">${R.remis.has(q.id) ? '✅ ' : ''}${esc(q.nom)}</button>`).join('')}</div>
@@ -520,7 +567,20 @@ export function creerVie(ctx) {
   }
   document.getElementById('mr-message-contenu').addEventListener('click', ev => {
     if (!R) return; const t = ev.target.closest('button'); if (!t || t.disabled) return; const d = t.dataset;
-    if (d.cand) { R.c = R.candidats[+d.cand]; R.etape = 'equiper'; dessinerRecrutement(); }
+    if (d.cvvoir) { R.voir = { i: +d.cvvoir, quoi: 'cv' }; dessinerRecrutement(); }
+    else if (d.cvlettre) { R.voir = { i: +d.cvlettre, quoi: 'lettre' }; dessinerRecrutement(); }
+    else if (d.cvretour !== undefined) { R.voir = null; dessinerRecrutement(); }
+    else if (d.cand) { R.c = R.candidats[+d.cand]; R.voir = null; R.etape = 'contrat'; R.msg = ''; dessinerRecrutement(); }
+    else if (d.contrat) { const avis = avisContrat(d.contrat, R.c);
+      if (avis) { R.erreurs++; R.contrat = null; R.msg = '❌ ' + avis; dire(avis); dessinerRecrutement(); return; }
+      R.contrat = d.contrat; R.msg = '✅ ' + (d.contrat === 'cdi' ? 'Un CDI : choisis maintenant la période d’essai.' : 'Le contrat d’apprentissage : la période d’essai dure les 45 premiers jours de travail dans l’entreprise.');
+      if (d.contrat === 'apprentissage') { R.etape = 'signer'; R.msg = ''; } dessinerRecrutement(); }
+    else if (d.essai) { const x = ESSAIS.find(y => y.id === d.essai);
+      if (!x.ok) { R.erreurs++; R.msg = '❌ ' + x.pourquoi; dire(x.pourquoi); dessinerRecrutement(); return; }
+      R.essai = x.id; R.etape = 'signer'; R.msg = ''; dessinerRecrutement(); }
+    else if (d.recontrat !== undefined) { R.etape = 'contrat'; R.contrat = null; R.essai = null; dessinerRecrutement(); }
+    else if (d.signer !== undefined) { R.signe = true; dire('Le contrat est signé.'); dessinerRecrutement(); }
+    else if (d.versequiper !== undefined) { R.etape = 'equiper'; dessinerRecrutement(); }
     else if (d.equip) { R.remis.has(d.equip) ? R.remis.delete(d.equip) : R.remis.add(d.equip); R.msg = ''; dessinerRecrutement(); }
     else if (d.remettre !== undefined) {
       const manque = R.po.equipements.filter(q => q.bon && !R.remis.has(q.id)), trop = R.po.equipements.filter(q => !q.bon && R.remis.has(q.id));
@@ -539,7 +599,7 @@ export function creerVie(ctx) {
   document.getElementById('mr-message').addEventListener('close', () => { if (R && R.etape !== 'fin') R = null; else if (R?.etape === 'fin') { R = null; ctx.redessiner?.(); } P = null; });
   function embaucher() {
     const e = etat(), c = R.c; e.salaries = e.salaries || [];
-    if (!e.salaries.some(s => s.poste === R.po.id)) e.salaries.push({ poste: R.po.id, prenom: c.prenom, sex: c.sex, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, barbe: !!c.barbe, lunettes: !!c.lunettes, finish: c.finish, depuis: aujourdhui() });
+    if (!e.salaries.some(s => s.poste === R.po.id)) e.salaries.push({ poste: R.po.id, prenom: c.prenom, sex: c.sex, skin: c.skin, hair: c.hair, hairStyle: c.hairStyle, barbe: !!c.barbe, lunettes: !!c.lunettes, finish: c.finish, depuis: aujourdhui(), diplome: c.titre, contrat: { type: R.contrat, essai: R.contrat === 'apprentissage' ? ESSAI_APPRENTI.nom : ESSAIS.find(x => x.id === R.essai)?.nom, essaiServices: R.contrat === 'apprentissage' ? ESSAI_APPRENTI.services : ESSAIS.find(x => x.id === R.essai)?.services || 3, debut: e.services?.total || 0, confirme: false } });
     R.etape = 'fin'; dessinerRecrutement(); majSalaries();
     gagner(E.GAINS.exoPremier + (R.erreurs ? 0 : 10), 'Nouveau salarié : ' + c.prenom);
     ctx.verifierObjectifs();
