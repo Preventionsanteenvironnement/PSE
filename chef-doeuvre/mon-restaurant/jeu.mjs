@@ -27,13 +27,18 @@ const EN_VENTE = []; { const vus = new Set(); for (const it of CATALOGUE) if (E.
 let code = null, etat = null, animations = !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // ───────────────────────── Voix ─────────────────────────
-function dire(t) {
+// La lecture automatique est une OPTION (bouton 🔇/🔊 en haut), coupée par défaut.
+// Les boutons 🔊 « Écouter » lisent toujours quand on les touche.
+let voixAuto = false;
+try { voixAuto = localStorage.getItem('cdo-psr-2026-voix-auto') === 'oui'; } catch (e) {}
+function lireVoix(t) {
   if (!t) return;
   try { if (window.CDO_AUDIO?.lire) { window.CDO_AUDIO.lire(t); return; } } catch (e) {}
   try { const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
 }
+function dire(t) { if (voixAuto) lireVoix(t); }
 const son = t => `<button class="mr-son" data-dire="${esc(t)}" title="Écouter" aria-label="Écouter">🔊</button>`;
-document.addEventListener('click', ev => { const b = ev.target.closest('.mr-son'); if (b) { ev.stopPropagation(); dire(b.dataset.dire); } });
+document.addEventListener('click', ev => { const b = ev.target.closest('.mr-son'); if (b) { ev.stopPropagation(); lireVoix(b.dataset.dire); } });
 
 // ───────────────────────── Récompenses et messages ─────────────────────────
 function toast(html, gain) {
@@ -412,6 +417,9 @@ $('#mr-aller').onchange = () => {
   const dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(dist));
 };
 if (!animations) { document.body.classList.add('reduit'); $('#mr-anim').textContent = '▶'; $('#mr-anim').setAttribute('aria-pressed', 'true'); }
+function majVoix() { const b = $('#mr-voix'); b.textContent = voixAuto ? '🔊' : '🔇'; b.setAttribute('aria-pressed', String(voixAuto)); b.title = voixAuto ? 'Lecture à voix haute : activée (toucher pour couper)' : 'Lecture à voix haute : coupée (toucher pour l’activer)'; }
+majVoix();
+$('#mr-voix').onclick = () => { voixAuto = !voixAuto; try { localStorage.setItem('cdo-psr-2026-voix-auto', voixAuto ? 'oui' : 'non'); } catch (e) {} if (!voixAuto) { try { speechSynthesis.cancel(); } catch (e) {} try { window.CDO_AUDIO?.arreter?.(); } catch (e) {} } majVoix(); toast(voixAuto ? '🔊 Lecture à voix haute activée' : '🔇 Lecture à voix haute coupée'); };
 $('#mr-anim').onclick = () => { animations = !animations; document.body.classList.toggle('reduit', !animations); $('#mr-anim').textContent = animations ? '⏸' : '▶'; $('#mr-anim').setAttribute('aria-pressed', String(!animations)); };
 
 // ───────────────────────── Vignettes 3D des objets ─────────────────────────
