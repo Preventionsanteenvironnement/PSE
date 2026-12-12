@@ -156,7 +156,8 @@ function construireBatiment() {
 }
 // La ville autour du restaurant (lot 29 de Codex) : rue à double sens, passage piéton, boutiques, école, ruelle de livraison,
 // voitures et passants (adultes en vêtements de ville, aucun signe religieux : règle de laïcité de Brahim).
-// Chargée après le restaurant (fichiers lourds) ; mode simple sur iPad et téléphone, normal sur ordinateur.
+// Chargée après le restaurant (fichiers lourds). Version complète partout : élèves sur les ordinateurs du lycée,
+// Brahim sur iPad mini 2026 (puce A20 Pro) ; décision du 12/12/2026.
 // Les passants vont à la boulangerie, à l'école, au supermarché, à la pharmacie, au bistrot voisin. Le jeu garde ses propres clients :
 // les passants de la ville n'entrent jamais (restaurantOuvert: false), pour ne pas compter deux fois un client.
 // Si la ville ne se charge pas, on garde l'ancienne rue et les boutiques du lot 7.
@@ -178,7 +179,7 @@ function construireQuartier() {
 async function chargerVille() {
   try {
     villeMod = await import('./bibliotheque-3d/quartier29/index.mjs');
-    const v = villeMod.creerQuartier({ simple: !!window.matchMedia?.('(pointer: coarse)').matches, porteRestaurant: [0, 5] });
+    const v = villeMod.creerQuartier({ simple: false, porteRestaurant: [0, 5] });
     v.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
     ville = v; scene.add(ville); construireBatiment();
   } catch (e) { console.warn('Ville non chargée, ancienne rue gardée', e); }
