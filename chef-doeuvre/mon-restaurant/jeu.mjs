@@ -143,7 +143,7 @@ function construireBatiment() {
   if (batiment) { scene.remove(batiment); libererObjet(batiment); }
   if (terrasseFermee) { scene.remove(terrasseFermee); terrasseFermee.geometry.dispose(); terrasseFermee.material.dispose(); terrasseFermee = null; }
   const ouverte = etat.agrandi.includes('terrasse');
-  batiment = creerBatimentModele({ id: etat.modele, pieces: E.PIECES, murs: E.MURS }, { nom: etat.nom || 'Mon restaurant', couleur: couleurMurs(), sols: etat.sols, terrasse: ouverte, deciderPorte: typePorte });
+  batiment = creerBatimentModele({ id: etat.modele, pieces: E.PIECES, murs: E.MURS }, { rue: !ville, nom: etat.nom || 'Mon restaurant', couleur: couleurMurs(), sols: etat.sols, terrasse: ouverte, deciderPorte: typePorte });
   scene.add(batiment);
   // Autour du restaurant : teinte pierre plus soutenue, pour que les murs clairs se détachent (matériau propre au jeu, pas partagé).
   batiment.traverse(o => { if (!o.isMesh) return; o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox; if (b.max.x - b.min.x > 70) { matDehors ||= o.material.clone(); matDehors.color.set('#a3ab8d'); o.material = matDehors; } });
@@ -154,10 +154,17 @@ function construireBatiment() {
   }
   nommer(); construireQuartier();
 }
-// Les voisins : les boutiques de Codex (lot 7) de chaque côté du restaurant, vitrine sur le même trottoir. Décor seulement.
-let quartier = null;
+// La ville autour du restaurant (lot 29 de Codex) : rue à double sens, passage piéton, boutiques, école, ruelle de livraison,
+// voitures et passants (adultes en vêtements de ville, aucun signe religieux : règle de laïcité de Brahim).
+// Chargée après le restaurant (fichiers lourds) ; mode simple sur iPad et téléphone, normal sur ordinateur.
+// Les passants vont à la boulangerie, à l'école, au supermarché, à la pharmacie, au bistrot voisin. Le jeu garde ses propres clients :
+// les passants de la ville n'entrent jamais (restaurantOuvert: false), pour ne pas compter deux fois un client.
+// Si la ville ne se charge pas, on garde l'ancienne rue et les boutiques du lot 7.
+let quartier = null, ville = null, villeMod = null, villeEssai = false;
 function construireQuartier() {
   if (quartier) { scene.remove(quartier); libererObjet(quartier); quartier = null; }
+  if (ville) return;
+  if (!villeEssai) { villeEssai = true; chargerVille(); }
   const ids = ['resto7-boutique-boulangerie', 'resto7-boutique-primeur', 'resto7-boutique-epicerie', 'resto7-boutique-poissonnerie'].filter(id => BY_ID[id]);
   if (ids.length < 4) return;
   const x0 = Math.min(...E.PIECES.filter(p => !p.achat).map(p => p.x0)), x1 = Math.max(...E.PIECES.filter(p => !p.achat).map(p => p.x1)), facade = 5;
@@ -168,6 +175,15 @@ function construireQuartier() {
   quartier.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
   scene.add(quartier);
 }
+async function chargerVille() {
+  try {
+    villeMod = await import('./bibliotheque-3d/quartier29/index.mjs');
+    const v = villeMod.creerQuartier({ simple: !!window.matchMedia?.('(pointer: coarse)').matches, porteRestaurant: [0, 5] });
+    v.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
+    ville = v; scene.add(ville); construireBatiment();
+  } catch (e) { console.warn('Ville non chargée, ancienne rue gardée', e); }
+}
+function animerVille(dt) { if (ville && villeMod && animations) villeMod.animerQuartier(ville, Math.min(dt, .1), { restaurantOuvert: false }); }
 // Les murs extérieurs face à la caméra s'abaissent toujours ; les cloisons, quand « Murs bas » est choisi. On ne recalcule que ce qui change.
 function hauteurs() {
   if (!batiment) return; const cam = camera.position;
@@ -189,7 +205,32 @@ function portes(dt) {
 function nommer() {
   batiment.userData.enseigne.userData.ecrire(etat.nom || 'Mon restaurant');
   const type = E.TYPES_RESTAURANT.find(t => t.id === etat.genre) || E.TYPES_RESTAURANT[0];
-  $('#mr-nom').textContent = etat.nom || 'Mon restaurant'; $('#mr-icone').textContent = type.icone;
+  $('#mr-nom').textContent = etat.nom || 'Mon restaurant'; $('#mr-icone').textContent = type.icone; majPanneaux();
+}
+// Devant le restaurant (demande de Brahim, 13/12/2026) : « Bienvenue chez … » et, à côté, « Ouverture prochainement »
+// tant que l'inspecteur n'a pas donné l'autorisation d'ouvrir ; ensuite « Ouvert ».
+let panneaux = null;
+function panneauRue(lignes, fond, encre) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = fond; x.fillRect(0, 0, 512, 256); x.strokeStyle = encre; x.lineWidth = 10; x.strokeRect(12, 12, 488, 232);
+  x.fillStyle = encre; x.textAlign = 'center'; x.textBaseline = 'middle';
+  lignes.forEach(([t, taille], i) => { let px = taille; x.font = `700 ${px}px system-ui, sans-serif`; while (x.measureText(t).width > 450 && px > 18) { px -= 2; x.font = `700 ${px}px system-ui, sans-serif`; } x.fillText(t, 256, 128 + (i - (lignes.length - 1) / 2) * 78); });
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const g = new THREE.Group(), bois = new THREE.MeshStandardMaterial({ color: '#5b4a3a', roughness: .8 });
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(1.6, .8), new THREE.MeshStandardMaterial({ map: tex, roughness: .7 })); face.position.y = 1.35; g.add(face);
+  const dos = new THREE.Mesh(new THREE.BoxGeometry(1.7, .9, .05), bois); dos.position.set(0, 1.35, -.03); g.add(dos);
+  for (const px of [-.7, .7]) { const pied = new THREE.Mesh(new THREE.BoxGeometry(.07, 1.35, .07), bois); pied.position.set(px, .67, -.03); g.add(pied); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g;
+}
+function majPanneaux() {
+  if (panneaux) { scene.remove(panneaux); libererObjet(panneaux); }
+  if (!etat) return;
+  const ter = E.PIECES.find(p => p.id === 'terrasse'), z = (ter?.z1 ?? 8.6) + 1.1;
+  panneaux = new THREE.Group(); panneaux.name = 'Panneaux de la rue';
+  const b = panneauRue([['Bienvenue chez', 46], [etat.nom || 'Mon restaurant', 60]], '#fff8e8', '#3d3a33'); b.position.set(1.4, 0, z); panneaux.add(b);
+  const ouvert = !!etat.ouverture?.autorisee;
+  const o = ouvert ? panneauRue([['OUVERT', 84]], '#e7f6e9', '#1f6b35') : panneauRue([['Ouverture', 66], ['prochainement', 58]], '#fdeccc', '#9a4b0b');
+  o.position.set(3.4, 0, z); panneaux.add(o); scene.add(panneaux);
 }
 
 // ───────────────────────── Objets ─────────────────────────
@@ -800,7 +841,7 @@ function etapeVisite() {
 function finVisite() {
   const { b } = visite; visite = null;
   if (!b.manquent.length) {
-    if (!etat.ouverture.autorisee) { etat.ouverture.autorisee = aujourdhui(); gagner(E.GAINS.objectif * 5, 'Autorisation d’ouvrir obtenue'); }
+    if (!etat.ouverture.autorisee) { etat.ouverture.autorisee = aujourdhui(); majPanneaux(); gagner(E.GAINS.objectif * 5, 'Autorisation d’ouvrir obtenue'); }
     enregistrer(); verifierObjectifs();
     message(`<div class="mr-certificat"><h2>${son('Avis favorable. Ton restaurant a l’autorisation d’ouvrir. Tu peux accueillir tes premiers clients.')}📜 Avis favorable</h2>
       <p>L’inspecteur d’hygiène de la DDPP a vérifié chaque pièce de <b>« ${esc(etat.nom || 'Mon restaurant')} »</b>.</p><p class="tampon">AUTORISÉ À OUVRIR</p>
@@ -937,7 +978,7 @@ function demanderCode() {
 }
 let horloge = new THREE.Clock();
 function boucle() {
-  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); missions.tick(dt, horloge.elapsedTime); portes(dt); if (ciel && animations) ciel.animer(horloge.elapsedTime);
+  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); missions.tick(dt, horloge.elapsedTime); portes(dt); animerVille(dt); if (ciel && animations) ciel.animer(horloge.elapsedTime);
   if (choisi && objets3d.get(choisi.uid) && !glisse) cadrer(objets3d.get(choisi.uid));
   renderer.render(scene, camera);
 }

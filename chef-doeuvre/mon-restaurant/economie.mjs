@@ -387,14 +387,14 @@ export const MODELES = [
 // Remplit PIECES, MURS et DEPART avec le modèle choisi (les autres fichiers gardent les mêmes tableaux).
 // Scénario 1 (Brahim, 13/12/2026) : chaque restaurant a aussi des toilettes pour les clients (ouvertes sur la salle),
 // un vestiaire pour le personnel (ouvert sur la réserve, jamais sur la cuisine) et une cour de service à l'arrière
-// (sortie de service, poubelles de tri, collecte). Sources : Delagrave Cuisine CAP p. 115-120 ; règlement (CE) 852/2004 ; Code du travail R4228-1.
+// (sortie de service, poubelles de tri, collecte). La cour s'arrête à Z = -8,7 : derrière passe la ruelle de livraison de la ville (lot 29). Sources : Delagrave Cuisine CAP p. 115-120 ; règlement (CE) 852/2004 ; Code du travail R4228-1.
 function avecAnnexes(m) {
   const bati = m.pieces.filter(p => !p.achat), X0 = Math.min(...bati.map(p => p.x0)), X1 = Math.max(...bati.map(p => p.x1));
   const Z0 = Math.min(...bati.map(p => p.z0)), Z1 = Math.max(...bati.map(p => p.z1)), ZS = m.pieces.find(p => p.id === 'salle')?.z0 ?? 0, L = 2.8;
   const pieces = [...m.pieces,
     { id: 'vestiaire', nom: 'Vestiaire et toilettes du personnel', x0: X0 - L, x1: X0, z0: Z0, z1: ZS, sol: 'carrelage-gris' },
     { id: 'sanitaires', nom: 'Toilettes des clients', x0: X1, x1: X1 + L, z0: ZS, z1: Z1, sol: 'carrelage-gris' },
-    { id: 'cour', nom: 'Cour de service', x0: X0 - L, x1: X1, z0: Z0 - 4, z1: Z0, sol: 'carrelage-gris', exterieur: true }];
+    { id: 'cour', nom: 'Cour de service', x0: X0 - L, x1: X1, z0: Math.max(Z0 - 4, -8.7), z1: Z0, sol: 'carrelage-gris', exterieur: true }];
   const murs = m.murs.flatMap(w => {
     if (w.id === 'gauche') return [{ ...w, id: 'gauche-salle', a: [X0, ZS], b: [X0, Z1] }, { id: 'res-vest', a: [X0, Z0], b: [X0, ZS], portes: [[ZS - 1.6, ZS - .7, 'Porte du vestiaire']] }];
     if (w.id === 'droite') return [{ ...w, id: 'droite-plonge', a: [X1, Z0], b: [X1, ZS] }, { id: 'salle-wc', a: [X1, ZS], b: [X1, Z1], portes: [[ZS + .6, ZS + 1.5, 'Porte des toilettes']] }];
