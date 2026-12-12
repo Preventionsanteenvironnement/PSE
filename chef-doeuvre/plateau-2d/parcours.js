@@ -33,6 +33,9 @@
   /* ───────── Code, avatar, progression ───────── */
   function lireSession() {
     try { code = sessionStorage.getItem(CLE + '-session'); } catch (e) { code = null; }
+    /* 13/12/2026 (Brahim) : depuis l'espace libre « Découvrir le plateau technique » (?libre=1), on joue sans code.
+       La progression reste sur l'appareil (clé « LIBRE »), rien n'est envoyé ; les étapes s'ouvrent dans l'ordre comme pour un élève. */
+    if (!code && /[?&]libre=1/.test(location.search)) code = 'LIBRE';
     if (!code) return;
     try { var e = JSON.parse(localStorage.getItem(CLE + ':' + code) || 'null'); avatar = e && e.avatar; } catch (e2) { avatar = null; }
   }
