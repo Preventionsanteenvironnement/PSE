@@ -348,16 +348,17 @@ export function creerVie(ctx) {
   function htmlEquipe() {
     const e = etat(), p = e.equipe[quiEquipe], chefOk = E.tenueComplete(e.equipe.chef.tenue);
     const rangee = (titre, cle, liste) => `<h3>${esc(titre)}</h3><div class="mr-nuances">${liste.map(([v, nom, style]) => `<button class="mr-nuance ${p[cle] === v ? 'choisie' : ''}" data-eq="${cle}:${v}">${style ? `<span class="pastille" style="${style}"></span>` : ''}${esc(nom)}</button>`).join('')}</div>`;
-    const debut = `<h2>${son('Mon équipe. Choisis l’apparence, puis habille ton cuisinier avec la tenue professionnelle. Tu peux aussi recruter des salariés.')}Mon équipe</h2>
-     <div class="mr-onglets"><button data-qui="chef" class="${quiEquipe === 'chef' ? 'actif' : ''}">👩‍🍳 Le cuisinier</button><button data-qui="serveur" class="${quiEquipe === 'serveur' ? 'actif' : ''}">🧑‍🍽 Le serveur</button><button data-qui="recruter" class="${quiEquipe === 'recruter' ? 'actif' : ''}">➕ Recruter</button></div>`;
+    const debut = `<h2>${son('Mon équipe. Toi, tu es le chef-gérant : choisis ton apparence et mets ta tenue professionnelle. Tes salariés sont d’autres personnes : tu ne choisis pas leur apparence, tu les équipes et tu les formes.')}Mon équipe</h2>
+     <div class="mr-onglets"><button data-qui="chef" class="${quiEquipe === 'chef' ? 'actif' : ''}">👩‍🍳 Moi, le chef-gérant</button><button data-qui="serveur" class="${quiEquipe === 'serveur' ? 'actif' : ''}">🧑‍🍽 Le serveur</button><button data-qui="recruter" class="${quiEquipe === 'recruter' ? 'actif' : ''}">➕ Recruter</button></div>`;
     if (quiEquipe === 'recruter') return debut + htmlRecruter();
     return debut + `
      <div class="mr-portrait"><img data-perso="${quiEquipe}" alt="Aperçu du personnage"></div>
+     ${quiEquipe !== 'chef' ? `<p class="mr-sous">🤝 Le serveur est un salarié, une autre personne que toi : tu ne choisis pas son apparence. Comme employeur, tu lui fournis sa tenue de travail et tu le formes à la sécurité.</p>` : `<p class="mr-sous">C’est toi ! Choisis ton apparence.</p>
      ${rangee('Personnage', 'sex', [['femme', 'Femme'], ['homme', 'Homme']])}
      ${rangee('Peau', 'skin', SKINS.map((c, i) => [c, 'Teinte ' + (i + 1), 'background:' + c]))}
      ${rangee('Cheveux', 'hair', HAIRS.map((c, i) => [c, ['Bruns', 'Châtains', 'Blonds', 'Gris'][i] || 'Couleur ' + (i + 1), 'background:' + c]))}
-     ${rangee('Coiffure', 'hairStyle', [['court', 'Courts'], ['attache', 'Attachés'], ['libre', 'Libres']])}
-     ${quiEquipe === 'chef' ? `<h2 style="margin-top:1rem">${son('Le vestiaire. Habille le cuisinier avec la tenue professionnelle complète.')}🧥 Le vestiaire</h2>
+     ${rangee('Coiffure', 'hairStyle', [['court', 'Courts'], ['attache', 'Attachés'], ['libre', 'Libres']])}`}
+     ${quiEquipe === 'chef' ? `<h2 style="margin-top:1rem">${son('Le vestiaire. Mets ta tenue professionnelle complète.')}🧥 Le vestiaire</h2>
        <div class="mr-liste">${E.TENUE_REGLES.map(r => { const ok = r.ok(p.tenue[r.slot]); return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="txt"><b>${ok ? '✅' : '⬜'} ${esc(r.titre)}</b><small>${esc(r.aide)}</small></div>${son(r.titre + '. ' + r.aide)}</div>`; }).join('')}</div>
        ${CHOIX_TENUE.map(c => `<h3>${esc(c.titre)}</h3><div class="mr-nuances">${c.items.map(([v, nom]) => `<button class="mr-nuance ${(p.tenue[c.slot] ?? null) === v ? 'choisie' : ''}" data-tenue="${c.slot}:${v ?? ''}">${esc(nom)}</button>`).join('')}</div>`).join('')}
        <p class="mr-sous">${chefOk ? '🏅 Tenue professionnelle complète !' : 'Complète la tenue pour réussir le contrôle « Tenue professionnelle ».'}</p>` : ''}`;
@@ -369,7 +370,7 @@ export function creerVie(ctx) {
     const e = etat(), p = e.equipe[quiEquipe], d = t.dataset;
     if (d.qui) { quiEquipe = d.qui; return true; }
     if (d.recruter) { lancerRecrutement(d.recruter); return false; }
-    if (d.eq) { const [k, v] = d.eq.split(':'); p[k] = v; }
+    if (d.eq) { if (quiEquipe !== 'chef') return false; const [k, v] = d.eq.split(':'); p[k] = v; } // seul l'avatar de l'élève se personnalise
     else if (d.tenue) { const [k, v] = d.tenue.split(':'); p.tenue[k] = v || null; }
     else return false;
     majEquipe(); enregistrer(); ctx.verifierControles(); ctx.verifierObjectifs(); return true;

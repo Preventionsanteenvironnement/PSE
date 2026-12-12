@@ -259,7 +259,7 @@ export const OBJECTIFS = [
   { id: 'achat',    texte: 'Acheter ton premier équipement : regarde la liste « Avant d’ouvrir ».', bouton: '📋 Avant d’ouvrir', action: 'controle', test: e => e.stats.achats > 0 },
   { id: 'poser',    texte: 'Poser ton équipement dans la bonne pièce.', bouton: 'Ouvrir mon stock', action: 'stock', test: e => e.stats.poses > 0 },
   { id: 'avant',    texte: 'Équiper chaque pièce : tous les points obligatoires de la liste « Avant d’ouvrir ».', bouton: '📋 Avant d’ouvrir', action: 'controle', test: e => !!e.ouvertureMateriel },
-  { id: 'tenue',    texte: 'Habiller ton cuisinier avec la tenue professionnelle.', bouton: 'Mon équipe', action: 'equipe', test: e => tenueComplete(e.equipe?.chef?.tenue) },
+  { id: 'tenue',    texte: 'Mettre ta tenue professionnelle de cuisinier (Mon équipe).', bouton: 'Mon équipe', action: 'equipe', test: e => tenueComplete(e.equipe?.chef?.tenue) },
   { id: 'embauche', texte: 'Embaucher un commis de cuisine et un serveur.', bouton: 'Mon équipe', action: 'equipe', test: e => ['commis', 'serveur2'].every(p => (e.salaries || []).some(s => s.poste === p)) },
   { id: 'inspection', texte: 'Demander la visite d’inspection pour obtenir l’autorisation d’ouvrir.', bouton: '🕵️ L’inspection', action: 'inspection', test: e => !!e.ouverture?.autorisee },
   { id: 'service',  texte: 'Ouvrir le restaurant et servir tes premiers clients.', bouton: '🔔 Ouvrir', action: 'service', test: e => (e.services?.total || 0) > 0 },

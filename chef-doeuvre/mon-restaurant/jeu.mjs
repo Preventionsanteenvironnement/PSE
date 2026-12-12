@@ -921,8 +921,8 @@ fc.addEventListener('click', ev => {
 
 // ───────────────────────── Aide ─────────────────────────
 function aide() {
-  message(`<h2>${son('Comment jouer. Un : fais des exercices pour gagner des euros. Deux : achète dans les magasins. Trois : pose et déplace tes objets. Quatre : remplis le contrôle pour gagner des étoiles.')}Comment jouer ?</h2>
-  <div class="mr-etapes"><div><span>🎓</span><b>1. J’apprends</b><br>Je fais des exercices : je gagne des euros pour mon restaurant.</div><div><span>🛍️</span><b>2. J’achète</b><br>Je choisis dans les magasins.</div><div><span>✋</span><b>3. Je construis</b><br>Je pose, je glisse, je tourne (touche R).</div><div><span>⭐</span><b>4. Je contrôle</b><br>Le contrôle donne des étoiles et ouvre la terrasse.</div></div>
+  message(`<h2>${son('Comment jouer. Tu es le chef-gérant : tu cuisines et tu diriges ton équipe. Un : fais des exercices pour gagner des euros. Deux : achète et pose ton équipement dans chaque pièce. Trois : embauche ton équipe. Quatre : l’inspecteur vérifie tout, puis tu ouvres.')}Comment jouer ?</h2>
+  <p class="mr-sous" style="text-align:center"><b>👩‍🍳 Tu es le chef-gérant : tu cuisines et tu diriges ton équipe.</b></p><div class="mr-etapes"><div><span>🎓</span><b>1. J’apprends</b><br>Je fais des exercices : je gagne des euros pour mon restaurant.</div><div><span>🛍️</span><b>2. J’équipe</b><br>J’achète et je pose le matériel dans chaque pièce (liste « Avant d’ouvrir »).</div><div><span>🤝</span><b>3. J’embauche</b><br>Un commis de cuisine et un serveur : je les équipe et je les forme.</div><div><span>🕵️</span><b>4. J’ouvre</b><br>L’inspecteur vérifie chaque pièce, puis j’accueille mes clients.</div></div>
   <p class="mr-sous">Je bloque sur un exercice ? « 📖 Revoir le cours », puis je réessaie. Je ne perds jamais mon crédit. Tout est enregistré avec mon code.</p>
   <div class="mr-haut"><button class="mr-btn mr-vert" data-fermer>C’est compris</button></div>`);
 }
@@ -949,7 +949,7 @@ function planSVG(m) {
 }
 function choisirModele() {
   return new Promise(res => {
-    const dessiner = () => message(`<h2>${son('Choisis ton restaurant. Le bistrot, la brasserie, ou le self.')}Choisis ton restaurant</h2><p class="mr-sous">Il est déjà construit. Tu pourras tout décorer et l’agrandir.</p><p class="mr-legende"><i style="background:#e8b48a"></i>Salle <i style="background:#f1d9a8"></i>Cuisine <i style="background:#c9c4ba"></i>Réserve <i style="background:#a9d3d0"></i>Plonge <i style="background:#cfe3b5"></i>Terrasse (à ouvrir)</p>
+    const dessiner = () => message(`<h2>${son('Tu es le chef-gérant de ton restaurant : tu cuisines et tu diriges ton équipe. Choisis ton restaurant. Le bistrot, la brasserie, ou le self.')}Choisis ton restaurant</h2><p class="mr-sous"><b>Tu es le chef-gérant de ton restaurant : tu cuisines et tu diriges ton équipe.</b> Les murs sont là, mais le restaurant est vide : à toi de l’équiper, d’embaucher et d’obtenir l’autorisation d’ouvrir.</p><p class="mr-legende"><i style="background:#e8b48a"></i>Salle <i style="background:#f1d9a8"></i>Cuisine <i style="background:#c9c4ba"></i>Réserve <i style="background:#a9d3d0"></i>Plonge <i style="background:#cfe3b5"></i>Terrasse (à ouvrir)</p>
       <div class="mr-modeles">${E.MODELES.map(m => `<button class="mr-modele" data-modele="${m.id}"><span class="ico">${m.icone}</span><b>${esc(m.nom)}</b>${planSVG(m)}<small>${esc(m.texte)}</small></button>`).join('')}</div>`);
     const d = $('#mr-message'); let fait = false; d.classList.add('mr-large');
     const clic = ev => { const b = ev.target.closest('[data-modele]'); if (!b) return; ev.stopPropagation(); fait = true; $('#mr-message-contenu').removeEventListener('click', clic, true); d.removeEventListener('close', rouvre); d.classList.remove('mr-large'); d.close(); dire(E.MODELES.find(m => m.id === b.dataset.modele).nom); res(b.dataset.modele); };
