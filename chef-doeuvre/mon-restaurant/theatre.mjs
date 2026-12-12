@@ -5,7 +5,7 @@
 // Les scènes du lot 18 : k = 0 situation, ~0,6 l'événement (interrompu), 1 les bonnes mesures.
 export const K_EVENEMENT = .6;
 
-export function creerTheatre(THREE, objet, { animations = true } = {}) {
+export function creerTheatre(THREE, objet, { animations = true, cadrage = null } = {}) {
   const canvas = document.createElement('canvas'); canvas.className = 'mr-theatre-canvas';
   canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', 'Scène en 3D');
   const r = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -25,10 +25,15 @@ export function creerTheatre(THREE, objet, { animations = true } = {}) {
   const d = Math.max(s.x / 1.25, s.y, s.z) * 1.12 + .3;
   cam.position.set(c.x + d * .18, c.y + d * .62, c.z + d * .95); cam.lookAt(c.x, c.y - s.y * .1, c.z);
   // Qui sait jouer ? (lot 18 : jouer(k) ; lot 16 : corriger(bool))
-  let joueur = null, correcteur = null;
-  objet.traverse(o => { if (!joueur && typeof o.userData?.jouer === 'function') joueur = o.userData.jouer; if (!correcteur && typeof o.userData?.corriger === 'function') correcteur = o.userData.corriger; });
+  let joueur = null, correcteur = null, porteur = null;
+  objet.traverse(o => { if (!joueur && typeof o.userData?.jouer === 'function') { joueur = o.userData.jouer; porteur ||= o; } if (!correcteur && typeof o.userData?.corriger === 'function') { correcteur = o.userData.corriger; porteur ||= o; } });
+  // Cadrage de Codex (commande 23) : caméra et cible dans le repère de la scène ; camera1/cible1 à partir de k = 0,75 (bascule, sans travelling).
+  const repere = porteur || objet, vA = new THREE.Vector3(), vB = new THREE.Vector3();
+  const poser = (p, t) => { vA.fromArray(p).applyMatrix4(repere.matrixWorld); vB.fromArray(t).applyMatrix4(repere.matrixWorld); cam.position.copy(vA); cam.lookAt(vB); };
+  const cadrer = () => { if (!cadrage?.camera || !cadrage?.cible) return; if (cadrage.camera1 && cadrage.cible1 && k >= .75) poser(cadrage.camera1, cadrage.cible1); else poser(cadrage.camera, cadrage.cible); };
+  if (cadrage?.fov) { cam.fov = cadrage.fov; cam.updateProjectionMatrix(); }
   let k = 0, cible = 0, vivant = true, dernier = performance.now();
-  const appliquer = () => { try { if (joueur) joueur(k); else if (correcteur) correcteur(k >= 1); } catch (e) { console.warn('Scène', e); } };
+  const appliquer = () => { try { if (joueur) joueur(k); else if (correcteur) correcteur(k >= 1); } catch (e) { console.warn('Scène', e); } cadrer(); };
   appliquer();
   function rendre() {
     if (!vivant) return;

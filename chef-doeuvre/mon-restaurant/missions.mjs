@@ -7,7 +7,7 @@ import { INCIDENTS, ETAPES } from './incidents.mjs';
 import { PANNES, ETAPES_PANNE } from './pannes.mjs';
 import { creerAnneauDanger } from './batiment/index.mjs';
 import { creerTheatre, K_EVENEMENT } from './theatre.mjs';
-import { SCENES_FICHES, EST_SCENE } from './scenes-fiches.mjs';
+import { SCENES_FICHES, EST_SCENE, CADRAGES } from './scenes-fiches.mjs';
 
 const melanger = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const hasard = a => a[Math.floor(Math.random() * a.length)];
@@ -314,7 +314,7 @@ export function creerMissions(ctx) {
     const titre = e.titre || f.titre || it.name.replace(/\s*\/.*$/, '').replace(/\s+—\s+(bonne pratique|à risque)$/, ''), texte = e.texte || f.texte || '', observer = f.observer || 'Regarde bien la scène.';
     const q = e.q && e.choix?.length >= 2 ? { q: e.q, choix: e.choix, retenir: e.retenir } : f.question ? { q: f.question.q, choix: f.question.rep, retenir: f.question.pourquoi } : null;
     fermerTheatre();
-    const th = creerTheatre(THREE, fabriquer(e.id), { animations: anim() });
+    const th = creerTheatre(THREE, fabriquer(e.id), { animations: anim(), cadrage: CADRAGES[e.id] || null });
     const obs = new MutationObserver(() => { const p = contenu.querySelector('[data-theatre]'); if (p && th.canvas.parentNode !== p) p.appendChild(th.canvas); });
     obs.observe(contenu, { childList: true, subtree: true }); theatre = { th, obs };
     const place = '<div class="mr-theatre" data-theatre></div>', milieu = th.anime ? K_EVENEMENT : 0;

@@ -1,3 +1,4 @@
+import {creerRestaurant23} from './restaurant23/modeles.mjs';
 import {creerRestaurant20} from './restaurant20/modeles.mjs';
 import {creerRestaurant18} from './restaurant18/modeles.mjs';
 import {creerRestaurant17} from './restaurant17/modeles.mjs';
@@ -27,6 +28,7 @@ import * as THREE from 'three';
 import {creerModele} from './equipements-individuels-modeles.mjs';
 // All catalogue entries produce geometry. Photos are references only.
 export function makeEquipment(s,H){
+ if(s.family==='restaurant23-scene')return creerRestaurant23(s);
  if(s.family==='restaurant20-prop')return creerRestaurant20(s);
  if(s.family==='restaurant18-scene'||s.family==='restaurant18-prop')return creerRestaurant18(s);
  if(s.family==='restaurant17-prop')return creerRestaurant17(s);
