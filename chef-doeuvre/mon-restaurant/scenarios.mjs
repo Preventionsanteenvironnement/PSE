@@ -31,6 +31,7 @@ export const TYPES_ETAPE = {
   cadeau: { nom: 'Un cadeau', emoji: '🎁' },
   maquestion: { nom: 'Ma question (je l’écris)', emoji: '✍️' },
   chercher: { nom: 'Un objet à trouver dans le restaurant', emoji: '🔎' },
+  scene: { nom: 'Une scène à observer', emoji: '🎬' },
 };
 
 export const SCENARIOS = [
@@ -142,6 +143,10 @@ export function nettoyer(sc) {
       if (e.type === 'chercher') { if (!/^[\w-]{2,60}$/.test(e.objet || '')) continue; etapes.push({ ...base, objet: e.objet, piece: ['reserve', 'cuisine', 'plonge', 'salle', 'terrasse'].includes(e.piece) ? e.piece : 'cuisine' }); }
       else etapes.push(base);
     }
+    else if (e.type === 'scene' && /^(resto18-scene-|resto16-nc-)[\w-]{1,50}$/.test(e.id || '')) {
+      const choix = (Array.isArray(e.choix) ? e.choix : []).map(c => court(c, 160).trim()).filter(Boolean).slice(0, 4);
+      etapes.push(court(e.q, 200).trim() && choix.length >= 2 ? { type: 'scene', id: e.id, q: court(e.q, 200), choix, retenir: court(e.retenir, 400) } : { type: 'scene', id: e.id });
+    }
     else if (e.type === 'cadeau' && Array.isArray(e.objets)) etapes.push({ type: 'cadeau', objets: e.objets.slice(0, 6).map(x => court(x, 60)), texte: court(e.texte, 200) });
   }
   if (!etapes.length) return null;
@@ -165,5 +170,6 @@ export function decrireEtape(e) {
   if (e.type === 'cadeau') return nom + ' : ' + e.objets.length + ' objet(s)';
   if (e.type === 'maquestion') return nom + ' : ' + e.q;
   if (e.type === 'chercher') return '🔎 Trouver un objet (' + e.piece + ') : ' + e.q;
+  if (e.type === 'scene') return '🎬 Scène : ' + e.id.replace(/^resto1[68]-(scene-|nc-)/, '') + (e.q ? ' — ' + e.q : '');
   return nom;
 }

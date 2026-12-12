@@ -6,6 +6,8 @@ import { SCENARIOS, TYPES_ETAPE, missionDuJour, nettoyer, versLien, depuisLien, 
 import { INCIDENTS, ETAPES } from './incidents.mjs';
 import { PANNES, ETAPES_PANNE } from './pannes.mjs';
 import { creerAnneauDanger } from './batiment/index.mjs';
+import { creerTheatre, K_EVENEMENT } from './theatre.mjs';
+import { SCENES_FICHES, EST_SCENE } from './scenes-fiches.mjs';
 
 const melanger = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const hasard = a => a[Math.floor(Math.random() * a.length)];
@@ -28,6 +30,8 @@ export function creerMissions(ctx) {
   const couche = document.getElementById('mr-bulles'), contenu = document.getElementById('mr-message-contenu'), dialogue = document.getElementById('mr-message');
   const v3 = new THREE.Vector3();
   let M = null; // la mission en cours
+  let theatre = null; // la scène 3D de l'étape « Une scène », détruite en fin d'étape ou si on arrête
+  function fermerTheatre() { if (theatre) { theatre.obs.disconnect(); theatre.th.detruire(); theatre = null; } }
 
   // ───────── Bulles, acteurs, bandeau ─────────
   const bulles = new Set();
@@ -303,6 +307,45 @@ export function creerMissions(ctx) {
     });
     return 0;
   }
+  // Une scène à observer (lot 18 : situation → événement interrompu → mesures ; lot 16 : avant / après).
+  async function etapeScene(e) {
+    const it = BY_ID[e.id]; if (!it || !EST_SCENE(e.id)) return 0;
+    const f = SCENES_FICHES.find(x => x.id === e.id) || {};
+    const titre = e.titre || f.titre || it.name.replace(/\s*\/.*$/, '').replace(/\s+—\s+(bonne pratique|à risque)$/, ''), texte = e.texte || f.texte || '', observer = f.observer || 'Regarde bien la scène.';
+    const q = e.q && e.choix?.length >= 2 ? { q: e.q, choix: e.choix, retenir: e.retenir } : f.question ? { q: f.question.q, choix: f.question.rep, retenir: f.question.pourquoi } : null;
+    fermerTheatre();
+    const th = creerTheatre(THREE, fabriquer(e.id), { animations: anim() });
+    const obs = new MutationObserver(() => { const p = contenu.querySelector('[data-theatre]'); if (p && th.canvas.parentNode !== p) p.appendChild(th.canvas); });
+    obs.observe(contenu, { childList: true, subtree: true }); theatre = { th, obs };
+    const place = '<div class="mr-theatre" data-theatre></div>', milieu = th.anime ? K_EVENEMENT : 0;
+    let err = 0;
+    th.jouer(milieu, 0);
+    await new Promise(res => {
+      const dessiner = () => montrer(`<div class="mr-incident">${place}<h2>${son(titre + '. ' + texte + ' ' + observer)}🎬 ${esc(titre)}</h2>${texte ? `<p class="mr-situation">${esc(texte)}</p>` : ''}<p class="mr-sous">${esc(observer)}</p>
+        <div class="mr-haut" style="justify-content:center"><button class="mr-btn" data-th-revoir>🔁 Revoir</button><button class="mr-btn mr-vert" data-th-suite>J’ai observé ▶</button></div></div>`, dessiner);
+      contenu.onclick = ev => {
+        if (ev.target.closest('[data-th-revoir]')) th.jouer(milieu, 0);
+        else if (ev.target.closest('[data-th-suite]')) { contenu.onclick = null; if (M) M.reprendre = null; res(); }
+      };
+      dessiner();
+    });
+    if (!M) return 0;
+    if (q) err = await qcm({ entete: place, ...q });
+    if (!M) return err;
+    th.jouer(1);
+    await new Promise(res => {
+      const t = th.anime ? 'Les bonnes mesures' : 'Après : c’est corrigé';
+      const dessiner = () => montrer(`<div class="mr-incident">${place}<h2>${son(t + '. ' + (q ? '' : f.question?.pourquoi || ''))}✅ ${t}</h2>${!q && f.question?.pourquoi ? `<p class="mr-retenir">${esc(f.question.pourquoi)}</p>` : ''}
+        <div class="mr-haut" style="justify-content:center"><button class="mr-btn" data-th-revoir>🔁 Revoir</button><button class="mr-btn mr-vert" data-th-suite>Suivant ▶</button></div></div>`, dessiner);
+      contenu.onclick = ev => {
+        if (ev.target.closest('[data-th-revoir]')) th.jouer(1, 0);
+        else if (ev.target.closest('[data-th-suite]')) { contenu.onclick = null; if (M) M.reprendre = null; res(); }
+      };
+      dessiner();
+    });
+    fermerTheatre();
+    return err;
+  }
   async function etapeChercher(e) {
     if (!BY_ID[e.objet]) return qcm({ q: e.q, choix: e.choix, retenir: e.retenir });
     dialogue.close();
@@ -316,7 +359,7 @@ export function creerMissions(ctx) {
     dialogue.close(); scene.remove(g); oterAnneau(ring);
     return err;
   }
-  const JOUEURS = { maquestion: e => qcm({ q: e.q, choix: e.choix, retenir: e.retenir }), chercher: etapeChercher, texte: etapeTexte, inspection: etapeInspection, trier: etapeTrier, questions: e => questions(e.banque, e.n), danger: etapeDanger, panne: etapePanne, client: etapeClient, cadeau: etapeCadeau };
+  const JOUEURS = { maquestion: e => qcm({ q: e.q, choix: e.choix, retenir: e.retenir }), chercher: etapeChercher, scene: etapeScene, texte: etapeTexte, inspection: etapeInspection, trier: etapeTrier, questions: e => questions(e.banque, e.n), danger: etapeDanger, panne: etapePanne, client: etapeClient, cadeau: etapeCadeau };
 
   // ───────── Jouer un scénario ─────────
   function remettreCadeaux(sc, liste) {
@@ -378,7 +421,7 @@ export function creerMissions(ctx) {
     if (g) gagner(g, pourquoi); else enregistrer();
     confettis(); ctx.verifierObjectifs(); ctx.redessiner();
   }
-  function finirScene() { for (const o of scene.children.filter(c => c.userData?.mission)) scene.remove(o); for (const a of [...acteurs]) oterActeur(a); for (const b of [...bulles]) oterBulle(b); for (const r of [...anneaux]) oterAnneau(r); contenu.onclick = null; }
+  function finirScene() { for (const o of scene.children.filter(c => c.userData?.mission)) scene.remove(o); for (const a of [...acteurs]) oterActeur(a); for (const b of [...bulles]) oterBulle(b); for (const r of [...anneaux]) oterAnneau(r); fermerTheatre(); contenu.onclick = null; }
   function quitter(silencieux) {
     if (!M) return; M.arret = true; const pa = M.panne; M = null; finirScene();
     if (pa && !etat().pannes?.[pa.uid]) { delete pa.panne; ctx.afficherObjet(pa); }
@@ -418,6 +461,7 @@ export function creerMissions(ctx) {
     danger: () => [['hasard', '🎲 Au hasard'], ...INCIDENTS.map(x => [x.id, x.titre])],
     panne: () => [['hasard', '🎲 Au hasard'], ...PANNES.map(x => [x.id, x.titre])],
     client: () => CLIENTS.map(x => [x.id, x.bulle + ' ' + x.titre]),
+    scene: () => Object.values(BY_ID).filter(it => EST_SCENE(it.id)).map(it => [it.id, (it.id.startsWith('resto16-') ? '↔️ ' : '🎬 ') + it.name]),
   };
   function htmlEditeur() {
     const b = brouillon;
@@ -445,6 +489,7 @@ export function creerMissions(ctx) {
     if (type === 'maquestion') return champsQ;
     if (type === 'chercher') return `<input data-ed-o="objet" list="mr-ed-objets" placeholder="L’objet (tape un nom : flaque, couteau, extincteur…)">${listeObjets()}
       <select data-ed-o="piece">${[['cuisine', 'Cuisine'], ['reserve', 'Réserve'], ['plonge', 'Plonge'], ['salle', 'Salle'], ['terrasse', 'Terrasse (si ouverte)']].map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>${champsQ}`;
+    if (type === 'scene') { const liste = OPTIONS_ETAPE.scene(); return `<select data-ed-o="choix">${liste.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('')}</select><small>Ta question (facultatif : sans question, l’élève regarde la scène puis les bonnes mesures).</small>${champsQ}`; }
     if (type === 'cadeau') return `<input data-ed-o="objets" list="mr-ed-objets" placeholder="L’objet offert (tape un nom : sapin, plante, tableau…)">${listeObjets()}<input data-ed-o="texte" placeholder="Message" maxlength="200">`;
     const liste = OPTIONS_ETAPE[type](), nb = type === 'trier' || type === 'questions';
     return `<select data-ed-o="choix">${liste.map(([k, t]) => `<option value="${esc(k)}">${esc(t)}</option>`).join('')}</select>${nb ? `<label>Nombre <input type="number" data-ed-o="n" min="1" max="20" value="${type === 'trier' ? 6 : 3}" style="width:3.5rem"></label>` : ''}`;
@@ -454,6 +499,7 @@ export function creerMissions(ctx) {
     if (t === 'texte') return o('titre') || o('texte') ? { type: 'texte', emoji: '📖', titre: o('titre'), texte: o('texte') } : null;
     if (t === 'inspection') { const nc = [...racine.querySelectorAll('[data-ed-nc]:checked')].map(x => x.dataset.edNc); return nc.length ? { type: 'inspection', nc } : { type: 'inspection', n: +o('n') || 3 }; }
     if (t === 'maquestion' || t === 'chercher') { const e = { type: t, q: o('q'), choix: [o('bon'), o('f1'), o('f2')].filter(Boolean), retenir: o('retenir') }; if (t === 'chercher') { e.objet = (o('objet') || '').trim(); e.piece = o('piece'); if (!BY_ID[e.objet]) return null; } return e; }
+    if (t === 'scene') { const e = { type: 'scene', id: o('choix') }; const ch = [o('bon'), o('f1'), o('f2')].filter(Boolean); if (o('q') && ch.length >= 2) Object.assign(e, { q: o('q'), choix: ch, retenir: o('retenir') }); return e; }
     if (t === 'cadeau') return { type: 'cadeau', objets: (o('objets') || '').split(',').map(s => s.trim()).filter(s => BY_ID[s]), texte: o('texte') };
     if (t === 'trier' || t === 'questions') return { type: t, banque: o('choix'), n: +o('n') || 3 };
     return { type: t, id: o('choix') };
