@@ -419,7 +419,7 @@ export function creerMissions(ctx) {
       <div class="mr-bilan"><div><span>${esc(sc.emoji)}</span><small>Mission</small><b>${esc(sc.titre)}</b></div><div><span>🎯</span><small>Erreurs</small><b>${erreurs}</b></div><div><span>€</span><small>Gagné</small><b>${g ? '+' + g : '—'}</b></div></div>
       <p class="mr-sous">${sc.essai ? 'C’était un essai : il ne rapporte pas d’euros.' : g ? '' : 'Déjà récompensée aujourd’hui : reviens demain, ou essaie une autre mission.'}${nCadeaux ? ' 🎁 Ton cadeau est dans « 📦 Mon stock ».' : ''}</p>
       <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div></div>`);
-    if (g) gagner(g, pourquoi); else enregistrer();
+    if (g) gagner(g, pourquoi, sc.essai ? null : 'mission:' + sc.id + ':' + aujourdhui()); else enregistrer();
     confettis(); ctx.verifierObjectifs(); ctx.redessiner();
   }
   function finirScene() { for (const o of scene.children.filter(c => c.userData?.mission)) scene.remove(o); for (const a of [...acteurs]) oterActeur(a); for (const b of [...bulles]) oterBulle(b); for (const r of [...anneaux]) oterAnneau(r); fermerTheatre(); contenu.onclick = null; }
@@ -555,7 +555,7 @@ export function creerMissions(ctx) {
     if (v.i > 0 && !s.niveauxPayes[v.i]) {
       s.niveauxPayes[v.i] = aujourdhui();
       if (dernierNiveau !== null) {
-        const g = 20 * v.i; s.pieces += g; s.gagne = (s.gagne || 0) + g; ctx.noterGain?.(s, g); // crédité tout de suite, dans la même sauvegarde que le marqueur
+        const g = 20 * v.i; s.pieces += g; s.gagne = (s.gagne || 0) + g; ctx.noterGain?.(s, g, 'niveau:' + v.i); // crédité tout de suite, dans la même sauvegarde que le marqueur
         ctx.majBourse?.(true); toast(`+${g} € <small style="display:block;font-weight:400">Nouveau niveau : ${esc(v.n.nom)}</small>`, true);
         const fete = () => { if (M || dialogue.open) { setTimeout(fete, 1200); return; } message(`<div class="mr-incident" style="text-align:center"><p style="font-size:3.4rem;margin:.2rem">${v.n.emoji}</p><h2>${son('Nouveau niveau ! Tu es ' + v.n.nom + '. ' + v.n.texte)}Nouveau niveau : ${esc(v.n.nom)} !</h2><p class="mr-retenir">${esc(v.n.texte)}</p><p class="mr-sous">+${g} €</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Bravo !</button></div></div>`); };
         setTimeout(fete, 900);

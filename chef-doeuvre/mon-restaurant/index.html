@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="cdo.css?v=20261104liste">
-<link rel="stylesheet" href="mon-restaurant/jeu.css?v=20261213o">
+<link rel="stylesheet" href="mon-restaurant/jeu.css?v=20261213p">
 <script type="importmap">{"imports":{"three":"./plateau-3d/assets/vendor/three.module.js","three/addons/utils/BufferGeometryUtils.js":"./plateau-3d/assets/vendor/BufferGeometryUtils.js","three/addons/":"./plateau-3d/assets/vendor/"}}</script>
 </head>
 <body class="mr">
@@ -76,6 +76,41 @@
 <script src="seances/s5-l-evenement-declencheur.js?v=20261103suivi1"></script>
 <script src="seances/s6-le-processus.js?v=20261103suivi1"></script>
 <script src="seances/s7-la-prevention.js?v=20261103suivi1"></script>
-<script type="module" src="mon-restaurant/jeu.mjs?v=20261213o"></script>
+<div id="mr-panne" class="mr-panne" hidden role="alert"></div>
+<script>
+// Audit Codex lot 32 (B1) : un message clair si l'ordinateur ne peut pas lancer le jeu, au lieu d'un écran vide.
+// Ce script ne dépend pas de Three.js : il s'affiche même si la 3D ou un fichier ne se charge pas.
+(function () {
+  var V = '20261213p';
+  function panne(titre, texte, detail) {
+    if (window.__mrPret && !detail) return;
+    var b = document.getElementById('mr-panne'); if (!b || (!b.hidden && b.dataset.grave)) return;
+    b.dataset.grave = '1';
+    b.innerHTML = '<div class="mr-panne-boite"><p class="mr-panne-ico">🖥️</p><h2>' + titre + '</h2><p>' + texte + '</p>' +
+      '<p><button class="mr-btn mr-vert" onclick="location.reload()">Recharger la page</button></p>' +
+      (detail ? '<details><summary>Pour le professeur</summary><p>' + String(detail).replace(/[<>&]/g, '') + '</p></details>' : '') + '</div>';
+    b.hidden = false;
+  }
+  window.__mrPanne = panne;
+  var gl = null;
+  try { var c = document.createElement('canvas'); gl = c.getContext('webgl2'); if (gl) { var x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } } catch (e) { gl = null; }
+  if (!gl) {
+    panne('Cet ordinateur ne peut pas afficher le jeu en 3D',
+      'Essaie avec Chrome, Edge ou Firefox à jour, ou sur un autre ordinateur. Ton restaurant n’est pas perdu.',
+      'WebGL 2 indisponible : accélération graphique désactivée dans le navigateur (Edge ou Chrome : Paramètres › Système › « Utiliser l’accélération graphique »), pilote de carte graphique trop ancien ou bloqué.');
+    return;
+  }
+  var erreur = function (ev) {
+    if (window.__mrPret) return;
+    var m = ev && (ev.message || (ev.reason && (ev.reason.message || ev.reason)) || (ev.target && ev.target.src)) || 'inconnue';
+    panne('Le jeu n’a pas pu se charger', 'Vérifie la connexion à Internet, puis recharge la page. Ton restaurant n’est pas perdu.', 'Erreur au chargement : ' + m);
+  };
+  addEventListener('error', erreur); addEventListener('unhandledrejection', erreur);
+  var s = document.createElement('script'); s.type = 'module'; s.src = 'mon-restaurant/jeu.mjs?v=' + V;
+  s.onerror = function () { erreur({ message: 'un fichier du jeu est introuvable ou bloqué (réseau, filtre du lycée).' }); };
+  document.body.appendChild(s);
+  setTimeout(function () { if (!window.__mrPret) { var c = document.getElementById('mr-chargement'); if (c) c.innerHTML = 'Construction du restaurant…<br><small style="font-size:1rem">Le chargement est long. Si rien ne change, <a href="javascript:location.reload()">recharge la page</a>.</small>'; } }, 30000);
+})();
+</script>
 </body>
 </html>

@@ -57,9 +57,9 @@ function pluie(n) {
     p.style.animationDelay = (i * 45) + 'ms'; document.body.append(p); setTimeout(() => p.remove(), 1400 + i * 45);
   }
 }
-function gagner(n, pourquoi) {
+function gagner(n, pourquoi, cle) {
   if (!n) return;
-  etat.pieces += n; etat.gagne += n; S.noterGain(etat, n); majBourse(true); pluie(n);
+  etat.pieces += n; etat.gagne += n; S.noterGain(etat, n, cle); majBourse(true); pluie(n);
   toast(`+${fmt(n)} € <small style="display:block;font-weight:400">${esc(pourquoi)}</small>`, true);
   enregistrer(); verifierObjectifs();
 }
@@ -74,24 +74,57 @@ $('#mr-message').addEventListener('click', e => { if (e.target.closest('[data-fe
 let minuterie = null;
 // Relecture R1 (B5) : on dit la vérité sur l'enregistrement, et un envoi raté est retenté tout seul.
 let essaisEnvoi = 0;
+const occupe = () => vie?.enService?.() || missions?.enMission?.();
 function enregistrer() {
   etat.maj = new Date().toISOString();
   missions?.majNiveau();
-  const local = S.ecrireLocal(code, etat);
+  const r = S.ecrireLocal(code, etat);
+  if (r.fusionne) appliquerEtat(r.s, '🔄 Ton restaurant a été réuni avec ce que tu as fait dans un autre onglet.');
   clearTimeout(minuterie);
-  if (!S.enLigne(code)) { statut(local ? 'Code d’essai : enregistré sur cet ordinateur seulement.' : '⚠️ Impossible d’enregistrer sur cet ordinateur (mémoire pleine ou navigation privée).', !local); return; }
+  if (!S.enLigne(code)) { statut(r.ok ? 'Code d’essai : enregistré sur cet ordinateur seulement.' : '⚠️ Impossible d’enregistrer sur cet ordinateur (mémoire pleine ou navigation privée).', !r.ok); return; }
   statut('Enregistrement…');
   minuterie = setTimeout(envoyer, 1500);
 }
-async function envoyer() {
+// Audit Codex lot 32 (B3, I2) : l'envoi passe par une transaction ; si un autre ordinateur a écrit
+// entre-temps, les deux versions sont réunies (achats, gains, objets) au lieu que la plus récente écrase l'autre.
+let envoiEnCours = false;
+async function envoyer(depart = false) {
   clearTimeout(minuterie);
-  const ok = await S.ecrireEnLigne(code, etat);
-  if (ok) { essaisEnvoi = 0; statut('☁️ Enregistré en ligne.'); return; }
+  if (!S.enLigne(code) || !etat) return;
+  if (envoiEnCours || (!depart && occupe())) { minuterie = setTimeout(envoyer, 5000); return; }
+  envoiEnCours = true;
+  const r = await S.synchroniser(code, etat);
+  envoiEnCours = false;
+  if (r.ok) {
+    essaisEnvoi = 0;
+    if (r.fusionne) {
+      // Ce qui a été fait ici pendant l'envoi est gardé aussi.
+      const nouveau = S.egalSansMaj(etat, r.envoye) ? r.s : (S.reunir(r.envoye, etat, r.s) || r.s);
+      appliquerEtat(nouveau, '🔄 Ton restaurant a été mis à jour avec ce que tu as fait sur un autre ordinateur.');
+    }
+    const w = S.ecrireLocal(code, etat); if (w.fusionne) appliquerEtat(w.s);
+    if (!S.egalSansMaj(etat, r.s)) { statut('Enregistrement…'); minuterie = setTimeout(envoyer, 1500); return; }
+    statut(depart ? '☁️ Ton restaurant est à jour.' : '☁️ Enregistré en ligne.');
+    return;
+  }
   essaisEnvoi++;
-  statut(S.ecrireLocal(code, etat) ? '⚠️ Pas encore envoyé : gardé sur cet ordinateur, nouvel essai bientôt.' : '⚠️ Rien n’a pu être enregistré. Ne ferme pas la page.', true);
+  statut(depart ? '⚠️ Pas de réseau : ton restaurant est sur cet ordinateur, il sera envoyé dès que possible.' : '⚠️ Pas encore envoyé : gardé sur cet ordinateur, nouvel essai bientôt.', true);
   minuterie = setTimeout(envoyer, Math.min(60000, 5000 * essaisEnvoi));
 }
-addEventListener('online', () => { if (essaisEnvoi) envoyer(); });
+addEventListener('online', () => { if (code && S.enLigne(code)) envoyer(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && minuterie && code && S.enLigne(code) && !occupe()) envoyer(); });
+// Un autre onglet a enregistré ce même restaurant : on reprend son travail ici.
+addEventListener('storage', ev => {
+  if (!code || !etat || !ev.key || !ev.key.endsWith('-jeton:' + code) || occupe()) return;
+  const r = S.suivreAutreOnglet(code, etat);
+  if (r?.change) appliquerEtat(r.s, '🔄 Ton restaurant a été mis à jour depuis un autre onglet.');
+});
+function appliquerEtat(s, msg) {
+  etat = s; E.appliquerModele(etat.modele);
+  construireBatiment(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide();
+  if (panneau) dessinerPanneau();
+  if (msg) toast(msg);
+}
 const statut = (t, alerte = false) => { const e = $('#mr-statut'); e.textContent = t; e.classList.toggle('alerte', alerte); };
 
 // ───────────────────────── Scène 3D ─────────────────────────
@@ -786,15 +819,15 @@ $('#mr-message-contenu').addEventListener('click', ev => {
 $('#mr-message').addEventListener('close', () => { cuisine = null; $('#mr-message').classList.remove('mr-large'); if (panneau === 'carte') dessinerPanneau(); });
 function recompenserPlat(r) {
   etat.carte = etat.carte || {}; const f = etat.carte[r.id], j = aujourdhui();
-  if (!f) { etat.carte[r.id] = { n: 1, jour: j }; gagner(E.GAINS.exoPremier, 'Nouveau plat à la carte : ' + r.nom); }
-  else if (f.jour !== j) { f.n++; f.jour = j; gagner(E.GAINS.exoRefait, 'Plat cuisiné : ' + r.nom); }
+  if (!f) { etat.carte[r.id] = { n: 1, jour: j }; gagner(E.GAINS.exoPremier, 'Nouveau plat à la carte : ' + r.nom, 'carte:' + r.id); }
+  else if (f.jour !== j) { f.n++; f.jour = j; gagner(E.GAINS.exoRefait, 'Plat cuisiné : ' + r.nom, 'carte:' + r.id + ':' + j); }
   else { f.n++; enregistrer(); }
   verifierObjectifs();
 }
 
 // ───────────────────────── Contrôle, étoiles, guide ─────────────────────────
 function verifierControles() {
-  for (const c of E.CONTROLES) if (c.test(etat.objets, etat) && !etat.controles[c.id]) { etat.controles[c.id] = aujourdhui(); toast(`🏅 Badge : ${esc(c.titre)}`); gagner(E.GAINS.controle, 'Contrôle : ' + c.titre); }
+  for (const c of E.CONTROLES) if (c.test(etat.objets, etat) && !etat.controles[c.id]) { etat.controles[c.id] = aujourdhui(); toast(`🏅 Badge : ${esc(c.titre)}`); gagner(E.GAINS.controle, 'Contrôle : ' + c.titre, 'controle:' + c.id); }
   majEtoiles(); if (panneau === 'controle' || panneau === 'agrandir') dessinerPanneau();
 }
 function majEtoiles() { missions.majNiveau(); const n = E.etoiles(etat.objets, etat); $('#mr-etoiles').textContent = '★'.repeat(n) + '☆'.repeat(5 - n); $('#mr-etoiles').title = n + ' étoiles sur 5'; }
@@ -803,7 +836,7 @@ function verifierObjectifs() {
   if (!etat.ouvertureMateriel && O.bilan(etat.objets, etat).manquent.every(m => m.z.id === 'equipe')) etat.ouvertureMateriel = aujourdhui();
   for (const ob of E.OBJECTIFS) {
     if (etat.objectifs[ob.id]) continue;
-    if (ob.test(etat)) { etat.objectifs[ob.id] = aujourdhui(); gagner(E.GAINS.objectif, 'Étape réussie : ' + ob.texte); return; }
+    if (ob.test(etat)) { etat.objectifs[ob.id] = aujourdhui(); gagner(E.GAINS.objectif, 'Étape réussie : ' + ob.texte, 'objectif:' + ob.id); return; }
     break;
   }
   majGuide();
@@ -861,7 +894,7 @@ function etapeVisite() {
 function finVisite() {
   const { b } = visite; visite = null;
   if (!b.manquent.length) {
-    if (!etat.ouverture.autorisee) { etat.ouverture.autorisee = aujourdhui(); majPanneaux(); gagner(E.GAINS.objectif * 5, 'Autorisation d’ouvrir obtenue'); }
+    if (!etat.ouverture.autorisee) { etat.ouverture.autorisee = aujourdhui(); majPanneaux(); gagner(E.GAINS.objectif * 5, 'Autorisation d’ouvrir obtenue', 'ouverture'); }
     enregistrer(); verifierObjectifs();
     message(`<div class="mr-certificat"><h2>${son('Avis favorable. Ton restaurant a l’autorisation d’ouvrir. Tu peux accueillir tes premiers clients.')}📜 Avis favorable</h2>
       <p>L’inspecteur d’hygiène de la DDPP a vérifié chaque pièce de <b>« ${esc(etat.nom || 'Mon restaurant')} »</b>.</p><p class="tampon">AUTORISÉ À OUVRIR</p>
@@ -920,8 +953,8 @@ function dessinerExo(sid, i) {
 }
 function recompenserExo(sid, i) {
   const k = sid + '#' + i, f = etat.exos[k], j = aujourdhui();
-  if (!f) { etat.exos[k] = { n: 1, jour: j }; gagner(E.GAINS.exoPremier, 'Exercice réussi !'); }
-  else if (f.jour !== j) { f.n++; f.jour = j; gagner(E.GAINS.exoRefait, 'Exercice refait : bravo !'); }
+  if (!f) { etat.exos[k] = { n: 1, jour: j }; gagner(E.GAINS.exoPremier, 'Exercice réussi !', 'exo:' + k); }
+  else if (f.jour !== j) { f.n++; f.jour = j; gagner(E.GAINS.exoRefait, 'Exercice refait : bravo !', 'exo:' + k + ':' + j); }
   else { f.n++; enregistrer(); toast('✅ Bien joué ! Déjà récompensé aujourd’hui : reviens demain.'); }
   const z = $('#mr-zone-exo'); if (z) { const p = document.createElement('div'); p.className = 'mr-haut'; p.style.marginTop = '1rem'; p.innerHTML = `<button class="mr-btn mr-or" data-g="suivant:${sid}:${i}">Exercice suivant →</button><button class="mr-btn mr-gris" data-g="fermer">🏠 Retour au restaurant</button>`; z.after(p); }
 }
@@ -977,7 +1010,7 @@ fc.addEventListener('click', ev => {
   else if (a === 'suivant') { const s = seances().find(z => z.id === x), ordre = s.exercices.map((b, i) => i).filter(i => window.CDO_EX.TYPES[s.exercices[i].type]); const k = ordre.indexOf(+y); if (k >= 0 && k < ordre.length - 1) dessinerExo(x, ordre[k + 1]); else { ongletGagner = 'exos'; dessinerGagner(); } }
   else if (a === 'quiz-go') nouveauQuiz();
   else if (a === 'rep') repondre(g.slice(4));
-  else if (a === 'p3d') { const n = S.notesParcours3d(code)[x]; if (n != null && !etat.bonus3d[x]) { const v = Math.round(n * E.GAINS.parcours3d); etat.bonus3d[x] = v; gagner(v, 'Parcours 3D : ' + E.PARCOURS_3D.find(p => p.id === x).nom); dessinerGagner(); } }
+  else if (a === 'p3d') { const n = S.notesParcours3d(code)[x]; if (n != null && !etat.bonus3d[x]) { const v = Math.round(n * E.GAINS.parcours3d); etat.bonus3d[x] = v; gagner(v, 'Parcours 3D : ' + E.PARCOURS_3D.find(p => p.id === x).nom, 'p3d:' + x); dessinerGagner(); } }
 });
 
 // ───────────────────────── Aide ─────────────────────────
@@ -993,7 +1026,7 @@ $('#mr-aide').onclick = aide;
 function demanderCode() {
   $('#mr-chargement').textContent = '';
   message(`<div class="mr-code"><h2>Mon restaurant</h2><p>Entre ton code du chef-d’œuvre.</p><input id="mr-in-code" maxlength="8" autocomplete="off" aria-label="Mon code"><button class="mr-btn mr-vert" id="mr-ok-code" style="width:100%">Entrer</button><p class="mr-sous" id="mr-err-code"></p></div>`);
-  const go = () => { const c = S.codeValide($('#mr-in-code').value); if (!c) { $('#mr-err-code').textContent = 'Ce code n’est pas reconnu.'; return; } S.ouvrirSession(c); $('#mr-message').close(); demarrer(c); };
+  const go = () => { const c = S.codeValide($('#mr-in-code').value); if (!c) { $('#mr-err-code').textContent = 'Ce code n’est pas reconnu.'; return; } S.ouvrirSession(c); $('#mr-message').close(); lancer(c); };
   $('#mr-ok-code').onclick = go; $('#mr-in-code').onkeydown = e => { if (e.key === 'Enter') go(); };
 }
 let horloge = new THREE.Clock();
@@ -1021,10 +1054,17 @@ function choisirModele() {
 }
 async function demarrer(c) {
   code = c; $('#mr-chargement').hidden = true;
-  if (S.existeLocal(code)) etat = S.lireLocal(code);
+  // Audit Codex lot 32 (B2) : une sauvegarde illisible est mise de côté (jamais effacée sans copie), puis on reprend en ligne.
+  const abimee = S.existeLocal(code) && !(etat = S.lireLocal(code));
+  if (etat) S.retenirLecture(code, etat);
   else {
     let enLigneTrouve = null;
-    if (S.enLigne(code)) { const r = await S.lireEnLigne(code); if (r.ok && r.s) enLigneTrouve = r.s; }
+    if (S.enLigne(code)) {
+      statut('Lecture de ton restaurant en ligne…');
+      const r = await S.lireEnLigne(code);
+      if (r.ok && r.s) { enLigneTrouve = r.s; S.ecrireBase(code, r.rev, r.s); }
+    }
+    if (abimee) message(`<h2>Sauvegarde abîmée</h2><p>La sauvegarde de ton restaurant sur cet ordinateur était abîmée. Une copie a été mise de côté pour ton professeur.</p><p>${enLigneTrouve ? 'Ton restaurant a été repris depuis la sauvegarde en ligne.' : 'Aucune sauvegarde en ligne n’a été trouvée : préviens ton professeur avant de recommencer.'}</p><div class="mr-haut"><button class="mr-btn mr-vert" data-fermer>D’accord</button></div>`);
     etat = enLigneTrouve || S.etatNeuf(code, await choisirModele());
     if (enLigneTrouve) S.ecrireLocal(code, etat);
   }
@@ -1035,13 +1075,8 @@ async function demarrer(c) {
   majBourse(); majEtoiles(); majStock(); verifierObjectifs();
   redimensionner(); $('#mr-chargement').hidden = true; boucle();
   if (!etat.maj) { for (const c of E.CONTROLES) if (c.test(etat.objets, etat)) etat.controles[c.id] = 'depart'; etat.maj = new Date(0).toISOString(); S.ecrireLocal(code, etat); setTimeout(aide, 400); }
-  const majDepart = etat.maj || '';
-  statut(S.enLigne(code) ? 'Lecture de ton restaurant en ligne…' : 'Code d’essai : enregistré sur cet ordinateur seulement.');
-  if (S.enLigne(code)) {
-    const r = await S.lireEnLigne(code);
-    if (r.ok && r.s && (r.s.maj || '') > majDepart) { etat = S.fusionner(etat, r.s); E.appliquerModele(etat.modele); construireBatiment(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majGuide(); }
-    statut(r.ok ? '☁️ Ton restaurant est à jour.' : '⚠️ Pas de réseau : ton restaurant est sur cet ordinateur.');
-  }
+  if (S.enLigne(code)) { statut('Lecture de ton restaurant en ligne…'); await envoyer(true); } // I2 : on envoie aussi ce qui n'était pas encore parti
+  else statut('Code d’essai : enregistré sur cet ordinateur seulement.');
   verifierControles();
   missions.lienRecu();
 }
@@ -1059,5 +1094,8 @@ const missions = creerMissions({ RECETTES, THREE, scene, camera, BY_ID, E, fabri
 $('#mr-niveau').onclick = () => { missions.voir('album'); ouvrirPanneau('missions'); };
 $('#mr-panneau').addEventListener('change', ev => { if (panneau === 'missions' && missions.changement(ev.target)) dessinerPanneau(); });
 $('#mr-ouvrir').onclick = () => (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : ouvrirRestaurant());
-const c0 = S.codeSession(); if (c0) demarrer(c0); else demanderCode();
+// Audit Codex lot 32 (B1) : si le démarrage échoue, un message clair (index.html) au lieu d'un écran figé.
+const lancer = c => demarrer(c).catch(e => { console.error('Démarrage', e); window.__mrPanne?.('Le jeu n’a pas pu ouvrir ton restaurant', 'Recharge la page. Si cela recommence, préviens ton professeur : ton restaurant n’est pas effacé.', 'Erreur au démarrage : ' + (e?.message || e)); });
+const c0 = S.codeSession(); if (c0) lancer(c0); else demanderCode();
+window.__mrPret = true;
 window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, missions, reglerCiel, calculerPlace, posesDessus };

@@ -118,7 +118,7 @@ export function creerEcole(ctx) {
     if (note === 10 && !f.parfait) { f.parfait = true; gain += GAINS_ECOLE.parfait; lignes.push(`Premier 10/10 : +${GAINS_ECOLE.parfait} €`); }
     let badge = false;
     if (!e.ecoleBadges[theme.id] && theme.exercices.every(x => e.ecole[x.id]?.meilleure === 10)) { e.ecoleBadges[theme.id] = aujourdhui(); gain += GAINS_ECOLE.theme; badge = true; lignes.push(`Badge « ${theme.badge} » : +${GAINS_ECOLE.theme} €`); }
-    if (gain) ctx.gagner(gain, 'École du chef : ' + ex.titre); else ctx.enregistrer();
+    if (gain) ctx.gagner(gain, 'École du chef : ' + ex.titre, 'ecole:' + ex.id + ':' + avant + ':' + f.meilleure); else ctx.enregistrer();
     const et = etoiles(note), msg = note === 10 ? 'Parfait !' : note >= 8 ? 'Très bien !' : note >= 6 ? 'C’est réussi !' : 'Continue, tu progresses !';
     fc.innerHTML = ctx.entete(`${ex.emoji} ${esc(ex.titre)}`, 'ecole-theme') + `<div class="ec-fin">
       <div class="ec-note ec-entre"><span class="gros">${note}</span><span class="sur">/ 10</span></div>

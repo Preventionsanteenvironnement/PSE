@@ -3,6 +3,9 @@
 // Les codes ESSAI / PROF ne sont jamais envoyés.
 import * as E from './economie.mjs';
 import { fusionnerEcole } from './ecole.mjs';
+import { BY_ID } from './bibliotheque-3d/catalogue.mjs';
+import { fusion3, copie, egalSansMaj } from './fusion.mjs';
+const SPECIAUX = { ecole: (a, b) => fusionnerEcole(a, b), ecoleBadges: (a, b) => ({ ...b, ...a }) };
 
 const CLE = 'cdo-psr-2026';
 export const CODES_ESSAI = ['ESSAI', 'PROF', 'PROFPSE', 'PROFPSR'];
@@ -31,22 +34,84 @@ export function etatNeuf(code, modele) {
     stats: { achats: 0, poses: 0, deco: 0 }, maj: '',
   };
 }
+// Réparer une sauvegarde lue (audit Codex lot 32, B2) : chaque champ est contrôlé, un objet inconnu
+// est mis de côté (objetsInconnus) au lieu de faire planter le jeu. Renvoie null si rien n'est lisible.
+const SORTE = v => Array.isArray(v) ? 'liste' : v === null ? 'vide' : typeof v;
+const PEUT_ETRE_VIDE = new Set(['ouvertureMateriel']);
+const nombre = (v, d = 0) => (Number.isFinite(v) ? v : d);
+const nouvelUid = () => 'o' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function reparer(s, code) {
+  if (!s || SORTE(s) !== 'object') return null;
+  if (typeof s.v === 'number' && s.v > E.VERSION) return null; // sauvegarde d'une version plus récente du jeu : on n'y touche pas
+  s.v = E.VERSION;
   const n = etatNeuf(code);
-  if (!s || typeof s !== 'object' || s.v !== E.VERSION) return n;
-  if (!s.modele) s.modele = 'brasserie'; // restaurants créés avant les 3 modèles
-  for (const k of Object.keys(n)) if (s[k] === undefined) s[k] = n[k];
+  for (const k of Object.keys(n)) {
+    if (s[k] === undefined) { s[k] = n[k]; continue; }
+    if (PEUT_ETRE_VIDE.has(k) && (s[k] === null || SORTE(s[k]) === 'object')) continue;
+    if (SORTE(s[k]) !== SORTE(n[k])) s[k] = n[k];
+  }
+  if (!E.MODELES.some(m => m.id === s.modele)) s.modele = 'brasserie';
+  for (const k of ['pieces', 'gagne', 'inspections', 'livraisons']) s[k] = nombre(s[k], n[k]);
   s.stats = { ...n.stats, ...s.stats }; s.quiz = { ...n.quiz, ...s.quiz }; s.services = { ...n.services, ...s.services };
   s.equipe = { chef: { ...n.equipe.chef, ...s.equipe?.chef }, serveur: { ...n.equipe.serveur, ...s.equipe?.serveur } };
+  if (SORTE(s.ouverture) !== 'object') s.ouverture = n.ouverture;
+  const inconnus = Array.isArray(s.objetsInconnus) ? s.objetsInconnus : [], uids = new Set();
+  s.objets = s.objets.filter(o => {
+    if (SORTE(o) !== 'object' || typeof o.type !== 'string') return false;
+    if (!BY_ID[o.type]) { inconnus.push(o); return false; }
+    if (typeof o.uid !== 'string' || uids.has(o.uid)) o.uid = nouvelUid();
+    uids.add(o.uid);
+    for (const k of ['x', 'z', 'r']) if (!Number.isFinite(o[k])) { o[k] = 0; o.place = false; }
+    o.place = !!o.place; o.prix = nombre(o.prix);
+    return true;
+  });
+  if (inconnus.length) s.objetsInconnus = inconnus; else delete s.objetsInconnus;
+  s.salaries = s.salaries.filter(x => SORTE(x) === 'object' && typeof x.poste === 'string');
+  if (s.journal !== undefined) s.journal = Array.isArray(s.journal) ? s.journal.filter(x => Array.isArray(x) && typeof x[0] === 'string') : [];
+  for (const k of ['solsAchetes', 'peinturesAchetees', 'agrandi']) s[k] = s[k].filter(x => typeof x === 'string');
   return s;
 }
-export function existeLocal(code) { try { return !!localStorage.getItem(CLE + '-restaurant:' + code); } catch (e) { return false; } }
+const cleLocale = code => CLE + '-restaurant:' + code;
+// Copie de secours d'une sauvegarde illisible, avant tout remplacement (3 dernières gardées).
+function mettreDeCote(code, brut) {
+  try {
+    const k = CLE + '-secours:' + code, l = JSON.parse(localStorage.getItem(k) || '[]');
+    l.push([new Date().toISOString(), brut]); localStorage.setItem(k, JSON.stringify(l.slice(-3)));
+  } catch (e) {}
+}
+export function existeLocal(code) { try { return !!localStorage.getItem(cleLocale(code)); } catch (e) { return false; } }
+// Renvoie l'état, ou null si la sauvegarde est absente ou illisible (elle est alors mise de côté, jamais effacée sans copie).
 export function lireLocal(code) {
-  try { return reparer(JSON.parse(localStorage.getItem(CLE + '-restaurant:' + code) || 'null'), code); } catch (e) { return etatNeuf(code); }
+  let brut = null;
+  try { brut = localStorage.getItem(cleLocale(code)); } catch (e) { return null; }
+  if (!brut) return null;
+  let s = null; try { s = reparer(JSON.parse(brut), code); } catch (e) { s = null; }
+  if (!s) mettreDeCote(code, brut);
+  return s;
 }
+// Écrire sur cet ordinateur. Si un AUTRE ONGLET a écrit depuis la dernière lecture de celui-ci,
+// les deux versions sont réunies (fusion3) au lieu d'écraser son travail (audit Codex B3).
+const memoire = {}; // code → { jeton, base } propre à cet onglet
+const cleJeton = code => CLE + '-jeton:' + code;
+const nouveauJeton = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+export function retenirLecture(code, s) { try { memoire[code] = { jeton: localStorage.getItem(cleJeton(code)), base: copie(s) }; } catch (e) {} }
 export function ecrireLocal(code, s) {
-  try { localStorage.setItem(CLE + '-restaurant:' + code, JSON.stringify(s)); return true; } catch (e) { return false; }
+  let r = s, fusionne = false;
+  try {
+    const m = memoire[code], actuel = localStorage.getItem(cleJeton(code));
+    if (m && actuel && actuel !== m.jeton) {
+      const autre = lireLocal(code);
+      const f = autre && fusion3(m.base, s, autre, SPECIAUX);
+      if (f) { r = f; fusionne = !egalSansMaj(f, s); }
+    }
+    const j = nouveauJeton();
+    localStorage.setItem(cleLocale(code), JSON.stringify(r)); localStorage.setItem(cleJeton(code), j);
+    memoire[code] = { jeton: j, base: copie(r) };
+    return { ok: true, s: r, fusionne };
+  } catch (e) { return { ok: false, s: r, fusionne }; }
 }
+// Un autre onglet a-t-il écrit ce restaurant depuis notre dernière lecture ?
+export function autreOngletAEcrit(code) { try { const m = memoire[code]; return !!(m && localStorage.getItem(cleJeton(code)) !== m.jeton); } catch (e) { return false; } }
 // Notes des parcours du plateau 3D (lues dans le parcours du chef-d'œuvre, sur cet ordinateur).
 export function notesParcours3d(code) {
   try {
@@ -70,33 +135,74 @@ async function firebase() {
   } catch (e) { return null; }
 }
 export const enLigne = code => !CODES_ESSAI.includes(code);
+// Essais automatiques seulement (faux serveur en mémoire) : jamais utilisé par le jeu.
+export function __essaiServeur(faux) { fb = faux; }
+const docEnLigne = (f, code) => f.fs.doc(f.db, 'resultats', code, 'stats', DOC);
+// Dernière version commune avec le serveur (révision + contenu), gardée sur cet ordinateur.
+const cleBase = code => CLE + '-base:' + code;
+function lireBase(code) { try { const b = JSON.parse(localStorage.getItem(cleBase(code)) || 'null'); return b && Number.isFinite(b.rev) && b.s ? b : null; } catch (e) { return null; } }
+export function ecrireBase(code, rev, s) { try { localStorage.setItem(cleBase(code), JSON.stringify({ rev, s })); } catch (e) {} }
+// La révision voyage DANS le texte « restaurant » (champ _rev) : le document en ligne garde exactement
+// les mêmes champs qu'avant, pour ne rien changer aux règles du serveur ni au cockpit.
+const lireDoc = (snap, code) => {
+  if (!snap.exists()) return { s: null, rev: 0 };
+  let brut = null; try { brut = JSON.parse(snap.data().restaurant || 'null'); } catch (e) { brut = null; }
+  const rev = Number(brut?._rev) || 0; if (brut) delete brut._rev;
+  const s = reparer(brut, code);
+  return { s, rev, illisible: !s };
+};
+const contenuDoc = (code, s, rev, f) => ({
+  eleveCode: code, classe: 'C1PSR', type: 'cdo_restaurant', restaurant: JSON.stringify({ ...s, _rev: rev }),
+  pieces: s.pieces, gagne: s.gagne, etoiles: E.etoiles(s.objets, s), maj: s.maj, updatedAt: f.fs.serverTimestamp(),
+});
 export async function lireEnLigne(code) {
   if (!enLigne(code)) return { ok: true, s: null };
   const f = await firebase(); if (!f) return { ok: false };
-  try {
-    const snap = await f.fs.getDoc(f.fs.doc(f.db, 'resultats', code, 'stats', DOC));
-    return { ok: true, s: snap.exists() ? reparer(JSON.parse(snap.data().restaurant || 'null'), code) : null };
-  } catch (e) { return { ok: false }; }
+  try { const d = lireDoc(await f.fs.getDoc(docEnLigne(f, code)), code); return { ok: true, ...d }; } catch (e) { return { ok: false }; }
 }
-export async function ecrireEnLigne(code, s) {
-  if (!enLigne(code)) return true;
-  const f = await firebase(); if (!f) return false;
+// Synchroniser avec le serveur, dans une TRANSACTION (audit Codex B3, I2) : si personne n'a écrit depuis
+// notre dernière version commune, on envoie ; sinon on réunit les deux versions, puis on envoie le résultat.
+// Renvoie { ok, s (état à garder), fusionne (true si l'autre appareil a apporté des changements), envoye }.
+export async function synchroniser(code, etat) {
+  if (!enLigne(code)) return { ok: true, s: etat, fusionne: false };
+  const f = await firebase(); if (!f) return { ok: false };
+  const envoye = copie(etat), base = lireBase(code), ref = docEnLigne(f, code);
+  // À partir de la version en ligne d : que faut-il écrire ? (null = rien de neuf)
+  const calcul = d => {
+    let s = envoye, fusionne = false;
+    if (d.s && base && base.rev === d.rev && egalSansMaj(envoye, base.s)) return { s, rev: d.rev, fusionne, ecrire: false };
+    if (d.s && !(base && base.rev === d.rev)) {
+      const r = base ? fusion3(base.s, envoye, d.s, SPECIAUX) : fusionner(envoye, d.s);
+      if (r) { s = r; fusionne = !egalSansMaj(r, envoye); }
+    }
+    return { s, rev: d.rev + 1, fusionne, ecrire: true };
+  };
+  let res = null;
   try {
-    await f.fs.setDoc(f.fs.doc(f.db, 'resultats', code, 'stats', DOC), {
-      eleveCode: code, classe: 'C1PSR', type: 'cdo_restaurant', restaurant: JSON.stringify(s),
-      pieces: s.pieces, gagne: s.gagne, etoiles: E.etoiles(s.objets), maj: s.maj, updatedAt: f.fs.serverTimestamp(),
-    }, { merge: true });
-    return true;
-  } catch (e) { return false; }
+    await f.fs.runTransaction(f.db, async t => {
+      res = calcul(lireDoc(await t.get(ref), code));
+      if (res.ecrire) t.set(ref, contenuDoc(code, res.s, res.rev, f), { merge: true });
+    });
+  } catch (e) {
+    console.warn('Envoi (transaction)', e);
+    if (e?.code !== 'permission-denied' && e?.code !== 'failed-precondition') return { ok: false };
+    // Si le serveur refuse les transactions : même calcul, en lecture puis écriture simples.
+    try {
+      res = calcul(lireDoc(await f.fs.getDoc(ref), code));
+      if (res.ecrire) await f.fs.setDoc(ref, contenuDoc(code, res.s, res.rev, f), { merge: true });
+    } catch (e2) { console.warn('Envoi', e2); return { ok: false }; }
+  }
+  ecrireBase(code, res.rev, res.s);
+  return { ok: true, s: res.s, fusionne: res.fusionne, envoye };
 }
-// Deux versions (ordinateur / en ligne) : on garde la plus récente ; les récompenses déjà
-// touchées sont réunies, pour qu'aucune ne soit payée deux fois.
-// Journal des gains : chaque gain porte un identifiant. À la fusion, un gain fait sur l'autre
-// appareil (absent de la version gardée) est rajouté aux pièces : rien n'est perdu, rien n'est doublé.
+// Ancienne méthode, utilisée une seule fois quand aucune version commune n'est connue
+// (restaurants créés avant le 13/12/2026) : on garde la plus récente, les gains de l'autre sont rajoutés.
 const MAX_JOURNAL = 1500;
-export function noterGain(s, n) {
+// cle : récompense unique (ex. « exo:12:2026-12-13 ») ; deux appareils qui la touchent ne la comptent qu'une fois.
+export function noterGain(s, n, cle) {
   if (!n) return; s.journal = s.journal || [];
-  s.journal.push([Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, Date.now()]);
+  const g = [Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, Date.now()]; if (cle) g.push(cle);
+  s.journal.push(g);
   if (s.journal.length > MAX_JOURNAL) s.journal.splice(0, s.journal.length - MAX_JOURNAL);
 }
 export function fusionner(a, b) {
@@ -118,3 +224,14 @@ export function fusionner(a, b) {
   for (const k of ['inspections', 'livraisons']) out[k] = Math.max(o[k] || 0, r[k] || 0);
   return out;
 }
+export function reunir(base, a, b) { return fusion3(base, a, b, SPECIAUX); }
+// Un autre onglet vient d'enregistrer ce restaurant : on reprend son travail sans perdre celui-ci.
+// Pas de nouvelle écriture si cet onglet n'apporte rien (évite que deux onglets se répondent sans fin).
+export function suivreAutreOnglet(code, etat) {
+  const m = memoire[code]; if (!m || !autreOngletAEcrit(code)) return null;
+  const autre = lireLocal(code); if (!autre) return null;
+  const f = fusion3(m.base, etat, autre, SPECIAUX) || autre;
+  if (egalSansMaj(f, autre)) { retenirLecture(code, autre); return { s: autre, change: !egalSansMaj(autre, etat) }; }
+  const r = ecrireLocal(code, etat); return { s: r.s, change: !egalSansMaj(r.s, etat) };
+}
+export { egalSansMaj };
