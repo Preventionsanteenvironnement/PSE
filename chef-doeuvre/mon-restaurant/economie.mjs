@@ -18,7 +18,14 @@ export const GAINS = {
   servicesParJour: 3,  // services payés par jour (ensuite : pour le plaisir)
   incident: 10,        // danger écarté pendant le service (+5 sans erreur)
 };
-export const REVENTE = 0.5;                  // revendre = la moitié du prix
+export const REVENTE = 0.5;                  // (ancien) revendre = la moitié du prix
+
+// ── Les étoiles (règle de Brahim, 14/12/2026) : plus d'argent dans le jeu. ──
+// Les gains ci-dessus restent comptés en points (champ « gagne ») : 10 points = 1 étoile.
+// Les étoiles se GAGNENT (exercices, questions, missions) et ne se dépensent JAMAIS : elles débloquent du matériel.
+export const POINTS_PAR_ETOILE = 10;
+export const etoilesGagnees = e => Math.floor((+e?.gagne || 0) / POINTS_PAR_ETOILE);
+export const enEtoiles = n => String(Math.round(n / POINTS_PAR_ETOILE * 10) / 10).replace('.', ',');
 
 // ── Le bâtiment de départ (mètres ; origine au centre ; z positif = façade) ──
 export const PIECES = [];  // rempli par appliquerModele()
@@ -56,7 +63,7 @@ export const PEINTURES = [
 // Règle de Brahim (11/12/2026) : construire est GRATUIT (murs, sols, peintures, agrandir).
 // On paie seulement ce qu'on achète en magasin : équipement, mobilier, vaisselle, décoration.
 export const AGRANDISSEMENTS = [
-  { id: 'terrasse', nom: 'La terrasse', texte: 'Des tables dehors, au soleil.', prix: 0, etoiles: 3 },
+  { id: 'terrasse', nom: 'La terrasse', texte: 'Des tables dehors, au soleil.', prix: 0, etoiles: 20 },
 ];
 
 // ── Ce qui se vend dans les magasins ──
@@ -206,6 +213,43 @@ export function estSecurite(it) {
   if (!it) return false;
   return magasinDe(it) === 'securite' || /^Équipements individuels|^Vestiaire · (Tenues|Pieds)|^Signalisation de sécurité/.test(it.category || '') || /^epi-/.test(it.id);
 }
+// Mission 1 « J'équipe mon restaurant » (Brahim, 14/12/2026) : le gros matériel est libre dès le départ,
+// avec la déco, les sols, les tables et les chaises. Le reste se débloque avec les étoiles gagnées.
+export const MISSION1 = new Set([
+  // cuisson
+  'range', 'island', 'island-hood', 'oven', 'convection', 'griddle', 'fryer', 'resto8-anime-four', 'resto3-four-pizza', 'resto3-sauteuse-basculante', 'resto3-induction',
+  'microwave', 'resto3-salamandre', 'resto28-plancha', 'resto28-coup-feu', 'resto28-friteuse-zone', 'resto3-marmite-pro', 'resto28-fourneau-suspendu', 'resto28-marmite-bascule', 'resto3-cuiseur-vapeur', 'hood', 'resto3-hotte-ilot',
+  // froid
+  'fridge', 'freezer', 'glass-fridge', 'blast-chiller', 'resto3-saladette', 'resto8-anime-froid-positif', 'resto8-anime-froid-negatif',
+  // préparation, plonge, rangement, vestiaire
+  'table', 'sink', 'double-sink', 'dishwasher', 'resto8-anime-capot', 'sorting-table', 'exit-table',
+  'shelf', 'cabinet', 'blue-cabinet', 'low-cabinet', 'open-cabinet', 'locker', 'resto2-casiers', 'resto2-banc-vestiaire', 'resto3-casier-1', 'resto3-casier-2',
+  // lave-mains et conteneurs de la cour
+  'handwash', 'resto3-lave-mains-genou', 'resto3-lave-mains-pedale',
+  'resto28-ordures-vide', 'resto28-emballages-vide', 'resto28-verre-vide', 'resto28-biodechets-vide', 'resto28-huiles-vide',
+  'resto3-conteneur-verre', 'resto3-conteneur-emballages', 'resto3-conteneur-biodechets', 'resto3-conteneur-ordures', 'resto28-aire-tri',
+  // self et vente à emporter
+  'self-counter', 'bain-marie', 'tray-rail', 'resto3-self-entrees', 'resto3-self-chaud', 'resto3-self-desserts', 'resto3-self-pain', 'resto3-self-couverts', 'resto3-self-plateaux', 'resto3-self-eau', 'resto3-retour-plateaux', 'resto5-comptoir-emporter',
+]);
+const MOBILIER_SALLE = /table|chaise|tabouret|banquette|fauteuil|comptoir|desserte|buffet|\bbanc\b|pupitre|console|porte-manteau|portant/i;
+const PAS_MOBILIER = /client|cliente|personne|équipe|façade|flaque|renvers|rallonge|carton|sac-poubelle|fumée|chambre froide|camion|vélo|arbre|abribus|kiosque|fontaine de place|livreur|inspect|fournisseur|agent|parent|chien|malvoyant|poussette|confettis|podium|coup de cœur|écran/i;
+// Étoiles gagnées à atteindre pour débloquer le reste de chaque magasin (proposition à valider par Brahim).
+export const SEUILS = { hygiene: 10, vaisselle: 10, rangement: 10, salle: 10, prepa: 15, froid: 15, lavage: 15, cuisson: 20, service: 20 };
+export function seuil(it) {
+  if (!it || estSecurite(it)) return 0;
+  const m = magasinDe(it);
+  if (m === 'deco' || m === 'sanitaires' || m === 'terrasse') return 0;
+  if (MISSION1.has(it.id) || TABLES.includes(it.id) || CHAISES.includes(it.id)) return 0;
+  if (m === 'salle' && MOBILIER_SALLE.test(it.name) && !PAS_MOBILIER.test(it.name)) return 0;
+  return SEUILS[m] ?? 10;
+}
+// Conseillé selon le genre de restaurant (réglages) : montré en premier dans les magasins.
+export const CONSEILLE = {
+  restaurant: ['range', 'oven', 'resto28-coup-feu', 'resto3-salamandre', 'fridge', 'table', 'double-sink', 'dishwasher', 'shelf', 'hood'],
+  cafeteria: ['oven', 'microwave', 'fridge', 'glass-fridge', 'table', 'sink', 'dishwasher', 'shelf', 'resto5-comptoir-emporter', 'bain-marie'],
+  self: ['oven', 'resto3-marmite-pro', 'resto3-sauteuse-basculante', 'blast-chiller', 'fridge', 'table', 'double-sink', 'dishwasher', 'shelf', 'self-counter', 'tray-rail', 'resto3-retour-plateaux'],
+  rapide: ['resto28-plancha', 'griddle', 'resto28-friteuse-zone', 'fryer', 'resto3-saladette', 'microwave', 'fridge', 'table', 'sink', 'dishwasher', 'shelf', 'resto5-comptoir-emporter'],
+};
 export function prix(it) {
   if (estSecurite(it)) return 0;
   if (PRIX_FIXES[it.id] != null) return PRIX_FIXES[it.id];
@@ -273,23 +317,23 @@ export function etoiles(objs, e) { const n = CONTROLES.filter(c => c.test(objs, 
 export const OBJECTIFS = [
   // Scénario 1 « Ouvrir mon restaurant » (Brahim, 13/12/2026) : construire, équiper, embaucher, inspection, ouverture.
   { id: 'nom',      texte: 'Donner un nom à ton restaurant et poser l’enseigne.', bouton: 'Choisir le nom', action: 'nom', test: e => !!e.nom },
-  { id: 'achat',    texte: 'Acheter ton premier équipement : regarde la liste « Avant d’ouvrir ».', bouton: '📋 Avant d’ouvrir', action: 'controle', test: e => e.stats.achats > 0 },
+  { id: 'achat',    texte: 'Prendre ton premier équipement au magasin : regarde la liste « Avant d’ouvrir ».', bouton: '📋 Avant d’ouvrir', action: 'controle', test: e => e.stats.achats > 0 },
   { id: 'poser',    texte: 'Poser ton équipement dans la bonne pièce.', bouton: 'Ouvrir mon stock', action: 'stock', test: e => e.stats.poses > 0 },
   { id: 'avant',    texte: 'Équiper chaque pièce : tous les points obligatoires de la liste « Avant d’ouvrir ».', bouton: '📋 Avant d’ouvrir', action: 'controle', test: e => !!e.ouvertureMateriel },
+  { id: 'inspection', texte: 'Demander la visite de l’inspecteur pour valider la mission 1.', bouton: '🕵️ L’inspection', action: 'inspection', test: e => !!e.ouverture?.autorisee },
   { id: 'tenue',    texte: 'Mettre ta tenue professionnelle de cuisinier (Mon équipe).', bouton: 'Mon équipe', action: 'equipe', test: e => tenueComplete(e.equipe?.chef?.tenue) },
   { id: 'embauche', texte: 'Embaucher un commis de cuisine et un serveur.', bouton: 'Mon équipe', action: 'equipe', test: e => ['commis', 'serveur2'].every(p => (e.salaries || []).some(s => s.poste === p)) },
-  { id: 'inspection', texte: 'Demander la visite d’inspection pour obtenir l’autorisation d’ouvrir.', bouton: '🕵️ L’inspection', action: 'inspection', test: e => !!e.ouverture?.autorisee },
   { id: 'service',  texte: 'Ouvrir le restaurant et servir tes premiers clients.', bouton: '🔔 Ouvrir', action: 'service', test: e => (e.services?.total || 0) > 0 },
-  { id: 'exo',      texte: 'Faire un exercice pour gagner des euros.', bouton: 'Gagner des euros', action: 'gagner', test: e => Object.keys(e.exos).length > 0 || e.quiz.total > 0 || Object.keys(e.ecole || {}).length > 0 },
+  { id: 'exo',      texte: 'Faire un exercice pour gagner des étoiles.', bouton: 'Gagner des étoiles', action: 'gagner', test: e => Object.keys(e.exos).length > 0 || e.quiz.total > 0 || Object.keys(e.ecole || {}).length > 0 },
   { id: 'sol',      texte: 'Décorer : changer le sol ou la couleur d’une pièce.', bouton: 'Sols et murs', action: 'deco', test: e => e.stats.deco > 0 },
   { id: 'plat',     texte: 'Cuisiner ton premier plat pour ta carte.', bouton: '📜 Ma carte', action: 'carte', test: e => Object.keys(e.carte || {}).length > 0 },
   { id: 'danger',   texte: 'Écarter un danger pendant le service.', bouton: '🔔 Ouvrir', action: 'service', test: e => Object.keys(e.incidents || {}).length > 0 },
   { id: 'mission',  texte: 'Réussir ta première mission (la livraison, l’inspecteur…).', bouton: '📋 Missions', action: 'missions', test: e => Object.keys(e.missions || {}).length > 0 },
   { id: 'inspect',  texte: 'Recevoir l’inspecteur d’hygiène (mission « La visite surprise »).', bouton: '📋 Missions', action: 'missions', test: e => (e.inspections || 0) > 0 },
-  { id: 'cinq',     texte: 'Faire 5 exercices différents.', bouton: 'Gagner des euros', action: 'gagner', test: e => Object.keys(e.exos).length >= 5 },
+  { id: 'cinq',     texte: 'Faire 5 exercices différents.', bouton: 'Gagner des étoiles', action: 'gagner', test: e => Object.keys(e.exos).length >= 5 },
   { id: 'terrasse', texte: 'Ouvrir la terrasse.', bouton: 'Agrandir', action: 'agrandir', test: e => e.agrandi.includes('terrasse') },
   { id: 'quatre',   texte: 'Réussir 4 missions différentes.', bouton: '📋 Missions', action: 'missions', test: e => Object.keys(e.missions || {}).filter(k => !k.startsWith('jour-')).length >= 4 },
-  { id: 'etoiles',  texte: 'Obtenir 5 étoiles au contrôle.', bouton: 'Voir le contrôle', action: 'controle', test: e => Object.keys(e.controles).length >= CONTROLES.length },
+  { id: 'etoiles',  texte: 'Obtenir tous les badges du contrôle.', bouton: 'Voir le contrôle', action: 'controle', test: e => Object.keys(e.controles).length >= CONTROLES.length },
 ];
 
 // Difficulté affichée des exercices (le plus simple d'abord).

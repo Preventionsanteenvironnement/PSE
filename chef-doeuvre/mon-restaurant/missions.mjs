@@ -8,13 +8,14 @@ import { INCIDENTS, ETAPES } from './incidents.mjs';
 import { PANNES, ETAPES_PANNE } from './pannes.mjs';
 import { creerAnneauDanger } from './batiment/index.mjs';
 import { creerTheatre, K_EVENEMENT } from './theatre.mjs';
+import { enEtoiles } from './economie.mjs'; // plus d'euros : des étoiles (Brahim, 14/12/2026)
 import { SCENES_FICHES, EST_SCENE, CADRAGES } from './scenes-fiches.mjs';
 
 const melanger = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
 const hasard = a => a[Math.floor(Math.random() * a.length)];
 export const GAINS_MISSION = { officielle: 40, refaite: 10, jour: 25, perso: 5, sansErreur: 10 };
 const CLE_PERSO = 'mr-scenarios-perso';
-// Les niveaux du chef (feuille de route : « Niveau de chef »). Chaque nouveau niveau rapporte 20 € × son rang.
+// Les niveaux du chef (feuille de route : « Niveau de chef »). Chaque nouveau niveau rapporte 20 points (2 étoiles) × son rang.
 export const NIVEAUX = [
   { pts: 0, emoji: '🥄', nom: 'Apprenti', texte: 'Tu débutes : chaque mission t’apprend un geste du métier.' },
   { pts: 40, emoji: '🧑‍🍳', nom: 'Commis', texte: 'Tu connais les bases : l’hygiène, les dangers, le matériel.' },
@@ -416,8 +417,8 @@ export function creerMissions(ctx) {
     const erreurs = M.erreurs, cadeaux = M.cadeaux; for (const r of [...anneaux]) oterAnneau(r); contenu.onclick = null; M = null; majBandeau();
     const { g, pourquoi } = recompense(sc, erreurs); const nCadeaux = sc.essai ? 0 : remettreCadeaux(sc, cadeaux);
     message(`<div class="mr-incident" style="text-align:center"><p style="font-size:3rem;margin:.2rem">🏆</p><h2>${son('Mission réussie ! ' + sc.titre)}Mission réussie !</h2>
-      <div class="mr-bilan"><div><span>${esc(sc.emoji)}</span><small>Mission</small><b>${esc(sc.titre)}</b></div><div><span>🎯</span><small>Erreurs</small><b>${erreurs}</b></div><div><span>€</span><small>Gagné</small><b>${g ? '+' + g : '—'}</b></div></div>
-      <p class="mr-sous">${sc.essai ? 'C’était un essai : il ne rapporte pas d’euros.' : g ? '' : 'Déjà récompensée aujourd’hui : reviens demain, ou essaie une autre mission.'}${nCadeaux ? ' 🎁 Ton cadeau est dans « 📦 Mon stock ».' : ''}</p>
+      <div class="mr-bilan"><div><span>${esc(sc.emoji)}</span><small>Mission</small><b>${esc(sc.titre)}</b></div><div><span>🎯</span><small>Erreurs</small><b>${erreurs}</b></div><div><span>⭐</span><small>Gagné</small><b>${g ? '+' + enEtoiles(g) : '—'}</b></div></div>
+      <p class="mr-sous">${sc.essai ? 'C’était un essai : il ne rapporte pas d’étoiles.' : g ? '' : 'Déjà récompensée aujourd’hui : reviens demain, ou essaie une autre mission.'}${nCadeaux ? ' 🎁 Ton cadeau est dans « 📦 Mon stock ».' : ''}</p>
       <div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div></div>`);
     if (g) gagner(g, pourquoi, sc.essai ? null : 'mission:' + sc.id + ':' + aujourdhui()); else enregistrer();
     confettis(); ctx.verifierObjectifs(); ctx.redessiner();
@@ -445,7 +446,7 @@ export function creerMissions(ctx) {
     const jour = missionDuJour(aujourdhui());
     const off = SCENARIOS.filter(duMois), mes = perso();
     return `<h2>${son('Les missions. Chaque mission raconte une journée au restaurant. Une nouvelle mission chaque jour.')}Les missions</h2>
-      <p class="mr-sous">Chaque mission raconte un moment au restaurant : livraison, inspection, plonge, clients… Elles rapportent des euros au restaurant.</p>
+      <p class="mr-sous">Chaque mission raconte un moment au restaurant : livraison, inspection, plonge, clients… Elles rapportent des étoiles.</p>
       <button class="mr-niveau-carte mr-niveau-bouton" data-m-album>${(v => `<span>${v.n.emoji}</span><div><b>${esc(v.n.nom)}</b><small>${v.pts} points · 🏅 Ouvrir mon album</small></div>`)(niveau())}</button>
       <h3>📅 Aujourd’hui</h3><div class="mr-liste">${carteMission(jour, 'jour')}</div>
       <h3>🏅 Les missions du restaurant</h3>${[...new Set(off.map(sc => sc.chapitre))].sort((x, y) => x - y).map(c => {
@@ -454,7 +455,7 @@ export function creerMissions(ctx) {
       <h3>✏️ Les scénarios créés</h3>
       ${mes.length ? `<div class="mr-liste">${mes.map((sc, i) => carteMission(sc, 'perso:' + i).replace('</div><button', `</div><button class="mr-btn mr-gris" data-m-modif="${i}" title="Modifier">✏️</button><button`)).join('')}</div>` : '<p class="mr-sous">Aucun pour l’instant.</p>'}
       <div class="mr-haut"><button class="mr-btn mr-brique" data-m-creer>➕ Créer un scénario</button><button class="mr-btn mr-gris" data-m-coller>🔗 J’ai reçu un lien</button></div>
-      <p class="mr-sous">Les scénarios créés rapportent ${GAINS_MISSION.perso} € par jour. Le professeur peut en créer et les partager par un lien.</p>`;
+      <p class="mr-sous">Les scénarios créés rapportent ${enEtoiles(GAINS_MISSION.perso)} ⭐ par jour. Le professeur peut en créer et les partager par un lien.</p>`;
   }
   const OPTIONS_ETAPE = {
     trier: () => Object.entries(TRIS).map(([k, b]) => [k, b.emoji + ' ' + b.titre]),
@@ -556,8 +557,8 @@ export function creerMissions(ctx) {
       s.niveauxPayes[v.i] = aujourdhui();
       if (dernierNiveau !== null) {
         const g = 20 * v.i; s.pieces += g; s.gagne = (s.gagne || 0) + g; ctx.noterGain?.(s, g, 'niveau:' + v.i); // crédité tout de suite, dans la même sauvegarde que le marqueur
-        ctx.majBourse?.(true); toast(`+${g} € <small style="display:block;font-weight:400">Nouveau niveau : ${esc(v.n.nom)}</small>`, true);
-        const fete = () => { if (M || dialogue.open) { setTimeout(fete, 1200); return; } message(`<div class="mr-incident" style="text-align:center"><p style="font-size:3.4rem;margin:.2rem">${v.n.emoji}</p><h2>${son('Nouveau niveau ! Tu es ' + v.n.nom + '. ' + v.n.texte)}Nouveau niveau : ${esc(v.n.nom)} !</h2><p class="mr-retenir">${esc(v.n.texte)}</p><p class="mr-sous">+${g} €</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Bravo !</button></div></div>`); };
+        ctx.majBourse?.(true); toast(`+${enEtoiles(g)} ⭐ <small style="display:block;font-weight:400">Nouveau niveau : ${esc(v.n.nom)}</small>`, true);
+        const fete = () => { if (M || dialogue.open) { setTimeout(fete, 1200); return; } message(`<div class="mr-incident" style="text-align:center"><p style="font-size:3.4rem;margin:.2rem">${v.n.emoji}</p><h2>${son('Nouveau niveau ! Tu es ' + v.n.nom + '. ' + v.n.texte)}Nouveau niveau : ${esc(v.n.nom)} !</h2><p class="mr-retenir">${esc(v.n.texte)}</p><p class="mr-sous">+${enEtoiles(g)} ⭐</p><div class="mr-haut" style="justify-content:center"><button class="mr-btn mr-vert" data-fermer>Bravo !</button></div></div>`); };
         setTimeout(fete, 900);
       }
     }

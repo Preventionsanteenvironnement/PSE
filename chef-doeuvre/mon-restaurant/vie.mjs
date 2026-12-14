@@ -13,7 +13,7 @@ const melanger = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0])
 const hasard = a => a[Math.floor(Math.random() * a.length)];
 const angle = (de, vers, k) => { let d = vers - de; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return de + d * k; };
 
-import { CUISSON } from './economie.mjs';
+import { CUISSON, enEtoiles } from './economie.mjs';
 const COULEURS = ['blue', 'yellow', 'red', 'green', 'white', 'wood'];
 // Clients animés (lot 2 de Codex) : une personne différente à chaque fois, adultes de tous âges.
 function optionsClient(fauteuil) {
@@ -155,7 +155,7 @@ export function creerVie(ctx) {
   function majBandeau() {
     if (!service) { bandeau.hidden = true; return; }
     bandeau.hidden = false;
-    bandeau.innerHTML = `<span class="titre">🔔 Service en cours</span><span>😋 ${service.servis} / ${service.total} servis</span><span>${service.paye ? `€ +${fmt(service.recette)}` : 'Pour le plaisir'}</span><button class="mr-btn mr-gris" id="mr-fermer-service">Fermer le restaurant</button>`;
+    bandeau.innerHTML = `<span class="titre">🔔 Service en cours</span><span>😋 ${service.servis} / ${service.total} servis</span><span>${service.paye ? `⭐ +${enEtoiles(service.recette)}` : 'Pour le plaisir'}</span><button class="mr-btn mr-gris" id="mr-fermer-service">Fermer le restaurant</button>`;
     bandeau.querySelector('#mr-fermer-service').onclick = () => finir(true);
   }
   function personneAnimee(opts) {
@@ -200,7 +200,7 @@ export function creerVie(ctx) {
   function payer(c) {
     const gain = E.GAINS.client + bonusDeco() + bonusCarte() + bonusEquipe();
     service.servis++; if (service.paye) service.recette += gain;
-    oterBulle(c.bulle); const b = bulle(c.g, service.paye ? `+${gain} €` : '👋', { h: 1.7, classe: 'paie' }); setTimeout(() => oterBulle(b), 1600);
+    oterBulle(c.bulle); const b = bulle(c.g, service.paye ? '⭐' : '👋', { h: 1.7, classe: 'paie' }); setTimeout(() => oterBulle(b), 1600);
     if (c.assiette) { scene.remove(c.assiette); c.assiette = null; }
         const cote = c.place.x < 0 ? -1 : 1;
     c.chemin = c.place.piece === 'terrasse' ? [[0, 8.4], [0, 9.4], [cote * 1.2, 10.3], [cote * 11.5, 10.6]] : [[0, 4.2], [0, 5.9], [0, 9.2], [cote * 1.2, 10.3], [cote * 11.5, 10.6]];
@@ -280,7 +280,7 @@ export function creerVie(ctx) {
     scene.remove(I.g); scene.remove(I.anneau); oterBulle(I.bulle);
     const e = etat(); e.incidents[I.inc.id] = (e.incidents[I.inc.id] || 0) + 1;
     const g = E.GAINS.incident + (I.erreurs ? 0 : 5);
-    if (service.paye) { service.recette += g; toast(`✨ Danger écarté ! +${g} € à la fin du service${I.erreurs ? '' : ' (sans erreur !)'}`, true); }
+    if (service.paye) { service.recette += g; toast(`✨ Danger écarté ! +${enEtoiles(g)} ⭐ à la fin du service${I.erreurs ? '' : ' (sans erreur !)'}`, true); }
     else toast('✨ Danger écarté !', true);
     service.incident = null; majBandeau(); enregistrer(); ctx.verifierObjectifs();
   }
@@ -298,8 +298,8 @@ export function creerVie(ctx) {
     if (s.paye && (s.servis > 0 || s.recette > 0)) e.services.jours = { [j]: (e.services.jours[j] || 0) + 1 };
     const reste = E.GAINS.servicesParJour - (e.services.jours[j] || 0);
     message(`<h2>${son('Le service est fini. ' + s.servis + ' clients servis.')}${s.servis >= s.total && !force ? '🎉' : '🔔'} Le service est fini !</h2>
-      <div class="mr-bilan"><div><span>😋</span><small>Clients servis</small><b>${s.servis}</b></div><div><span>€</span><small>Recette</small><b>${s.paye ? '+' + fmt(gain) : '—'}</b></div><div><span>🪴</span><small>Bonus déco / client</small><b>+${bonusDeco()}</b></div><div><span>📜</span><small>Bonus carte / client</small><b>+${bonusCarte()}</b></div><div><span>👥</span><small>Bonus équipe / client</small><b>+${bonusEquipe()}</b></div></div>
-      <p class="mr-sous">${s.paye ? `Services payés encore possibles aujourd’hui : ${Math.max(0, reste)}.` : 'Les services payés sont finis pour aujourd’hui : reviens demain ! Les exercices rapportent toujours.'} Plus de déco et plus de plats à ta carte = des clients plus contents.</p>
+      <div class="mr-bilan"><div><span>😋</span><small>Clients servis</small><b>${s.servis}</b></div><div><span>⭐</span><small>Étoiles gagnées</small><b>${s.paye ? '+' + enEtoiles(gain) : '—'}</b></div><div><span>🪴</span><small>Bonus déco / client</small><b>+${bonusDeco()}</b></div><div><span>📜</span><small>Bonus carte / client</small><b>+${bonusCarte()}</b></div><div><span>👥</span><small>Bonus équipe / client</small><b>+${bonusEquipe()}</b></div></div>
+      <p class="mr-sous">${s.paye ? `Services récompensés encore possibles aujourd’hui : ${Math.max(0, reste)}.` : 'Les services récompensés sont finis pour aujourd’hui : reviens demain ! Les exercices rapportent toujours.'} Plus de déco et plus de plats à ta carte = des clients plus contents.</p>
       ${blocEssai()}
       <div class="mr-haut"><button class="mr-btn mr-vert" data-fermer>Retour au restaurant</button></div>`);
     setTimeout(declencherPanne, 2500);
@@ -506,7 +506,7 @@ export function creerVie(ctx) {
   }
   function htmlRecruter() {
     const e = etat(), n = E.etoiles(e.objets, e), deja = e.salaries || [];
-    return `<p class="mr-sous">${son('Recruter un salarié. Choisis un poste, remets-lui ses équipements de travail, puis fais-lui l’accueil sécurité.')}Chaque salarié travaille dans ton restaurant et rapporte <b>+1 €</b> par client servi.</p>
+    return `<p class="mr-sous">${son('Recruter un salarié. Choisis un poste, remets-lui ses équipements de travail, puis fais-lui l’accueil sécurité.')}Chaque salarié travaille dans ton restaurant : avec une équipe, tes services rapportent plus d’étoiles.</p>
      ${deja.length ? `<h3>Mon équipe</h3><div class="mr-liste">${deja.map(s => { const po = POSTES.find(x => x.id === s.poste); return `<div class="mr-carte ok"><div class="txt"><b>${po.emoji} ${esc(s.prenom)}</b><small>${esc(po.nom)} · arrivé(e) le ${esc(s.depuis)}${s.contrat ? ' · ' + esc(CONTRATS.find(k => k.id === s.contrat.type)?.nom || '') + (s.contrat.confirme ? ' · embauche définitive' : ' · période d’essai : ' + esc(s.contrat.essai || '')) : ''}</small></div></div>`; }).join('')}</div>` : ''}
      <h3>Les postes</h3><div class="mr-liste">${POSTES.map(po => { const pris = deja.some(s => s.poste === po.id), ok = n >= po.etoiles;
        return `<div class="mr-carte ${pris ? 'ok' : ''}"><div class="txt"><b>${po.emoji} ${esc(po.nom)}</b><small>${esc(po.texte)}${ok ? '' : ` · ⭐ ${po.etoiles} étoiles au contrôle`}</small></div>${son(po.nom + '. ' + po.texte)}${pris ? '<span class="mr-badge">Recruté</span>' : `<button class="mr-btn ${ok ? 'mr-or' : 'mr-gris'}" data-recruter="${po.id}" ${ok ? '' : 'disabled'}>${ok ? 'Recruter' : '🔒'}</button>`}</div>`; }).join('')}</div>`;
