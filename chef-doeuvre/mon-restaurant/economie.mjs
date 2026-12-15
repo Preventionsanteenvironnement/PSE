@@ -229,6 +229,8 @@ export const MISSION1 = new Set([
   'resto28-ordures-vide', 'resto28-emballages-vide', 'resto28-verre-vide', 'resto28-biodechets-vide', 'resto28-huiles-vide',
   'resto3-conteneur-verre', 'resto3-conteneur-emballages', 'resto3-conteneur-biodechets', 'resto3-conteneur-ordures', 'resto28-aire-tri',
   // self et vente à emporter
+  // liste enrichie de l'inspection (Brahim, 15/12/2026)
+  'bin', 'resto7-reception', 'resto28-zone-decartonnage', 'resto7-tri-identifie', 'resto3-armoire-entretien', 'resto2-chariot-menage', 'resto28-zone-lavage-poubelles', 'resto3-portant-clients', 'resto7-froid-negatif',
   'self-counter', 'bain-marie', 'tray-rail', 'resto3-self-entrees', 'resto3-self-chaud', 'resto3-self-desserts', 'resto3-self-pain', 'resto3-self-couverts', 'resto3-self-plateaux', 'resto3-self-eau', 'resto3-retour-plateaux', 'resto5-comptoir-emporter',
 ]);
 const MOBILIER_SALLE = /table|chaise|tabouret|banquette|fauteuil|comptoir|desserte|buffet|\bbanc\b|pupitre|console|porte-manteau|portant/i;
@@ -317,9 +319,9 @@ export function etoiles(objs, e) { const n = CONTROLES.filter(c => c.test(objs, 
 export const OBJECTIFS = [
   // Scénario 1 « Ouvrir mon restaurant » (Brahim, 13/12/2026) : construire, équiper, embaucher, inspection, ouverture.
   { id: 'nom',      texte: 'Donner un nom à ton restaurant et poser l’enseigne.', bouton: 'Choisir le nom', action: 'nom', test: e => !!e.nom },
-  { id: 'achat',    texte: 'Prendre ton premier équipement au magasin : regarde la liste « Avant d’ouvrir ».', bouton: '📋 Avant d’ouvrir', action: 'controle', test: e => e.stats.achats > 0 },
+  { id: 'achat',    texte: 'Prendre ton premier équipement au magasin : regarde « 📋 Ma liste ».', bouton: '📋 Ma liste', action: 'controle', test: e => e.stats.achats > 0 },
   { id: 'poser',    texte: 'Poser ton équipement dans la bonne pièce.', bouton: 'Ouvrir mon stock', action: 'stock', test: e => e.stats.poses > 0 },
-  { id: 'avant',    texte: 'Équiper chaque pièce : tous les points obligatoires de la liste « Avant d’ouvrir ».', bouton: '📋 Avant d’ouvrir', action: 'controle', test: e => !!e.ouvertureMateriel },
+  { id: 'avant',    texte: 'Équiper chaque pièce : tous les points de « 📋 Ma liste ».', bouton: '📋 Ma liste', action: 'controle', test: e => !!e.ouvertureMateriel },
   { id: 'inspection', texte: 'Demander la visite de l’inspecteur pour valider la mission 1.', bouton: '🕵️ L’inspection', action: 'inspection', test: e => !!e.ouverture?.autorisee },
   { id: 'tenue',    texte: 'Mettre ta tenue professionnelle de cuisinier (Mon équipe).', bouton: 'Mon équipe', action: 'equipe', test: e => tenueComplete(e.equipe?.chef?.tenue) },
   { id: 'embauche', texte: 'Embaucher un commis de cuisine et un serveur.', bouton: 'Mon équipe', action: 'equipe', test: e => ['commis', 'serveur2'].every(p => (e.salaries || []).some(s => s.poste === p)) },
