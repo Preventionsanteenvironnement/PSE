@@ -608,7 +608,7 @@ const enConstruction = () => !!etat && !O.m1Validee(etat);
 const FERMES_CLE1 = { missions: 'Les missions', agrandir: 'Agrandir', carte: 'Ma carte', equipe: 'Mon équipe', gagner: 'Gagner des étoiles', ouvrir: 'Ouvrir le restaurant' };
 function verrouCle1(quoi) {
   if (!FERMES_CLE1[quoi] || !enConstruction()) return false;
-  message(`<h2>🔒 Pas encore ouvert</h2><p>🔒 <b>${FERMES_CLE1[quoi]}</b> : cette partie s’ouvrira après la <b>clé 1 : je construis mon restaurant</b>.</p><p>Équipe chaque pièce avec ta liste 📋, puis demande la visite de l’inspecteur.</p><p><button class="mr-btn mr-vert" data-suite="controle">📋 Voir ma liste</button></p>`);
+  message(`<h2>🔒 Pas encore ouvert</h2><p>🔒 <b>${FERMES_CLE1[quoi]}</b> : cette partie s’ouvrira après la <b>clé 1 : je construis mon restaurant</b>.</p><p>Équipe chaque pièce avec ta liste 📋, puis demande la visite de l’inspecteur.</p><p><button class="mr-btn mr-vert" data-fermer data-suite="controle">📋 Voir ma liste</button></p>`);
   return true;
 }
 function majVerrous() {
