@@ -30,7 +30,7 @@ function majEtoiles() { $('#cd-etoiles').textContent = S.totalEtoiles(etat); }
 function enregistrer() {
   etat.maj = new Date().toISOString();
   S.ecrireLocal(code, etat); majEtoiles();
-  if (!S.enLigne(code)) { statut('Code d’essai : enregistré sur cet ordinateur seulement.'); return; }
+  if (!S.enLigne(code)) { statut(SANS_CODE ? 'Ta progression est gardée sur cet ordinateur.' : 'Code d’essai : enregistré sur cet ordinateur seulement.'); return; }
   statut('Enregistrement…'); clearTimeout(minuterie); minuterie = setTimeout(envoyer, 1500);
 }
 async function envoyer() {
@@ -47,7 +47,7 @@ async function entrer(c) {
     const r = await S.lireEnLigne(c);
     if (r.ok) { etat = S.reunir(etat, r.s); S.ecrireLocal(c, etat); majEtoiles(); statut('☁️ Ta progression est à jour.'); if (r.s === null && S.totalEtoiles(etat)) envoyer(); }
     else statut('⚠️ Pas de réseau : ta progression est gardée sur cet ordinateur.');
-  } else statut('Code d’essai : enregistré sur cet ordinateur seulement.');
+  } else statut(SANS_CODE ? 'Ta progression est gardée sur cet ordinateur.' : 'Code d’essai : enregistré sur cet ordinateur seulement.');
   carteDesLieux();
 }
 const partie = (lieu, n) => ((etat.lieux[lieu] ||= {})[n] ||= { trouves: {}, indices: 0, fini: false });
@@ -78,9 +78,9 @@ function carteDesLieux() {
     }).join('');
     return `<div class="cd-carte ouvert"><div class="icone">${L.icone}</div><h3>${esc(L.nom)}</h3><p>${esc(L.metier)}</p>${niv}</div>`;
   }).join('');
-  ecran(`<h1>🗺️ Mes lieux de travail</h1><p>Code <b>${esc(code)}</b> · ⭐ ${S.totalEtoiles(etat)} étoiles · <a href="#" id="cd-sortir">changer de code</a></p><div class="cd-lieux">${cartes}</div>`);
+  ecran(`<h1>🗺️ Mes lieux de travail</h1><p>${SANS_CODE ? '' : `Code <b>${esc(code)}</b> · `}⭐ ${S.totalEtoiles(etat)} étoiles${SANS_CODE ? '' : ' · <a href="#" id="cd-sortir">changer de code</a>'}</p><div class="cd-lieux">${cartes}</div>`);
   $('#cd-ecran').querySelectorAll('[data-lieu]').forEach(b => b.onclick = () => jouer(b.dataset.lieu, +b.dataset.n));
-  $('#cd-sortir').onclick = e => { e.preventDefault(); S.session(null); code = null; accueil(); };
+  if ($('#cd-sortir')) $('#cd-sortir').onclick = e => { e.preventDefault(); S.session(null); code = null; accueil(); };
 }
 function aide() {
   ecran(`<h1>Comment jouer ?</h1>
@@ -300,4 +300,6 @@ renderer.setAnimationLoop(() => {
 redim();
 // Essais automatiques (codes d'essai seulement) : ouvrir un danger sans viser à la souris.
 window.__cdEssai = id => { if (enJeu && S.CODES_ESSAI.includes(code)) commencer(id); };
-const deja = S.codeValide(S.session()); if (deja) entrer(deja); else accueil();
+// Pour l'instant (décision de Brahim, 15/12/2026) : pas de code, on entre directement ; progression gardée sur cet ordinateur.
+const SANS_CODE = true;
+if (SANS_CODE) entrer('ESSAI'); else { const deja = S.codeValide(S.session()); if (deja) entrer(deja); else accueil(); }
