@@ -55,3 +55,6 @@ for(const h of CUISINE.hazards)for(const step of h.steps)for(const o of step.cho
 
 const shortNames={eau:'Flaque d’eau',couteau:'Couteau au bord',poele:'Manche vers l’extérieur',rallonge:'Rallonge abîmée',charge:'Cartons lourds',alcool:'Produit inflammable',carton:'Carton dans le passage',produit:'Bouteille de désinfectant'};
 for(const h of CUISINE.hazards)h.nom=shortNames[h.key];
+
+// The gesture is now automatic after one click; no manual carrying or dragging instruction.
+for(const h of CUISINE.hazards)for(const step of h.steps)step.action.instruction=step.action.kind==='equip'?'Clique sur le bon EPI.':'Clique sur l’objet indiqué.';

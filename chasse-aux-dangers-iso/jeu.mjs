@@ -13,7 +13,7 @@ import * as H from '../chef-doeuvre/mon-restaurant/bibliotheque-3d/helpers.mjs';
 const $=s=>document.querySelector(s),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const KEY='pse-iso-41:'+FICHE.id,data=FICHE.hazards,engine=new Mission(FICHE);
 let state=engine.state,running=false,carrying=null,loaded=false,unplugged=false,sign=false,dryProgress=0,gestureReady=false;
-let saved={},storageWarningShown=false,path=[],pending=null,queuedWalk=null,toastTimer,playerHurt=0,attemptSnapshot=null,uiSignature='',lastSave=0;
+let saved={},storageWarningShown=false,toastTimer,playerHurt=0,attemptSnapshot=null,uiSignature='',lastSave=0;
 try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch{}
 const view=$('#view'), scene=new T.Scene();scene.background=new T.Color('#e9e9dc');
 const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.setClearColor('#e8ede7');view.append(renderer.domElement);
@@ -72,8 +72,8 @@ const ring=new T.Mesh(new T.RingGeometry(.29,.36,36),new T.MeshBasicMaterial({co
 const npcs=FICHE.operators.map(n=>({...n,g:model(n.model,n.x,n.z),a:[n.x,n.z],hurt:0,path:[]}));
 npcs.forEach(n=>n.label=nameLabel(n.name,n.g));
 const zones=structuredClone(FICHE.scene.zones);
-for(const [id,z]of Object.entries(zones)){const g=new T.Mesh(new T.RingGeometry(.35,.47,36),new T.MeshBasicMaterial({color:'#80db59',side:T.DoubleSide,transparent:true,opacity:.85,depthTest:false}));g.rotation.x=-Math.PI/2;g.position.set(z.x,.045,z.z);g.visible=false;g.renderOrder=10;g.userData.zone=id;scene.add(g);z.g=g;const hit=new T.Mesh(new T.CylinderGeometry(.55,.55,.09,20),new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.set(z.x,.1,z.z);hit.userData.zone=id;hit.visible=false;scene.add(hit);z.hit=hit;interact.push(hit)}
-const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),pointer=new T.Vector2(),occlusionRay=new T.Raycaster();
+
+const ray=new T.Raycaster(),pointer=new T.Vector2(),occlusionRay=new T.Raycaster();
 const dangerMarkers=new Map();
 for(const h of data){const mark=document.createElement('span');mark.className='danger-marker';mark.hidden=true;view.append(mark);dangerMarkers.set(h.key,mark);}
 function cutaway(material,outside,opacity){if(material.transparent!==outside||material.opacity!==(outside?opacity:1)){material.transparent=outside;material.opacity=outside?opacity:1;material.depthWrite=!outside;material.needsUpdate=true;}}
@@ -99,7 +99,8 @@ function screenPoint(position){const p=position.clone().project(camera);return {
 let choiceSide=null,choiceLayout=null,focusRects=[],pickupKey=null,blockedTarget=null;
 const pickupOutline=new T.BoxHelper(player,'#ffe05c');pickupOutline.material.depthTest=false;pickupOutline.material.transparent=true;pickupOutline.material.opacity=.95;pickupOutline.visible=false;pickupOutline.renderOrder=15;pickupOutline.frustumCulled=false;scene.add(pickupOutline);
 const pickupRing=new T.Mesh(new T.RingGeometry(.34,.40,40),new T.MeshBasicMaterial({color:'#f9d445',transparent:true,opacity:.8,side:T.DoubleSide,depthTest:false}));pickupRing.rotation.x=-Math.PI/2;pickupRing.visible=false;pickupRing.renderOrder=14;scene.add(pickupRing);
-function neededObject(){const a=state.active,action=engine.step?.action;if(state.phase!=='act'||!action)return null;if(blockedTarget&&a?.status==='choice')return blockedTarget;if(a?.status!=='gesture')return null;if(['carry','tool'].includes(action.kind))return carrying?null:action.item;if(action.kind==='transport')return loaded||carrying===action.tool?null:action.tool;if(action.kind==='actuate')return gestureReady?null:action.item;return null;}
+function actionTarget(){const action=engine.step?.action;return !action||action.kind==='equip'?null:action.kind==='tool'?engine.hazard.key:action.tool||action.item;}
+function neededObject(){return state.phase==='act'&&state.active?.status==='gesture'?actionTarget():null;}
 function visibleBox(g){g.updateWorldMatrix(true,true);const b=new T.Box3();g.traverseVisible(o=>{if(o.isMesh&&!o.userData.pickOnly){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});return b;}
 function objectRect(g,headroom=14){const b=visibleBox(g);if(b.isEmpty())return null;const p=[];for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])p.push(screenPoint(new T.Vector3(x,y,z)));return {left:Math.min(...p.map(v=>v.x))-10,right:Math.max(...p.map(v=>v.x))+10,top:Math.min(...p.map(v=>v.y))-headroom,bottom:Math.max(...p.map(v=>v.y))+10};}
 function setViewHeight(v){const aspect=view.clientWidth/view.clientHeight;camera.left=-v*aspect;camera.right=v*aspect;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();}
@@ -116,11 +117,11 @@ function layoutActionView(){setViewHeight((['entry','observe'].includes(state.ph
  if(!box.hidden&&state.phase==='act'&&a){const g=activeGraphic(),n=npcs[engine.hazard.npc],danger=objectRect(g)||{left:view.clientWidth/2,right:view.clientWidth/2};const panelWidth=view.clientWidth<600?view.clientWidth-20:Math.min(350,Math.max(210,view.clientWidth*.46));box.style.width=panelWidth+'px';const maxPanel=view.clientWidth<600?Math.min(360,view.clientHeight*.56):view.clientHeight-(view.clientHeight<360?20:124);box.style.maxHeight=maxPanel+'px';const panelHeight=Math.min(box.getBoundingClientRect().height,maxPanel);
  const layout=choicePlacement(view.clientWidth,view.clientHeight,panelHeight,(danger.left+danger.right)/2,choiceSide);choiceSide=layout.side;choiceLayout=layout;box.style.left=layout.panel.left+'px';box.style.top=layout.panel.top+'px';box.style.right='auto';box.style.bottom='auto';
  focusRects=frameObjects([[g,view.clientHeight<360?12:30],[n.g,view.clientHeight<360?32:96]],layout.safe,true);
- }else{const destination=expectedTargets().zones[0];if(destination&&(view.clientWidth<600||view.clientHeight<360)){frameObjects([[zones[destination].g,30],[player,40]],{left:16,right:view.clientWidth-16,top:60,bottom:view.clientHeight-60},true);}const key=neededObject();if(key){const safe={left:16,right:view.clientWidth-16,top:64,bottom:view.clientHeight-70};frameObjects([[objects.get(key).g,70],[player,40]],safe);}}
+ }else{const key=neededObject();if(key){const safe={left:16,right:view.clientWidth-16,top:64,bottom:view.clientHeight-70};frameObjects([[objects.get(key).g,70],[player,40]],safe);}}
  updatePickup();
 }
 function updatePickup(){pickupKey=neededObject();const a=objects.get(pickupKey),arrow=$('#pickup-arrow');pickupOutline.visible=pickupRing.visible=!!a;arrow.hidden=!a;if(!a)return;
- pickupOutline.setFromObject(a.g);pickupRing.position.set(a.g.position.x,.035,a.g.position.z);const b=visibleBox(a.g),p=screenPoint(new T.Vector3((b.min.x+b.max.x)/2,b.max.y+.25,(b.min.z+b.max.z)/2));arrow.style.left=p.x+'px';arrow.style.top=p.y+'px';arrow.style.animationPlayState=running?'running':'paused';$('#pickup-label').textContent=engine.step.action.kind==='actuate'?'Agir ici':'À prendre';
+ const graphic=engine.step.action.mode==='unplug'?actuatorControls.get(a.key)?.plug||a.g:a.g;pickupOutline.setFromObject(graphic);pickupRing.position.set(a.g.position.x,.035,a.g.position.z);const b=visibleBox(graphic),p=screenPoint(new T.Vector3((b.min.x+b.max.x)/2,b.max.y+.25,(b.min.z+b.max.z)/2));pickupRing.position.copy(graphic.getWorldPosition(new T.Vector3()));pickupRing.position.y=.035;arrow.style.left=p.x+'px';arrow.style.top=p.y+'px';arrow.style.animationPlayState=running?'running':'paused';$('#pickup-label').textContent='Clique ici';
 }
 
 function updatePresentation(dt){
@@ -137,10 +138,10 @@ function updatePresentation(dt){
    let fade=!!intersection&&intersection.distanceTo(occlusionRay.ray.origin)<targetBody.distanceTo(occlusionRay.ray.origin)-.18;const selected=objects.get(neededObject());if(selected){const target=visibleBox(selected.g).getCenter(new T.Vector3()),p=target.clone().project(camera),pickRay=new T.Raycaster();pickRay.setFromCamera(new T.Vector2(p.x,p.y),camera);const hit=pickRay.ray.intersectBox(o.b,new T.Vector3());fade||=!!hit&&hit.distanceTo(pickRay.ray.origin)<target.distanceTo(pickRay.ray.origin)-.15;}
    if(fade!==o.faded){o.faded=fade;for(const m of o.materials){m.transparent=fade;m.opacity=fade?.22:1;m.depthWrite=!fade;m.needsUpdate=true;}}
  }
- const active=state.active;urgency.hidden=state.phase!=='act'||!active||active.cut||!['choice','gesture'].includes(active.status);
- if(!urgency.hidden){const n=npcs[engine.hazard.npc],p=screenPoint(n.g.position.clone().add(new T.Vector3(0,2.65,0)));urgency.style.left=p.x+'px';urgency.style.top=p.y+'px';$('#urgency-fill').style.width=(active.remaining/FICHE.urgency*100)+'%';$('#urgency-time').textContent=Math.ceil(active.remaining)+' s';}
- for(const [key,mark] of dangerMarkers){const a=objects.get(key),p=screenPoint(new T.Vector3(a.x,a.y+.6,a.z));mark.style.left=p.x+'px';mark.style.top=p.y+'px';mark.hidden=!state.found.includes(key);mark.textContent=state.done.includes(key)?'✓':'⚠ '+(state.found.indexOf(key)+1);}
- $('#pad-countdown').textContent=!urgency.hidden?Math.ceil(active.remaining)+' s':'';layoutLabels();
+ const active=state.active;urgency.hidden=state.phase!=='act'||!active||active.cut||!['choice','gesture','animating'].includes(active.status);
+ if(!urgency.hidden){const n=npcs[engine.hazard.npc],p=screenPoint(n.g.position.clone().add(new T.Vector3(0,2.65,0)));urgency.style.left=p.x+'px';urgency.style.top=p.y+'px';$('#urgency-fill').style.width=(active.remaining/FICHE.urgency*100)+'%';$('#urgency-time').textContent=active.status==='animating'?'Ⅱ':Math.ceil(active.remaining)+' s';}
+ for(const [key,mark] of dangerMarkers){const a=objects.get(key),p=screenPoint(new T.Vector3(a.x,a.y+.6,a.z));mark.style.left=p.x+'px';mark.style.top=p.y+'px';mark.hidden=!state.found.includes(key)||(state.phase==='act'&&key!==state.active?.key);mark.textContent=state.done.includes(key)?'✓':'⚠ '+(state.found.indexOf(key)+1);}
+ $('#pad-countdown').textContent=!urgency.hidden?Math.ceil(active.remaining)+' s':'';layoutLabels();updateEscape();
 }
 // Observation feedback never moves the camera or validates a hint target.
 let spotKey=null,spotUntil=0,feedbackPoint=null,missUntil=0,blinkObject=null,blinkMaterials=[];
@@ -156,7 +157,7 @@ function spotDanger(key){missUntil=0;$('#miss-mark').hidden=true;playFoundTone()
 function showMiss(){missUntil=state.elapsed+1.2;const p=feedbackPoint||{x:view.clientWidth/2,y:view.clientHeight/2};$('#miss-mark').style.left=p.x+'px';$('#miss-mark').style.top=p.y+'px';$('#miss-mark').hidden=false;}
 function updateSpotting(){
  const active=state.phase==='observe';$('#hint').dataset.idle=active&&state.elapsed-state.lastFoundAt>=90&&!state.hintFocus?'yes':'no';
- const a=objects.get(spotKey),show=state.phase!=='entry'&&!state.finished&&a&&state.elapsed<spotUntil;spotHalo.visible=!!show;$('#danger-bubble').hidden=!show;
+ const a=objects.get(spotKey),show=state.phase==='observe'&&a&&state.elapsed<spotUntil;spotHalo.visible=!!show;$('#danger-bubble').hidden=!show;
  if(show){const b=visibleBox(a.g),centre=b.getCenter(new T.Vector3()),p=screenPoint(new T.Vector3(centre.x,b.max.y+.25,centre.z)),t=(1.5-spotUntil+state.elapsed)/1.5;spotHalo.position.set(centre.x,b.min.y+.025,centre.z);const size=b.getSize(new T.Vector3()),radius=Math.max(.5,Math.hypot(size.x,size.z)*.65);spotHalo.scale.setScalar(radius*(reduced?1:1+.25*Math.sin(t*Math.PI)));spotHalo.material.opacity=reduced?.7:.85-.4*t;$('#danger-bubble').style.left=T.MathUtils.clamp(p.x,Math.min(135,view.clientWidth/2),Math.max(view.clientWidth-135,view.clientWidth/2))+'px';$('#danger-bubble').style.top=Math.max(70,p.y)+'px';}
  $('#miss-mark').hidden=!active||state.elapsed>=missUntil;
  const focus=active?state.hintFocus:null;hintRing.visible=!!focus;$('#hint-message').hidden=!focus;
@@ -169,7 +170,7 @@ let labelAudit=[],protectedAudit=[],toastShown=false;
 function layoutLabels(){
  labelAudit=[];const width=view.clientWidth,height=view.clientHeight,placed=[];
  protectedAudit=[...objects].filter(([,a])=>sceneVisible(a.g)).map(([key,a])=>({key,...objectRect(a.g,0)}));
- for(const [key,z]of Object.entries(zones))if(z.g.visible)protectedAudit.push({key:'zone-'+key,...objectRect(z.g,0)});
+
  const blocked=protectedAudit.map(b=>({left:b.left-4,right:b.right+4,top:b.top-4,bottom:b.bottom+4}));
  const hud=[{left:0,top:0,right:width,bottom:50},{left:Math.max(0,width-280),top:height-58,right:width,bottom:height},{left:0,top:height-58,right:125,bottom:height}];
  if(choiceLayout)hud.push(choiceLayout.panel);
@@ -179,13 +180,12 @@ function layoutLabels(){
  const hint=$('#hint-message');if(!hint.hidden&&hintRing.visible){const circle=objectRect(hintRing,0);add('hint',hint,anchorOf(hint),{beside:circle,extra:[circle]});}
  add('danger',$('#danger-bubble'),anchorOf($('#danger-bubble')));
  add('pickup',$('#pickup-arrow'),anchorOf($('#pickup-arrow')));
- const gesture=$('#gesture-hint');gesture.hidden=!(state.active?.status==='gesture'&&gestureReady&&engine.step?.action.kind==='actuate');add('gesture',gesture,anchorOf(gesture));
+
  add('urgency',urgency,anchorOf(urgency));
- for(const [key,mark]of dangerMarkers)add('marker-'+key,mark,anchorOf(mark));
  for(const entry of nameLabels){const b=visibleBox(entry.g),p=screenPoint(new T.Vector3(entry.g.position.x,b.max.y+.10,entry.g.position.z));add('person-'+entry.short,entry.element,p,{aboveOnly:true,short:entry===playerLabel?entry.element.textContent:entry.short});}
  add('miss',$('#miss-mark'),feedbackPoint||anchorOf($('#miss-mark')));
  // Tooltip/toast are transient labels too. A fixed footer reports the same instruction.
- const progress=$('#tool-progress');progress.hidden=!progress.textContent;if(!progress.hidden)add('progress',progress,{x:width/2,y:height-70});
+ $('#tool-progress').hidden=true;
  const tip=$('#tip');add('tip',tip,anchorOf(tip));
  const toast=$('#toast');toast.hidden=!toastShown;if(!toast.hidden)add('toast',toast,{x:width/2,y:height-62});
  // Fix intrinsic sizing before measuring, including the first frame after a hint.
@@ -201,7 +201,6 @@ function readLabelAudit(){const origin=view.getBoundingClientRect();return label
 const NAV=FICHE.scene.navigation,STEP=NAV.step||.25,NX=Math.round((NAV.maxX-NAV.minX)/STEP)+1,NZ=Math.round((NAV.maxZ-NAV.minZ)/STEP)+1;const toCell=(x,z)=>[Math.max(0,Math.min(NX-1,Math.round((x-NAV.minX)/STEP))),Math.max(0,Math.min(NZ-1,Math.round((z-NAV.minZ)/STEP)))],world=(i,j)=>[i*STEP+NAV.minX,j*STEP+NAV.minZ];
 function free(i,j,actor=-1){if(i<0||j<0||i>=NX||j>=NZ)return false;const[x,z]=world(i,j);if((NAV.passages||[]).some(p=>z>p.afterZ&&(x<p.minX||x>p.maxX)))return false;if(npcs.some((n,k)=>k!==actor&&Math.hypot(n.g.position.x-x,n.g.position.z-z)<(n.cleared&&engine.hazard?.npc===k&&state.active?.cut?1.5:.9)))return false;if(actor>=0&&Math.hypot(player.position.x-x,player.position.z-z)<.9)return false;return !obstacles.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)}
 function route(x,z,origin=player.position,actor=-1){const start=toCell(origin.x,origin.z);let end=toCell(x,z);if(!free(...end,actor)){let best=Infinity;for(let i=0;i<NX;i++)for(let j=0;j<NZ;j++)if(free(i,j,actor)){const [wx,wz]=world(i,j),v=(wx-x)**2+(wz-z)**2;if(v<best){best=v;end=[i,j]}}}const key=(i,j)=>i+','+j,goal=key(...end),s=key(...start),open=[{p:start,g:0,f:0}],seen=new Map([[s,0]]),prev=new Map();let found=false;while(open.length){open.sort((a,b)=>a.f-b.f);const n=open.shift(),k=key(...n.p);if(k===goal){found=true;break}for(const [di,dj]of [[1,0],[-1,0],[0,1],[0,-1]]){const p=[n.p[0]+di,n.p[1]+dj],pk=key(...p),g=n.g+1;if(!free(...p,actor)||g>=(seen.get(pk)??Infinity))continue;seen.set(pk,g);prev.set(pk,k);open.push({p,g,f:g+Math.abs(p[0]-end[0])+Math.abs(p[1]-end[1])})}}if(!found)return null;const out=[];let k=goal;while(k!==s){const p=k.split(',').map(Number);out.push(world(...p));k=prev.get(k);if(!k)return null}return out.reverse()}
-function walk(x,z,action=null){if(npcs.some(n=>n.retreating)){queuedWalk={x,z,action};path=[];pending=null;return;}const p=route(x,z);if(!p){toast('Ce passage est bloqué.');return}path=p;pending=action;if(!p.length){pending=null;action?.()}}
 // Visible plug/socket controls are described by the action's anchor, not by a room key.
 const actuatorControls=new Map();
 for(const h of data)for(const step of h.steps){const action=step.action;if(action.mode!=='unplug'||!action.anchor)continue;
@@ -211,6 +210,7 @@ for(const h of data)for(const step of h.steps){const action=step.action;if(actio
  const plug=new T.Group();scene.add(plug);plug.position.fromArray(action.anchor);
  H.box(plug,.085,.045,.08,0,0,.025,H.materials.dark,.008);
  for(const x of [-.023,.023])H.box(plug,.008,.008,.035,x,0,-.022,H.materials.steel);
+ const clickTarget=new T.Mesh(new T.SphereGeometry(.22,12,8),pickMaterial);clickTarget.userData.pickOnly=true;plug.add(clickTarget);
  objects.get(action.item).g.attach(plug);
  actuatorControls.set(action.item,{plug,base:plug.position.clone(),direction:new T.Vector3(action.direction[0],0,action.direction[1]).normalize()});
 }
@@ -224,7 +224,7 @@ function worldSnapshot(){return {pickingVersion:43,visualVersion:45,player:playe
 function replace(a,id){scene.remove(a.g);a.g=model(id,a.x,a.z,a.y);a.visualId=id;buildItemProxy(a);}
 function attachLoad(){const a=objects.get('diable');a.g.getObjectByName('mission-load')?.removeFromParent();const cargo=model(FICHE.hazards.find(h=>h.steps.some(s=>s.action.kind==='transport')).object.id,0,0);cargo.name='mission-load';cargo.scale.setScalar(.6);a.g.add(cargo);cargo.position.set(0,.15,0);}
 function syncProxies(){for(const [key,a] of objects){a.proxy.visible=key!==carrying&&!state.done.includes(key)&&!(key==='panneau'&&sign)&&!(key==='charge'&&loaded);}}
-function restoreWorld(snapshot){if(!snapshot?.items)return;path=[];pending=null;queuedWalk=null;carrying=snapshot.carrying||null;loaded=!!snapshot.loaded;unplugged=!!snapshot.unplugged;sign=!!snapshot.sign;gestureReady=!!snapshot.gestureReady;
+function restoreWorld(snapshot){if(!snapshot?.items)return;carrying=snapshot.carrying||null;loaded=!!snapshot.loaded;unplugged=!!snapshot.unplugged;sign=!!snapshot.sign;gestureReady=!!snapshot.gestureReady;
  player.position.fromArray(snapshot.player);player.rotation.y=snapshot.facing||0;
  objects.get('diable')?.g.getObjectByName('mission-load')?.removeFromParent();
  for(const [key,a]of objects){const p=snapshot.items[key];if(!p)continue;if(p.id!==a.visualId&&BY_ID[p.id])replace(a,p.id);a.g.position.fromArray(p.position);a.g.rotation.set(0,p.rotation||0,0);a.g.userData.handle?.quaternion.identity();a.g.visible=p.visible!==false;a.x=p.x;a.y=a.g.position.y;a.z=p.z;if(key==='raclette'&&snapshot.visualVersion!==45&&carrying!=='raclette'&&([[-4.1,2.8],[-3.1,3.1]].some(([x,z])=>Math.hypot(p.position[0]-x,p.position[2]-z)<.02))){a.g.position.fromArray(a.original.position);a.x=a.g.position.x;a.y=a.g.position.y;a.z=a.g.position.z;}}
@@ -233,7 +233,7 @@ function restoreWorld(snapshot){if(!snapshot?.items)return;path=[];pending=null;
 }
 const initialWorld=worldSnapshot();
 const footMaterials=[];player.userData.rig?.legs.forEach(l=>l.foot.traverse(o=>{if(o.isMesh)footMaterials.push([o,o.material]);}));
-function save(){try{const record={schema:SCHEMA,mission:FICHE.id,engine:engine.snapshot(),world:worldSnapshot(),attemptSnapshot,bestStars:Math.max(Number(saved.bestStars)||0,state.finished?engine.stars():0),nextPlaceUnlocked:state.finished||!!saved.nextPlaceUnlocked};localStorage.setItem(KEY,JSON.stringify(record));saved=record;}catch{if(!storageWarningShown){toast('Sauvegarde indisponible dans cet aperçu.');storageWarningShown=true;}}}
+function save(){try{const record={schema:SCHEMA,interactionVersion:48,mission:FICHE.id,engine:engine.snapshot(),world:worldSnapshot(),attemptSnapshot,bestStars:Math.max(Number(saved.bestStars)||0,state.finished?engine.stars():0),nextPlaceUnlocked:state.finished||!!saved.nextPlaceUnlocked};localStorage.setItem(KEY,JSON.stringify(record));saved=record;}catch{if(!storageWarningShown){toast('Sauvegarde indisponible dans cet aperçu.');storageWarningShown=true;}}}
 const equipmentObjects=[];
 function applyEquipment(){
  for(const [mesh,material]of footMaterials)mesh.material=material;
@@ -246,7 +246,7 @@ function applyEquipment(){
  }
  playerLabel.element.textContent=state.name+(state.equipment.length?' ✓':'');
 }
-function resetAll(){clearSpotting();try{localStorage.removeItem?.(KEY);}catch{}for(const [mesh,material]of footMaterials)mesh.material=material;engine.reset();state=engine.state;running=false;carrying=null;loaded=false;sign=false;unplugged=false;gestureReady=false;attemptSnapshot=null;saved={};uiSignature='';restoreWorld(initialWorld);for(const e of equipmentObjects)e.removeFromParent();equipmentObjects.length=0;playerLabel.element.textContent='TOI';angle=Math.PI/4;zoom=1;cameraTarget.set(0,.55,0);$('#reset-confirm').close();$('#ending').close();$('#entry').showModal();$('#nickname').value='';update();}
+function resetAll(){skipPending=false;noActionSince=null;$('#skip-confirm').close();autoPlan=null;clearSpotting();try{localStorage.removeItem?.(KEY);}catch{}for(const [mesh,material]of footMaterials)mesh.material=material;engine.reset();state=engine.state;running=false;carrying=null;loaded=false;sign=false;unplugged=false;gestureReady=false;attemptSnapshot=null;saved={};uiSignature='';restoreWorld(initialWorld);for(const e of equipmentObjects)e.removeFromParent();equipmentObjects.length=0;playerLabel.element.textContent='TOI';angle=Math.PI/4;zoom=1;cameraTarget.set(0,.55,0);$('#reset-confirm').close();$('#ending').close();$('#entry').showModal();$('#nickname').value='';update();}
 $('#entry-reset').onclick=()=>$('#reset-confirm').showModal();
 $('#choice-voice').onclick=()=>say(state.active?.status==='summary'?padSummary(engine.hazard):(engine.step?.prompt||'')+'. '+(engine.step?.choices||[]).map(o=>o.label).join('. '));
 $('#reset').onclick=()=>$('#reset-confirm').showModal();$('#reset-cancel').onclick=()=>$('#reset-confirm').close();$('#reset-yes').onclick=resetAll;
@@ -254,31 +254,39 @@ $('#enter').onclick=()=>{if(!engine.enter($('#nickname').value)){toast('Choisis 
 $('#nickname').addEventListener('keydown',e=>{if(e.key==='Enter')$('#enter').onclick();});
 $('#start').onclick=()=>{if(state.phase==='entry'){$('#entry').showModal();return;}if(state.finished)return;running=!running;$('#start').textContent=running?'Ⅱ Pause':'▶ Reprendre';update();save();};
 $('#hint').onclick=()=>{if(running){engine.hint();flush();}};
+let skipPending=false,skipWasRunning=false,noActionSince=null;
+$('#next-danger').onclick=()=>{if(skipPending||!(state.phase==='act'||engine.canLeaveObservation()))return;skipPending=true;skipWasRunning=running;running=false;$('#skip-question').textContent=state.phase==='observe'?'Passer à l’action ?':'Passer ce danger ?';$('#skip-confirm').showModal();update();};
+function cancelSkip(){if(!skipPending)return;skipPending=false;$('#skip-confirm').close();running=skipWasRunning&&!state.finished;update();}
+$('#skip-no').onclick=cancelSkip;
+$('#skip-confirm').addEventListener('cancel',e=>{e.preventDefault();cancelSkip();});
+$('#skip-yes').onclick=()=>{if(!skipPending)return;skipPending=false;$('#skip-confirm').close();const ok=state.phase==='observe'?engine.showRemaining():engine.skip();running=skipWasRunning&&!state.finished;if(ok){noActionSince=null;flush();}else update();};
+function updateEscape(){const button=$('#next-danger');button.hidden=state.phase!=='act'&&!engine.canLeaveObservation();button.textContent=state.phase==='observe'?'⏭ Passer à l’action':'⏭ Danger suivant';
+ const buttons=[...$('#choice-options').children].some(b=>!b.disabled),target=objects.get(neededObject()),box=target?.proxy.visible&&sceneVisible(target.g)?objectRect(target.g):null,clickable=!!box&&box.right>0&&box.left<view.clientWidth&&box.bottom>0&&box.top<view.clientHeight,canAct=state.phase==='observe'||!$('#choice-window').hidden&&buttons||clickable;
+ if(state.phase==='act'&&!canAct){noActionSince??=state.elapsed;}else noActionSince=null;button.dataset.blocked=noActionSince!==null&&state.elapsed-noActionSince>=20?'yes':'no';
+}
 $('#speak').onclick=()=>say($('#instruction').textContent+' '+$('#subinstruction').textContent);
 function flush(){state=engine.state;for(const event of engine.drain()){
- if(event.type==='feedback'){toast(event.text);if(event.text==='Pas de danger ici')showMiss();}
- if(event.type==='hint'){$('#hint-message').textContent=event.level===3?'Clique sur l’objet clignotant.':'Cherche par ici';}
+ if(event.type==='feedback'){toast(state.phase==='act'&&event.text===engine.step?.action.instruction?'Clique sur l’objet indiqué.':event.text);if(event.text==='Pas de danger ici')showMiss();}
+ if(event.type==='hint')$('#hint-message').textContent=event.level===3?'Clique sur l’objet clignotant.':'Cherche par ici';
  if(event.type==='entered')toast(FICHE.context);
- if(event.type==='observe'){path=[];pending=null;cameraTarget.set(0,.55,0);angle=Math.PI/4;toast('Identifie les dangers.');}
- if(event.type==='found'){path=[];pending=null;spotDanger(event.key);}
+ if(event.type==='observe'){cameraTarget.set(0,.55,0);angle=Math.PI/4;toast('Identifie les dangers.');}
+ if(event.type==='found')spotDanger(event.key);
+ if(event.type==='shown')toast('Dangers montrés. À toi d’agir.');
+ if(event.type==='skipped'){autoPlan=null;if(attemptSnapshot)restoreWorld(attemptSnapshot);carrying=null;gestureReady=false;$('#accident').hidden=true;$('#tool-progress').textContent='';applyEquipment();syncProxies();toast('Danger passé. À revoir.');}
  if(event.type==='allFound')toast('Tous repérés ! Maintenant, agis !');
- if(event.type==='active'){if(state.done.length===0&&state.elapsed<spotUntil)state.active.delay+=1.5;blockedTarget=null;path=[];pending=null;gestureReady=false;choiceSide=null;prepareApproach();attemptSnapshot=worldSnapshot();}
- if(event.type==='retry'){$('#tool-progress').textContent='';restoreWorld(attemptSnapshot);gestureReady=false;toast('Réessaie ce danger !');prepareApproach();$('#accident').hidden=true;}
+ if(event.type==='active'){blockedTarget=null;gestureReady=false;choiceSide=null;prepareApproach();attemptSnapshot=worldSnapshot();}
+ if(event.type==='retry'){autoPlan=null;$('#tool-progress').textContent='';restoreWorld(attemptSnapshot);gestureReady=false;toast('Réessaie ce danger !');prepareApproach();$('#accident').hidden=true;}
  if(event.type==='choice'||event.type==='nextStep'){blockedTarget=null;gestureReady=false;choiceSide=null;}
  if(event.type==='cut'){toast('✓ '+event.text);clearOperator(engine.hazard.npc);}
- if(event.type==='event'){$('#tool-progress').textContent='';queuedWalk=null;path=[];pending=null;gestureReady=false;const n=npcs[engine.hazard.npc];n.incident=event.key;n.hurt=3.8;if(event.key==='alcool'){const a=objects.get(event.key),fire=model('resto8-effet-flammes',a.x,a.z,.95);setTimeout(()=>scene.remove(fire),3000);}}
+ if(event.type==='event'){$('#tool-progress').textContent='';gestureReady=false;const n=npcs[engine.hazard.npc];n.incident=event.key;n.hurt=3.8;if(event.key==='alcool'){const a=objects.get(event.key),fire=model('resto8-effet-flammes',a.x,a.z,.95);setTimeout(()=>scene.remove(fire),3000);}}
  if(event.type==='damage'){$('#accident').hidden=false;$('#accident').innerHTML='<strong>⚠ '+safeText(engine.hazard.event)+'</strong><p>'+safeText(engine.hazard.damage)+'</p><p>❤️ −1 · Réessaie ce danger.</p>';}
  if(event.type==='completed'){blockedTarget=null;objects.get(event.key).proxy.visible=false;gestureReady=false;carrying=null;toast('Danger sécurisé.');}
  if(event.type==='finished'){running=false;showEnding();}
- }
- update();save();}
-function clearOperator(index){
- const n=npcs[index],h=engine.hazard,points=[[h.object.x,h.object.z]];
+ }update();save();}
+function clearOperator(index){const n=npcs[index],h=engine.hazard,points=[[h.object.x,h.object.z]];
  for(const step of h.steps){const a=step.action;for(const key of [a.item,a.tool]){const o=objects.get(key);if(o)points.push([o.x,o.z]);}for(const key of [a.zone,a.loadZone])if(zones[key])points.push([zones[key].x,zones[key].z]);}
- const candidates=[];
- for(let i=0;i<NX;i++)for(let j=0;j<NZ;j++){const [x,z]=world(i,j);if(z>3.25||!free(i,j,index)||Math.hypot(x-player.position.x,z-player.position.z)<1.6||points.some(p=>Math.hypot(x-p[0],z-p[1])<1.8))continue;candidates.push({x,z,score:Math.hypot(x-n.g.position.x,z-n.g.position.z)+Math.hypot(x-n.a[0],z-n.a[1])*.1});}
- candidates.sort((a,b)=>a.score-b.score);const best=candidates.find(p=>{p.travel=route(p.x,p.z,n.g.position,index);return p.travel!==null;});
- if(best){n.retreatStarted=state.elapsed;n.retreatSeconds=0;n.path=best.travel;n.retreating=n.path.length>0;n.cleared=!n.retreating;n.retreatGoal=[best.x,best.z];}
+ const candidates=[];for(let i=0;i<NX;i++)for(let j=0;j<NZ;j++){const [x,z]=world(i,j);if(z>3.25||!free(i,j,index)||Math.hypot(x-player.position.x,z-player.position.z)<1.6||points.some(p=>Math.hypot(x-p[0],z-p[1])<1.8))continue;candidates.push({x,z,score:Math.hypot(x-n.g.position.x,z-n.g.position.z)+Math.hypot(x-n.a[0],z-n.a[1])*.1});}
+ candidates.sort((a,b)=>a.score-b.score);const best=candidates.find(p=>{p.travel=route(p.x,p.z,n.g.position,index);return p.travel!==null;});if(best){n.retreatStarted=state.elapsed;n.retreatSeconds=0;n.path=best.travel;n.retreating=n.path.length>0;n.cleared=!n.retreating;n.retreatGoal=[best.x,best.z];}
 }
 function prepareApproach(preservePosition=false){
  const h=engine.hazard,n=npcs[h.npc];n.cleared=false;n.retreating=false;
@@ -297,96 +305,65 @@ function prepareApproach(preservePosition=false){
 }
 function padSummary(h){return '✓ '+h.cutText;}
 function guidance(){
- if(state.finished)return ['Mission terminée.','Ta progression est enregistrée sur cet ordinateur.'];
- if(!running&&state.phase!=='entry')return ['Partie en pause.','Clique sur Reprendre.'];
- if(state.phase==='entry')return ['Choisis ton pseudo.','Douze caractères maximum ; rien n’est envoyé.'];
- if(state.phase==='tour')return [FICHE.context,'Découvre les activités de l’équipe.'];
- if(state.phase==='observe')return ['Identifie les dangers.','Touche les objets dangereux.'];
- if(state.finished)return ['Mission terminée.','Ta progression est enregistrée sur cet ordinateur.'];
- const a=state.active;if(!a)return ['', ''];if(a.status==='summary')return ['Danger sécurisé.','Au danger suivant !'];
- if(['event','damage'].includes(a.status))return ['Un accident s’est produit.','Tu reprendras le même danger.'];
- if(a.status==='identified')return ['Danger n° '+(state.done.length+1)+' : '+engine.hazard.nom,'La caméra montre le danger.'];
- if(a.status==='choice')return [engine.step.prompt,'Choisis, puis agis.'];
- const action=engine.step.action;
- if(action.kind==='carry')return [carrying?'Pose cet objet sur la zone verte.':action.instruction,'Prendre → poser.'];
- if(action.kind==='tool')return [carrying?gestureReady?'Glisse en va-et-vient sur la flaque.':'Approche-toi de la flaque.':action.instruction,'Fais plusieurs va-et-vient.'];
- if(action.kind==='transport')return [loaded?'Pousse le diable jusque dans la réserve.':carrying==='diable'?'Touche les cartons pour charger.':action.instruction,'Utilise le diable.'];
- return [action.instruction,action.kind==='equip'?'Glisse sur la bonne partie du corps.':'Glisse suivant la flèche.'];
+ if(state.finished)return ['Mission terminée.',''];if(!running&&state.phase!=='entry')return ['Partie en pause.','Clique sur Reprendre.'];
+ if(state.phase==='entry')return ['Choisis ton pseudo.',''];if(state.phase==='observe')return ['Identifie les dangers.',''];
+ const a=state.active;if(!a)return ['',''];if(a.status==='animating')return ['L’apprenti agit.',''];if(a.status==='summary')return ['Danger sécurisé.',''];if(['event','damage'].includes(a.status))return ['Réessaie ce danger.',''];if(a.status==='identified')return ['Danger identifié.',''];if(a.status==='choice')return [engine.step.prompt,'Choisis une image.'];return ['Clique sur l’objet indiqué.','Un seul clic suffit.'];
 }
 function update(){
  const elapsed=Math.floor(state.elapsed);$('#clock').textContent=Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');$('#hearts').textContent='❤️ '.repeat(state.hearts)+'♡ '.repeat(3-state.hearts);
  const count=state.phase==='observe'||state.phase==='tour'||spotBlocking()?state.found.length:state.done.length;$('#count').textContent=count+' / '+data.length;
  $('#phase-label').textContent=state.phase==='act'?'2 · Agir':state.finished?'Mission terminée':'1 · Repérer';
  $('#progress-slots').innerHTML=data.map((h,i)=>'<span class="progress-slot '+((state.phase==='observe'?state.found:state.done).includes(h.key)?'corrected':'')+'" aria-label="Danger '+(i+1)+'">'+((state.phase==='observe'?state.found:state.done).includes(h.key)?'✓':'?')+'</span>').join('');
- $('#notebook-list').innerHTML=state.found.map((key,i)=>'<li>'+(i+1)+'. '+safeText(data.find(h=>h.key===key).nom)+(state.done.includes(key)?' ✓':'')+'</li>').join('');
+ $('#notebook-list').innerHTML=state.found.map((key,i)=>'<li>'+(i+1)+'. '+safeText(data.find(h=>h.key===key).nom)+(state.skipped.includes(key)?' · passé':state.done.includes(key)?' ✓':'')+(state.shown.includes(key)?' · montré':'')+'</li>').join('');
  $('#notebook-count').textContent=state.found.length;$('#notebook-total').textContent=data.length;$('#hand strong').textContent=carrying?objects.get(carrying).name:'✋ Rien';
  const [instruction,help]=guidance();$('#instruction').textContent=instruction;$('#instruction').title=instruction;$('#subinstruction').textContent=help;
- $('#hint small').textContent=state.phase==='act'?'−1 ⭐':'−⅓ ⭐';$('#start').textContent=state.finished?'✓ Terminé':state.phase==='entry'?'▶ Entrer':running?'Ⅱ Pause':'▶ Reprendre';
+ $('#hint').disabled=state.active?.status==='animating';$('#hint small').textContent=state.phase==='act'?'−1 ⭐':'−⅓ ⭐';$('#start').textContent=state.finished?'✓ Terminé':state.phase==='entry'?'▶ Entrer':running?'Ⅱ Pause':'▶ Reprendre';
  $('#explore').hidden=state.phase==='act'||state.finished;$('#explore').textContent=state.phase==='tour'?FICHE.context:'Identifie les dangers';
- const a=state.active,action=engine.step?.action;for(const [id,z]of Object.entries(zones)){const visible=state.phase==='act'&&a?.status==='gesture'&&(action?.zone===id||(action?.kind==='transport'&&!loaded&&id===action.loadZone))&&((action.kind==='carry'||action.kind==='tool')?carrying===action.item:action.kind==='transport'?carrying==='diable'&&(loaded?id===action.zone:id===action.loadZone):false);z.g.visible=z.hit.visible=visible;}
- paintPad();renderChoice();updatePickup();updateSpotting();if(!$('#choice-window').hidden){layoutActionView();layoutLabels();renderer.render(scene,camera);}else{layoutLabels();renderer.render(scene,camera);}$('#gesture-hint').hidden=!(a?.status==='gesture'&&gestureReady&&action?.kind==='actuate');
+ const a=state.active;
+ paintPad();renderChoice();updatePickup();updateSpotting();updateEscape();if(!$('#choice-window').hidden){layoutActionView();layoutLabels();renderer.render(scene,camera);}else{layoutLabels();renderer.render(scene,camera);}
 }
 function paintPad(){const a=state.active;$('#pad').hidden=state.phase!=='act'||!a;if(!a)return;const labels=['Danger identifié','Situation dangereuse','Événement déclencheur','Dommage'];
  for(let i=0;i<4;i++){const e=$('#pad-step-'+i);e.className='pad-step'+(a.cut&&i>=2?' prevented':i<=a.stage?(a.stage>=2?' failed':' lit'):'');e.textContent=(a.cut&&i>=2?'✕ ':'')+labels[i];e.title=[engine.hazard.nom,engine.hazard.situation,engine.hazard.event,engine.hazard.damage][i];}
  $('#pad-status').textContent=engine.hazard.nom;$('#pad-break').hidden=!a.cut;$('#pad-break').textContent='✓ Accident évité';
  $('#pad-voice').onclick=()=>say(a.cut?'Accident évité. '+engine.hazard.cutText:[engine.hazard.nom,engine.hazard.situation,engine.hazard.event,engine.hazard.damage].slice(0,a.stage+1).join('. '));
 }
-function renderChoice(){const a=state.active,step=engine.step,box=$('#choice-window');const equip=step?.action.kind==='equip';const visible=state.phase==='act'&&!spotBlocking()&&a&&(['identified','choice','summary'].includes(a.status)||(equip&&a.status==='gesture'));
+function renderChoice(){const a=state.active,step=engine.step,box=$('#choice-window');const equip=step?.action.kind==='equip';const visible=state.phase==='act'&&!spotBlocking()&&a&&(['identified','choice','summary'].includes(a.status));
  box.hidden=!visible;const sig=[visible,state.phase,a?.key,a?.step,a?.status,(a?.wrong||[]).join(','),running].join('|');if(sig===uiSignature)return;uiSignature=sig;if(!visible)return;
  $('#choice-title').textContent=a.status==='identified'?'Danger identifié':a.status==='summary'?'Danger sécurisé':equip?'Et pour toi ?':step.prompt;$('#choice-context').textContent='Danger '+(state.found.indexOf(a.key)+1)+' · '+engine.hazard.nom;
- $('#choice-options').replaceChildren();$('#dressing').hidden=!equip||a.status==='summary'||a.status==='identified';if(a.status==='identified'||a.status==='summary'){$('#choice-help').textContent=a.status==='summary'?padSummary(engine.hazard):engine.hazard.situation;return;}$('#choice-help').textContent=equip?'Glisse l’équipement sur le corps.':'Choisis, puis agis.';
+ $('#choice-options').replaceChildren();$('#dressing').hidden=true;if(a.status==='identified'||a.status==='summary'){$('#choice-help').textContent=a.status==='summary'?padSummary(engine.hazard):engine.hazard.situation;return;}$('#choice-help').textContent=equip?'Clique sur le bon EPI.':'Choisis, puis clique sur l’objet.';
  for(const o of step.choices){const b=document.createElement('button');b.id='choice-'+o.id;b.className='choice-card';b.type='button';b.disabled=!running||a.wrong.includes(o.id);b.innerHTML='<img alt="" src="'+o.image+'"><span>'+safeText(o.label)+'</span>';
- b.onclick=()=>{if(engine.choose(o.id)){if(equip)toast('Glisse l’équipement sur le corps.');else toast(step.action.instruction);}flush();};
- if(equip)registerEquipDrag(b,o);$('#choice-options').append(b);}
+ b.onclick=()=>{if(!running)return;if(engine.choose(o.id)){if(equip)beginAuto();else toast('Clique sur l’objet indiqué.');}flush();};
+ $('#choice-options').append(b);}
  $('#dressing-name').textContent=state.name;
 }
-let equipDrag=null;
-function registerEquipDrag(button,option){button.addEventListener('pointerdown',e=>{if(button.disabled||e.isPrimary===false)return;button.setPointerCapture?.(e.pointerId);equipDrag={id:option.id,x:e.clientX,y:e.clientY,moved:false};$('#drag-ghost').src=option.image;$('#drag-ghost').hidden=false;});
- button.addEventListener('pointermove',e=>{if(!equipDrag)return;equipDrag.moved||=Math.hypot(e.clientX-equipDrag.x,e.clientY-equipDrag.y)>8;$('#drag-ghost').style.left=(e.clientX-25)+'px';$('#drag-ghost').style.top=(e.clientY-25)+'px';});
- button.addEventListener('pointercancel',()=>{equipDrag=null;$('#drag-ghost').hidden=true;});
- button.addEventListener('pointerup',e=>{const drag=equipDrag;equipDrag=null;$('#drag-ghost').hidden=true;if(!drag?.moved)return;const action=engine.step?.action;if(!action)return;let part=null;for(const name of ['feet','hand','torso']){const r=$('#drop-'+name).getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.left+r.width&&e.clientY>=r.top&&e.clientY<=r.top+r.height)part=name;}
- if(!option.correct){engine.choose(option.id);flush();return;}
- if(part!==action.part){toast('Vise la bonne partie du corps.');return;}
- if(engine.choose(option.id)){engine.perform('equip');applyEquipment();flush();}else flush();});
-}
 function rating(value,total){return '<span class=rating style="--earned:'+Math.max(0,Math.min(100,value/total*100))+'%" aria-label="'+value.toFixed(2)+' sur '+total+' étoiles">'+'★'.repeat(total)+'</span>';}
-function showEnding(){$('#choice-window').hidden=true;$('#ending').innerHTML='<button id="ending-reset">Recommencer à zéro</button><h2>Mission terminée !</h2><div class="stars">'+rating(engine.stars(),3)+'</div><p>'+state.found.length+' dangers · '+state.firstTry+' réussites directes · '+state.hearts+' ❤️</p><p>'+state.accidents+' accident(s) · reprises réussies.</p><ol>'+state.done.map(key=>'<li>'+rating(engine.hazardStar(key),1)+' '+safeText(data.find(h=>h.key===key).nom)+(state.help[key]?' <small>· trouvé avec aide</small>':'')+'</li>').join('')+'</ol><p>☆ Erreur d’ordre</p><p>Progression locale enregistrée.</p><p>'+safeText(FICHE.nextPlace)+'</p><p>Textes et visuels à valider par Brahim.</p>';$('#ending').showModal();$('#ending-reset').onclick=()=>$('#reset-confirm').showModal();}
-function pickup(a){carrying=a.key;a.proxy.visible=false;gestureReady=false;toast('Prends l’objet puis touche la zone verte.');update();save();}
-function perform(){$('#tool-progress').textContent='';const kind=engine.step?.action.kind;if(engine.perform(kind)){carrying=null;gestureReady=false;syncProxies();flush();}}
-function actionComplete(){const action=engine.step.action,a=objects.get(action.item);
- if(action.kind==='actuate'){if(action.mode==='unplug'){unplugged=true;showUnplug(action.item,1);}else if(action.mode==='turn'){if(action.correctModel)replace(a,action.correctModel);else a.g.rotation.y+=Math.PI;a.g.position.set(a.x,a.y,a.z);}else if(action.mode==='switch'){a.g.userData.on=false;if(action.correctModel)replace(a,action.correctModel);}}
- perform();}
-function take(key){const a=objects.get(key);if(!a)return;
- if(state.phase==='observe'){engine.identify(data.some(h=>h.key===key)?key:null);flush();return;}
- const active=state.active,action=engine.step?.action;if(state.phase==='act'&&['choice','gesture'].includes(active?.status)&&key!==action.item&&key!==action.tool&&engine.hazard.steps.slice(active.step+1).some(s=>s.action.item===key||s.action.tool===key)){wrongObject(key);return;}if(state.phase!=='act'||active?.status!=='gesture'){toast('Choisis d’abord une image dans la fenêtre.');return;}
- if(action.kind==='equip')return;
- if(action.kind==='transport'){
-   if(key===action.item){walk(a.x,a.z,()=>{if(carrying===action.tool&&!loaded){loaded=true;a.g.visible=false;objects.get(action.tool).g.getObjectByName('mission-load')?.removeFromParent();attachLoad();engine.cutChain();flush();toast('Cartons chargés : pousse jusqu’à la réserve.');update();save();}else if(!carrying){playerHurt=1.5;toast('Aïe, trop lourd ! Prends le diable.');}});return;}
-   if(key===action.tool&&!carrying){walk(a.x,a.z,()=>pickup(a));return;}
- }
- if(key!==action.item){wrongObject(key);return;}
- if(action.kind==='carry'||action.kind==='tool'){if(carrying===key)return;walk(a.x,a.z,()=>pickup(a));}
- else if(action.kind==='actuate'){walk(a.x,a.z,()=>{if(action.mode==='switch'){actionComplete();return;}gestureReady=true;toast(action.instruction);update();});}
+function showEnding(){$('#choice-window').hidden=true;$('#ending').innerHTML='<button id="ending-reset">Recommencer à zéro</button><h2>Mission terminée !</h2><div class="stars">'+rating(engine.stars(),3)+'</div><p>'+state.found.length+' dangers · '+state.firstTry+' réussites directes · '+state.hearts+' ❤️</p><p>'+state.accidents+' accident(s) · reprises réussies.</p><ol>'+state.done.filter(key=>!state.skipped.includes(key)).map(key=>'<li>'+rating(engine.hazardStar(key),1)+' '+safeText(data.find(h=>h.key===key).nom)+(state.shown.includes(key)?' <small>· montré</small>':state.help[key]?' <small>· trouvé avec aide</small>':'')+'</li>').join('')+'</ol>'+(state.skipped.length?'<h3>À revoir avec le professeur</h3><ul>'+state.skipped.map(key=>'<li>'+safeText(data.find(h=>h.key===key).nom)+' · passé'+(state.shown.includes(key)?' · montré':'')+'</li>').join('')+'</ul>':'')+'<p>☆ Erreur d’ordre</p><p>Progression locale enregistrée.</p><p>'+safeText(FICHE.nextPlace)+'</p><p>Textes et visuels à valider par Brahim.</p>';$('#ending').showModal();$('#ending-reset').onclick=()=>$('#reset-confirm').showModal();}
+let autoPlan=null;
+function beginAuto(){if(!engine.startAnimation())return;makeAutoPlan();flush();}
+function makeAutoPlan(){const a=engine.step.action,item=objects.get(a.tool||a.item),zone=zones[a.zone];const start=player.position.clone();
+ const pickup=item?new T.Vector3(item.x,0,item.z):start.clone(),destination=zone?new T.Vector3(zone.x,0,zone.z):pickup.clone();
+ const first=route(pickup.x,pickup.z)||[],end=first.length?new T.Vector3(first.at(-1)[0],0,first.at(-1)[1]):start.clone(),load=a.kind==='transport'?objects.get(a.item):null,second=route(load?.x??destination.x,load?.z??destination.z,end)||[],end2=second.length?new T.Vector3(second.at(-1)[0],0,second.at(-1)[1]):end.clone(),third=load?route(destination.x,destination.z,end2)||[]:[];
+ autoPlan={kind:a.kind,start,itemStart:item?.g.position.clone(),itemRotation:item?.g.rotation.y||0,pickup,destination,first:[start,...first.map(p=>new T.Vector3(p[0],0,p[1]))],second:[end,...second.map(p=>new T.Vector3(p[0],0,p[1]))],third:[end2,...third.map(p=>new T.Vector3(p[0],0,p[1]))]};
+ carrying=null;gestureReady=false;
 }
-function place(zoneId,x,z){const active=state.active,action=engine.step?.action;if(active?.status!=='gesture'||!carrying)return;
- const dest=zones[zoneId],a=objects.get(carrying);
- if(dest&&((action.kind==='transport'&&zoneId===action.loadZone&&!loaded)||(action.kind==='tool'&&zoneId===action.zone))){
-   walk(dest.x,dest.z,()=>{if(action.kind==='transport')take(action.item);else{gestureReady=true;toast('Fais des va-et-vient sur la flaque.');update();}});return;
- }
- if(dest&&zoneId===action.zone&&((action.kind==='carry'&&carrying===action.item)||(action.kind==='transport'&&loaded))){
-   walk(dest.x,dest.z,()=>{if(dest.pose)a.g.position.fromArray(dest.pose);a.x=a.g.position.x;a.y=a.g.position.y;a.z=a.g.position.z;if(action.replace)replace(a,action.replace);if(action.item==='panneau')sign=true;carrying=null;perform();});return;
- }
- if(!Number.isFinite(x)||!Number.isFinite(z))return;const cell=toCell(x,z);if(!free(...cell)){toast('Choisis un endroit libre au sol.');return;}
- walk(x,z,()=>{a.g.position.set(x,0,z);a.x=x;a.z=z;carrying=null;gestureReady=false;syncProxies();update();save();});
+function followAuto(points,t){if(!points.length)return;const distance=[];let total=0;for(let i=1;i<points.length;i++){total+=points[i].distanceTo(points[i-1]);distance.push(total);}let position=t*total,prev=0;for(let i=1;i<points.length;i++){if(position<=distance[i-1]||i===points.length-1){const segment=distance[i-1]-prev,p=points[i-1].clone().lerp(points[i],segment?T.MathUtils.clamp((position-prev)/segment,0,1):1);if(canStand(p.x,p.z)){player.rotation.y=Math.atan2(points[i].x-points[i-1].x,points[i].z-points[i-1].z);player.position.copy(p);}return;}prev=distance[i-1];}}
+function updateAuto(){const active=state.active;if(active?.status!=='animating'){autoPlan=null;return;}if(!autoPlan)makeAutoPlan();const a=engine.step.action,t=active.animation.elapsed/active.animation.duration,item=objects.get(a.item),tool=objects.get(a.tool||a.item);
+ if(a.kind==='equip'){player.userData.poser?.('repos',t*3);if(t>.35&&!state.equipment.includes(a.equipment)){state.equipment.push(a.equipment);applyEquipment();}}
+ else if(a.kind==='tool'){followAuto(autoPlan.first,Math.min(1,t/.3));if(t>.3){carrying=a.item;followAuto(autoPlan.second,Math.min(1,(t-.3)/.25));if(t>.55){gestureReady=true;setDry(Math.min(1,(t-.55)/.4));}}}
+ else if(a.kind==='carry'){followAuto(autoPlan.first,Math.min(1,t/.3));if(t>.3){carrying=a.item;followAuto(autoPlan.second,Math.min(1,(t-.3)/.55));}}
+ else if(a.kind==='transport'){followAuto(autoPlan.first,Math.min(1,t/.25));if(t>.25){carrying=a.tool;followAuto(autoPlan.second,Math.min(1,(t-.25)/.25));if(t>.5){if(!loaded){loaded=true;item.g.visible=false;attachLoad();}followAuto(autoPlan.third,Math.min(1,(t-.5)/.45));}}}
+ else if(a.kind==='actuate'){followAuto(autoPlan.first,Math.min(1,t/.4));const progress=T.MathUtils.clamp((t-.4)/.5,0,1);if(a.mode==='unplug')showUnplug(a.item,progress);else item.g.rotation.y=autoPlan.itemRotation+progress*Math.PI;}
+ if(t>=1)finishAuto();
+}
+function finishAuto(){const action=engine.step.action,item=objects.get(action.item),zone=zones[action.zone];
+ if(action.kind==='carry'){carrying=null;if(zone?.pose)item.g.position.fromArray(zone.pose);item.x=item.g.position.x;item.y=item.g.position.y;item.z=item.g.position.z;if(action.replace)replace(item,action.replace);if(action.item==='panneau')sign=true;}
+ if(action.kind==='tool'){setDry(1);carrying=null;item.g.position.fromArray(item.original.position);item.g.rotation.set(0,item.original.rotation,0);item.g.userData.handle?.quaternion.identity();}
+ if(action.kind==='transport'){carrying=null;const diable=objects.get(action.tool);diable.g.position.set(zone.x,0,zone.z);}
+ if(action.kind==='actuate'){if(action.mode==='unplug'){unplugged=true;showUnplug(action.item,1);}if(action.correctModel)replace(item,action.correctModel);}
+ carrying=null;gestureReady=false;autoPlan=null;if(engine.perform(action.kind)){syncProxies();flush();}
 }
 function setRay(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pointer,camera);}
-function expectedTargets(){
- const a=state.active,action=engine.step?.action;if(state.phase!=='act'||a?.status!=='gesture'||!action)return {items:[],zones:[]};
- if(action.kind==='transport')return carrying===action.tool?{items:loaded?[]:[action.item],zones:[loaded?action.zone:action.loadZone]}:{items:[action.tool,action.item],zones:[]};
- if(action.kind==='actuate')return {items:[action.item],zones:[]};
- if(['carry','tool'].includes(action.kind))return carrying?{items:[],zones:[action.zone]}:{items:[action.item],zones:[]};
- return {items:[],zones:[]};
-}
+function expectedTargets(){const key=neededObject();return {items:key?[key]:[],zones:[]};}
 function sceneVisible(object){let n=object;while(n&&n!==scene){if(!n.visible)return false;n=n.parent;}return n===scene;}
 function tagHit(hit){let n=hit.object;while(n&&n!==scene){if(n.userData.item||n.userData.zone)return {...hit,item:n.userData.item,zone:n.userData.zone,target:n};n=n.parent;}return null;}
 function hitAt(e){
@@ -398,50 +375,27 @@ function hitAt(e){
  if(e.pointerType==='touch'&&!hits.length){
  const rect=view.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
  for(const a of objects.values())if(a.proxy.visible&&sceneVisible(a.g)){const b=objectRect(a.g),cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;if(Math.abs(x-cx)<=Math.max(22,(b.right-b.left)/2)&&Math.abs(y-cy)<=Math.max(22,(b.bottom-b.top)/2)&&!hits.some(h=>h.item===a.key))hits.push({distance:camera.position.distanceTo(a.g.position),item:a.key,target:a.proxy});}
- for(const [id,z]of Object.entries(zones))if(z.hit.visible&&sceneVisible(z.hit)){const b=objectRect(z.hit),cx=(b.left+b.right)/2,cy=(b.top+b.bottom)/2;if(Math.abs(x-cx)<=Math.max(22,(b.right-b.left)/2)&&Math.abs(y-cy)<=Math.max(22,(b.bottom-b.top)/2))hits.push({distance:camera.position.distanceTo(z.hit.position),zone:id,target:z.hit});}
+
  }
+ // During « Agir », a click close to the indicated object (60 px margin, mouse or touch) counts as a click on it.
+ {const need=state.phase==='act'?neededObject():null,a=need&&objects.get(need);if(a&&!hits.some(h=>h.item===need)&&sceneVisible(a.g)){const rect=view.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top,b=objectRect(a.g),m=60;if(x>=b.left-m&&x<=b.right+m&&y>=b.top-m&&y<=b.bottom+m)hits.push({distance:0,item:need,target:a.proxy});}}
  return selectHit(hits,expectedTargets())?.target||ray.intersectObjects(safeHits,false)[0]?.object;
 }
 let wrongPickCount=0;
-function wrongObject(key){const future=engine.hazard?.steps.slice(state.active.step+1).some(s=>s.action.item===key||s.action.tool===key);if(future){engine.orderError();blockedTarget=engine.step.action.tool||engine.step.action.item;updatePickup();save();}toast(future?'Pas encore !':'Suis la flèche !');wrongPickCount++;
- const arrow=$('#pickup-arrow');if(!arrow.hidden&&!reduced){arrow.classList.remove('pickup-feedback');void arrow.offsetWidth;arrow.classList.add('pickup-feedback');setTimeout(()=>arrow.classList.remove('pickup-feedback'),450);}
-}
+function wrongObject(key){const future=engine.hazard?.steps.slice(state.active.step+1).some(s=>s.action.item===key||s.action.tool===key);if(future){engine.orderError();save();}toast('Pas encore !');wrongPickCount++;}
 function visibleScreenCenter(key){const g=objects.get(key).g;g.updateWorldMatrix(true,true);let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity;
  g.traverseVisible(mesh=>{if(!mesh.isMesh||mesh.userData.pickOnly)return;const attr=mesh.geometry.attributes.position;for(let i=0;i<attr.count;i++){const p=screenPoint(new T.Vector3().fromBufferAttribute(attr,i).applyMatrix4(mesh.matrixWorld));left=Math.min(left,p.x);right=Math.max(right,p.x);top=Math.min(top,p.y);bottom=Math.max(bottom,p.y);}});
  return {x:(left+right)/2,y:(top+bottom)/2};
 }
 
-function actAt(e,capturedHit){if(!running||state.phase==='tour'||state.phase==='entry'||state.finished)return;const hit=capturedHit===undefined?hitAt(e):capturedHit;
+function actAt(e,capturedHit){if(!running||state.phase==='entry'||state.finished)return;const hit=capturedHit===undefined?hitAt(e):capturedHit;
  if(state.phase==='observe'){feedbackPoint={x:e.clientX-view.getBoundingClientRect().left,y:e.clientY-view.getBoundingClientRect().top};const key=hit?.userData.item;if(state.found.includes(key))spotDanger(key);engine.identify(key);flush();return;}
- if(hit?.userData.zone){place(hit.userData.zone);return;}
- if(hit?.userData.item){take(hit.userData.item);return;}
- if(hit){if(state.phase==='observe'){engine.identify(null);flush();}else if(state.active?.status==='gesture')wrongObject(null);else toast('Pas de danger ici');return;}
- if(['event','damage','summary'].includes(state.active?.status))return;
- setRay(e);const p=new T.Vector3();if(ray.ray.intersectPlane(ground,p)&&p.x>=NAV.minX&&p.x<=NAV.maxX&&p.z>=NAV.minZ&&p.z<=NAV.maxZ&&!(NAV.passages||[]).some(r=>p.z>r.afterZ&&(p.x<r.minX||p.x>r.maxX))){if(carrying)place(null,p.x,p.z);else walk(p.x,p.z);}
+ if(state.active?.status==='animating')return;if(state.active?.status==='gesture'&&hit?.userData.item===actionTarget()){beginAuto();return;}wrongObject(hit?.userData.item);
 }
-let pointerStart=null,canvasDrag=null;
-function dragDirection(){const action=engine.step.action,a=objects.get(action.item),anchor=action.anchor||[a.x,a.y,a.z],p=screenPoint(new T.Vector3(...anchor)),q=screenPoint(new T.Vector3(anchor[0]+action.direction[0],anchor[1],anchor[2]+action.direction[1]));const v=new T.Vector2(q.x-p.x,q.y-p.y).normalize();return {x:v.x,y:v.y};}
-renderer.domElement.addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button>0||!running)return;pointerStart={x:e.clientX,y:e.clientY,id:e.pointerId,hit:hitAt(e)};canvasDrag=null;
- const action=engine.step?.action;if(state.active?.status==='gesture'&&gestureReady){const hit=pointerStart.hit;if(action.kind==='actuate'&&hit?.userData.item===action.item)canvasDrag={kind:'actuate',direction:dragDirection(),valid:false};
- else if(action.kind==='tool'&&carrying===action.item){const p=new T.Vector3();if(ray.ray.intersectPlane(ground,p)&&(Math.hypot(p.x-zones[action.zone].x,p.z-zones[action.zone].z)<1||e.pointerType==='touch'&&Math.hypot(e.clientX-view.getBoundingClientRect().left-screenPoint(new T.Vector3(zones[action.zone].x,0,zones[action.zone].z)).x,e.clientY-view.getBoundingClientRect().top-screenPoint(new T.Vector3(zones[action.zone].x,0,zones[action.zone].z)).y)<60))canvasDrag={kind:'tool',lastX:e.clientX,sign:0,passes:0};}}
- renderer.domElement.setPointerCapture?.(e.pointerId);
-});
-renderer.domElement.addEventListener('pointermove',e=>{
- if(canvasDrag&&pointerStart){const action=engine.step?.action;if(!action)return;
- if(canvasDrag.kind==='actuate'){const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;const travel=dx*canvasDrag.direction.x+dy*canvasDrag.direction.y;canvasDrag.valid=travel>=28;if(action.mode==='unplug')showUnplug(action.item,T.MathUtils.clamp(travel/40,0,1));const a=objects.get(action.item);if(action.mode==='turn')a.g.rotation.y=canvasDrag.valid?Math.PI:Math.PI*.2;}
- else{setRay(e);const p=new T.Vector3();const centre=screenPoint(new T.Vector3(zones[action.zone].x,0,zones[action.zone].z)),rect=view.getBoundingClientRect(),touchNear=e.pointerType==='touch'&&Math.hypot(e.clientX-rect.left-centre.x,e.clientY-rect.top-centre.y)<=60;if(!ray.ray.intersectPlane(ground,p)||(!touchNear&&Math.hypot(p.x-zones[action.zone].x,p.z-zones[action.zone].z)>1.1))return;
- const dx=e.clientX-canvasDrag.lastX;if(Math.abs(dx)>=16){const dir=Math.sign(dx);if(canvasDrag.sign&&dir!==canvasDrag.sign){canvasDrag.passes++;setDry(Math.min(1,dryProgress+.25));$('#tool-progress').textContent=Math.round(dryProgress*100)+' %';}canvasDrag.sign=dir;canvasDrag.lastX=e.clientX;
- if(dryProgress>=1){objects.get(action.item).g.position.fromArray(objects.get(action.item).original.position);objects.get(action.item).g.rotation.set(0,objects.get(action.item).original.rotation,0);objects.get(action.item).g.userData.handle?.quaternion.identity();carrying=null;canvasDrag=null;pointerStart=null;perform();}}}
- return;
- }
- const hit=hitAt(e);$('#tip').hidden=!hit;if(hit){$('#tip').textContent=hit.userData.item?objects.get(hit.userData.item).name:hit.userData.zone?zones[hit.userData.zone].name:'Équipement du lieu';$('#tip').style.left=Math.min(e.clientX-view.getBoundingClientRect().left+12,view.clientWidth-180)+'px';$('#tip').style.top=Math.max(54,e.clientY-view.getBoundingClientRect().top-32)+'px';}
-});
-renderer.domElement.addEventListener('pointerup',e=>{if(!pointerStart||e.pointerId!==pointerStart.id)return;const start=pointerStart,drag=canvasDrag;pointerStart=null;canvasDrag=null;
- if(drag?.kind==='actuate'){if(drag.valid)actionComplete();else toast('Suis la flèche jusqu’au bout.');return;}
- if(!drag&&Math.hypot(e.clientX-start.x,e.clientY-start.y)<12)actAt(e,start.hit);$('#tip').hidden=true;
-});
-renderer.domElement.addEventListener('pointercancel',()=>{pointerStart=null;canvasDrag=null;});
-renderer.domElement.addEventListener('pointerleave',()=>$('#tip').hidden=true);
+let pointerStart=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.isPrimary===false||e.button>0||!running)return;pointerStart={x:e.clientX,y:e.clientY,id:e.pointerId,hit:hitAt(e)};renderer.domElement.setPointerCapture?.(e.pointerId);});
+renderer.domElement.addEventListener('pointerup',e=>{if(!pointerStart||e.pointerId!==pointerStart.id)return;const p=pointerStart;pointerStart=null;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)<12)actAt(e,p.hit);});
+renderer.domElement.addEventListener('pointercancel',()=>pointerStart=null);
 // Equipment and actors are separated by an 85 cm exclusion radius, including during paths.
 function canStand(x,z,actor=-1){return !npcs.some((n,k)=>k!==actor&&Math.hypot(n.g.position.x-x,n.g.position.z-z)<(n.cleared&&engine.hazard?.npc===k&&state.active?.cut?1.5:.85))&&(actor<0||Math.hypot(player.position.x-x,player.position.z-z)>=.85);}
 function moveAlong(g,list,speed,dt,actor=-1){if(!list.length)return true;const [x,z]=list[0],dx=x-g.position.x,dz=z-g.position.z,dist=Math.hypot(dx,dz),step=Math.min(speed*dt,dist);const nx=dist?g.position.x+dx/dist*step:x,nz=dist?g.position.z+dz/dist*step:z;if(!canStand(nx,nz,actor))return false;if(actor>=0&&engine.hazard?.npc===actor&&state.active&&!state.active.cut&&Math.hypot(nx-engine.hazard.object.x,nz-engine.hazard.object.z)<.85)return false;g.position.x=nx;g.position.z=nz;g.rotation.y=Math.atan2(dx,dz);if(dist<=step+.0001)list.shift();return true;}
@@ -449,13 +403,20 @@ const accessories=[];
 function makeAccessory(h){for(const p of accessories)p.removeFromParent();accessories.length=0;if(!h?.accessory)return;const id={plates:'resto2-pile-instable',dish:'resto28-plats-service',trolley:'trolley'}[h.accessory];if(!id)return;const g=model(id,0,0);if(h.accessory==='plates')g.scale.setScalar(.52);if(h.accessory==='dish')g.scale.setScalar(.5);accessories.push(g);}
 let previousActive=null;
 function updateActors(dt){
- playerHurt=Math.max(0,playerHurt-dt);const pose=playerHurt?'tenir-dos':carrying==='diable'?'pousser-chariot':path.length?'marcher':'repos';player.userData.poser?.(state.phase==='observe'?'repos':pose,state.phase==='observe'||reduced?0:state.elapsed*(pose==='marcher'?1.7:1));
- if(path.length&&!reduced&&carrying==='diable')player.userData.rig?.legs.forEach((l,i)=>{const s=Math.sin(state.elapsed*8+i*Math.PI);l.hip.rotation.x=s*.3;l.knee.rotation.x=Math.max(0,-s)*.75;l.foot.rotation.x=-(l.hip.rotation.x+l.knee.rotation.x);});
+ playerHurt=Math.max(0,playerHurt-dt);const pose=playerHurt?'tenir-dos':carrying==='diable'?'pousser-chariot':state.active?.status==='animating'&&engine.step?.action.kind!=='equip'?'marcher':'repos';player.userData.poser?.(state.phase==='observe'?'repos':pose,state.phase==='observe'||reduced?0:state.elapsed*(pose==='marcher'?1.7:1));
+ if(state.active?.status==='animating'&&!reduced){const rig=player.userData.rig,action=engine.step.action,t=state.active.animation.elapsed/state.active.animation.duration,wave=Math.sin(Math.PI*t);if(rig){
+ if(action.kind==='equip'){rig.body.rotation.x=(action.part==='feet'?.55:.1)*wave;for(const arm of rig.arms){arm.shoulder.rotation.x=-.65*wave;arm.elbow.rotation.x=-.7*wave;}}
+ else if(action.kind==='tool'&&gestureReady){rig.body.rotation.y=Math.sin(state.elapsed*10)*.06;for(const arm of rig.arms){arm.shoulder.rotation.x=-.55+Math.sin(state.elapsed*10)*.1;arm.elbow.rotation.x=-.6;}}
+ else if(action.kind==='actuate'&&t>.4){rig.arms[1].shoulder.rotation.x=-.9;rig.arms[1].elbow.rotation.x=-.5+Math.sin(t*Math.PI)*.2;}
+ else if(carrying&&carrying!=='diable'){rig.arms[1].shoulder.rotation.x=-.35;rig.arms[1].elbow.rotation.x=-.6;}
+ }}
+ if(state.active?.status==='animating'&&!reduced&&carrying==='diable')player.userData.rig?.legs.forEach((l,i)=>{const s=Math.sin(state.elapsed*8+i*Math.PI);l.hip.rotation.x=s*.3;l.knee.rotation.x=Math.max(0,-s)*.75;l.foot.rotation.x=-(l.hip.rotation.x+l.knee.rotation.x);});
  const active=state.active,h=engine.hazard,token=active?active.key+':'+active.attempt:null;if(token!==previousActive){makeAccessory(h);previousActive=token;}
  for(let i=0;i<npcs.length;i++){const n=npcs[i],exposed=state.phase==='act'&&h?.npc===i;
  if(n.hurt>0){n.hurt-=dt;const slip=['eau','carton','rallonge'].includes(n.incident);n.g.userData.poser?.(slip?'glisser':n.incident==='charge'?'tenir-dos':'repos',reduced?2:Math.min(3,Math.max(.1,(3.8-n.hurt)*1.5)));}
  else if(exposed&&!active.cut&&active.status==='identified'){n.g.userData.poser?.(n.pose,reduced?0:state.elapsed);}
  else if(exposed&&!active.cut&&['choice','gesture'].includes(active.status)){const planned=n.approachTotal*(1-active.remaining/n.approachTime),before=n.g.position.clone();moveAlong(n.g,n.path,Math.min(.5,Math.max(0,planned-n.approachTravel)/Math.max(.001,dt)),dt,i);n.approachTravel+=n.g.position.distanceTo(before);n.g.userData.poser?.(h.accessory==='trolley'?'pousser-chariot':h.accessory?'porter-plateau':'marcher',reduced?0:state.elapsed);}
+ else if(exposed&&!active.cut&&active.status==='animating'){n.g.userData.poser?.('repos',0);}
  else if(n.path.length){moveAlong(n.g,n.path,n.retreating?1.8:.9,dt,i);if(!n.path.length&&n.retreating){n.retreating=false;n.cleared=true;n.retreatSeconds=state.elapsed-(n.retreatStarted??state.elapsed);}n.g.userData.poser?.('marcher',reduced?0:state.elapsed);}
  else {n.g.userData.poser?.(n.pose,reduced?0:state.elapsed);n.g.rotation.y=Math.PI;}
 
@@ -463,25 +424,25 @@ function updateActors(dt){
  if(h&&active&&!active.cut){const n=npcs[h.npc];for(const g of accessories){g.position.set(n.g.position.x+Math.sin(n.g.rotation.y)*.45,h.accessory==='trolley'?0:1,n.g.position.z+Math.cos(n.g.rotation.y)*.45);g.rotation.y=n.g.rotation.y;g.visible=true;}}
  else accessories.forEach(g=>g.visible=false);
  const a=objects.get(carrying);if(a){if(carrying==='diable'){a.g.position.set(player.position.x+Math.sin(player.rotation.y)*.5,0,player.position.z+Math.cos(player.rotation.y)*.5);a.g.rotation.y=player.rotation.y;}else{const hand=player.userData.attachments?.mainDroite;player.updateMatrixWorld(true);a.g.position.copy(hand?hand.getWorldPosition(new T.Vector3()):player.position.clone().add(new T.Vector3(.2,1.1,0)));a.g.rotation.y=player.rotation.y;if(carrying==='raclette'){const handPoint=a.g.position.clone(),right=new T.Vector3().setFromMatrixColumn(camera.matrixWorld,0),side=handPoint.clone().sub(player.position).dot(right)<0?-1:1;
- a.g.position.copy(player.position).addScaledVector(right,side*.78);a.g.position.y=gestureReady?.03:.08;a.g.rotation.set(0,player.rotation.y,0);a.g.updateMatrixWorld(true);
+ a.g.position.copy(player.position).addScaledVector(right,side*.78);a.g.position.y=gestureReady?.03:.08;if(gestureReady)a.g.position.addScaledVector(right,Math.sin((state.active?.animation?.elapsed||0)*12)*.16);a.g.rotation.set(0,player.rotation.y,0);a.g.updateMatrixWorld(true);
  const handle=a.g.userData.handle,grip=a.g.worldToLocal(handPoint).sub(handle.position).normalize();handle.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),grip);
  }else if(carrying==='panneau'){a.g.position.add(new T.Vector3(.35,-.3,.28).applyAxisAngle(new T.Vector3(0,1,0),player.rotation.y));}}}
  ring.position.x=player.position.x;ring.position.z=player.position.z;
- if(gestureReady&&engine.step?.action.kind==='actuate'){const a=objects.get(engine.step.action.item),anchor=engine.step.action.anchor||[a.x,a.y+.15,a.z],p=screenPoint(new T.Vector3(...anchor)),d=dragDirection();$('#gesture-hint').style.left=p.x+'px';$('#gesture-hint').style.top=p.y+'px';$('#gesture-arrow').style.transform='rotate('+Math.atan2(d.y,d.x)+'rad)';}
+
 }
 function suspend(){running=false;update();save();}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});addEventListener('pagehide',suspend);
 let last=0,frames=0,drawAt=0;
 function frame(ms){requestAnimationFrame(frame);const delta=last?Math.max(0,(ms-last)/1000):0,dt=Math.min(delta,.2);last=ms;
- if(running){engine.tick(delta);flushEventsOnly();if(state.phase==='act'&&path.length){const moved=moveAlong(player,path,3.1,dt);if(!moved){const dest=path.at(-1),reroute=route(dest[0],dest[1]);if(reroute)path=reroute;else{path=[];pending=null;toast('Passage occupé. Essaie ailleurs.');}}if(!path.length){const fn=pending;pending=null;fn?.();}}
- updateActors(dt);if(queuedWalk&&!npcs.some(n=>n.retreating)){const next=queuedWalk;queuedWalk=null;walk(next.x,next.z,next.action);}if(++frames%15===0)update();if(state.elapsed-lastSave>=5){save();lastSave=state.elapsed;}}
+ if(running){engine.tick(delta);flushEventsOnly();
+ updateAuto();updateActors(dt);if(++frames%15===0)update();if(state.elapsed-lastSave>=5){save();lastSave=state.elapsed;}}
  if(ms-drawAt>32){updatePresentation(dt);renderer.render(scene,camera);drawAt=ms;}
 }
 function flushEventsOnly(){if(engine.events.length)flush();}
 // Restore only the schema that matches the new two-stage flow.
-if(saved?.schema===SCHEMA&&saved.mission===FICHE.id&&engine.restore(saved.engine)){state=engine.state;attemptSnapshot=saved.attemptSnapshot;restoreWorld(saved.world);applyEquipment();$('#entry').close();if(state.finished)showEnding();else if(state.phase==='act'&&!state.active.cut)prepareApproach(true);}
+if(saved?.schema===SCHEMA&&saved.mission===FICHE.id&&engine.restore(saved.engine)){state=engine.state;attemptSnapshot=saved.attemptSnapshot;restoreWorld(saved.world);if(saved.interactionVersion!==48&&['choice','gesture'].includes(state.active?.status))state.active.remaining=FICHE.urgency;if(state.active?.status==='animating')state.active.animation.elapsed=0;if(state.active?.status==='gesture'&&engine.step?.action.kind==='equip'){state.active.status='choice';state.active.selected=null;}applyEquipment();$('#entry').close();if(state.finished)showEnding();else if(state.phase==='act'&&!state.active.cut)prepareApproach(true);}
 else $('#entry').showModal();
 $('#sources').innerHTML=Object.values(FICHE.sources).map(t=>'<p>'+safeText(t)+'</p>').join('')+data.map(h=>'<p>'+safeText(h.nom)+' — '+safeText(h.source)+'</p>').join('');
 $('#context').textContent=FICHE.context;$('#wardrobe-avatar').src=FICHE.scene.avatarImage;
 update();$('#loading').remove();updatePresentation(0);requestAnimationFrame(frame);
-window.isoInspection={get spotting(){return {key:spotKey,bubbleVisible:!$('#danger-bubble').hidden,haloVisible:spotHalo.visible,missVisible:!$('#miss-mark').hidden,hint:state.hintFocus,ringRadius:hintRing.userData.radius||0,hintLabelVisible:!$('#hint-message').hidden,blink:!!blinkObject,idlePulse:$('#hint').dataset.idle==='yes'};},get ready(){return true;},get status(){return {...engine.snapshot(),running,carrying,loaded,sign,unplugged,dryProgress,gestureReady,pathLength:path.length+(queuedWalk?1:0),position:player.position.toArray(),operators:npcs.map(n=>n.g.position.toArray()),approaches:npcs.map(n=>({cleared:!!n.cleared,retreating:!!n.retreating,retreatGoal:n.retreatGoal,retreatSeconds:n.retreatSeconds,startDistance:n.startDistance,total:n.approachTotal,travel:n.approachTravel})),presentation:{labels:readLabelAudit(),protected:protectedAudit,choice:choiceLayout,focus:focusRects,pickup:pickupKey,outlineVisible:pickupOutline.visible,arrowHidden:$('#pickup-arrow').hidden,greenZones:Object.keys(zones).filter(k=>zones[k].g.visible)},obstacles:obstacles.map(b=>({...b})),step:engine.step?JSON.parse(JSON.stringify(engine.step)):null,instruction:$('#instruction').textContent,view:{angle,width:view.clientWidth,height:view.clientHeight,zoom,halfHeight:camera.top,target:cameraTarget.toArray()},equipmentOnAvatar:{models:equipmentObjects.length,shoes:footMaterials.some(([mesh,original])=>mesh.material!==original)},picking:{expected:expectedTargets(),wrongPickCount},saved:JSON.parse(JSON.stringify(saved))};},project(key){const a=objects.get(key),z=zones[key];let q;if(typeof key==='object')q=screenPoint(new T.Vector3(key.x,key.y||0,key.z));else if(a)q=visibleScreenCenter(key);else q=screenPoint(new T.Vector3(z.x,.1,z.z));return {...q,y:q.y+view.getBoundingClientRect().top};},itemBounds(key){const a=objects.get(key),b=visibleBox(a.g);return {player:carrying===key?objectRect(player,0):null,head:a.g.getObjectByName('tete-raclette')?objectRect(a.g.getObjectByName('tete-raclette'),0):null,screen:objectRect(a.g,0),size:b.getSize(new T.Vector3()).toArray(),position:a.g.position.toArray(),visible:a.g.visible};},itemPosition(key){return objects.get(key).g.position.toArray();},pickShape(key){return objects.get(key).proxy.children.map(p=>{const b=p.geometry.boundingBox||(p.geometry.computeBoundingBox(),p.geometry.boundingBox),s=b.getSize(new T.Vector3());return s.toArray();});},pickAt(point){const hit=hitAt({clientX:point.x,clientY:point.y,pointerType:point.pointerType});return {item:hit?.userData.item||null,zone:hit?.userData.zone||null};},get dragDirection(){return engine.step?.action.kind==='actuate'?dragDirection():null;}};
+window.isoInspection={get escape(){return {visible:!$('#next-danger').hidden,pulse:$('#next-danger').dataset.blocked==='yes',confirmation:skipPending};},get markers(){return [...dangerMarkers].filter(([,m])=>!m.hidden).map(([key])=>key);},get spotting(){return {key:spotKey,bubbleVisible:!$('#danger-bubble').hidden,haloVisible:spotHalo.visible,missVisible:!$('#miss-mark').hidden,hint:state.hintFocus,ringRadius:hintRing.userData.radius||0,hintLabelVisible:!$('#hint-message').hidden,blink:!!blinkObject,idlePulse:$('#hint').dataset.idle==='yes'};},get ready(){return true;},get status(){return {...engine.snapshot(),running,carrying,loaded,sign,unplugged,dryProgress,gestureReady,pathLength:0,position:player.position.toArray(),operators:npcs.map(n=>n.g.position.toArray()),approaches:npcs.map(n=>({cleared:!!n.cleared,retreating:!!n.retreating,retreatGoal:n.retreatGoal,retreatSeconds:n.retreatSeconds,startDistance:n.startDistance,total:n.approachTotal,travel:n.approachTravel})),presentation:{labels:readLabelAudit(),protected:protectedAudit,choice:choiceLayout,focus:focusRects,pickup:pickupKey,outlineVisible:pickupOutline.visible,arrowHidden:$('#pickup-arrow').hidden,greenZones:[]},obstacles:obstacles.map(b=>({...b})),step:engine.step?JSON.parse(JSON.stringify(engine.step)):null,instruction:$('#instruction').textContent,view:{angle,width:view.clientWidth,height:view.clientHeight,zoom,halfHeight:camera.top,target:cameraTarget.toArray()},equipmentOnAvatar:{models:equipmentObjects.length,shoes:footMaterials.some(([mesh,original])=>mesh.material!==original)},picking:{expected:expectedTargets(),wrongPickCount},saved:JSON.parse(JSON.stringify(saved))};},project(key){const a=objects.get(key),z=zones[key];let q;if(typeof key==='object')q=screenPoint(new T.Vector3(key.x,key.y||0,key.z));else if(a)q=visibleScreenCenter(key);else q=screenPoint(new T.Vector3(z.x,.1,z.z));return {...q,y:q.y+view.getBoundingClientRect().top};},itemBounds(key){const a=objects.get(key),b=visibleBox(a.g);return {player:carrying===key?objectRect(player,0):null,head:a.g.getObjectByName('tete-raclette')?objectRect(a.g.getObjectByName('tete-raclette'),0):null,screen:objectRect(a.g,0),size:b.getSize(new T.Vector3()).toArray(),position:a.g.position.toArray(),visible:a.g.visible};},itemPosition(key){return objects.get(key).g.position.toArray();},pickShape(key){return objects.get(key).proxy.children.map(p=>{const b=p.geometry.boundingBox||(p.geometry.computeBoundingBox(),p.geometry.boundingBox),s=b.getSize(new T.Vector3());return s.toArray();});},pickAt(point){const hit=hitAt({clientX:point.x,clientY:point.y,pointerType:point.pointerType});return {item:hit?.userData.item||null,zone:hit?.userData.zone||null};},get animation(){return state.active?.animation||null;}};
