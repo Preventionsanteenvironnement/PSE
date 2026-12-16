@@ -804,7 +804,7 @@ function htmlRemarques() {
   const a = remarquesActives(); if (!a.length) return '';
   const nomP = id => E.PIECES.find(p => p.id === id)?.nom || id;
   return `<div class="mr-chantier" style="border-color:#d64545;background:#fff4f2"><b>${son('Message de ton professeur.')}👩‍🏫 Ton professeur</b>${a.map(r => r.type === 'objet'
-    ? `<p style="margin:.35rem 0">❌ <b>${esc(r.nomObjet || 'Un objet')}</b> (${esc(nomP(r.piece))}) : problème ici. Cherche où il doit aller.</p>`
+    ? `<p style="margin:.35rem 0">❌ <b>${esc(r.nomObjet || 'Un objet')}</b> (${esc(nomP(r.piece))}) : problème ici (rond rouge <b style="color:#d64545">!</b> dans ton restaurant). Cherche où il doit aller.</p>`
     : `<p style="margin:.35rem 0">💬 ${esc(r.texte)} <button class="mr-btn mr-gris" data-remlu="${esc(r.id)}">J’ai compris</button></p>`).join('')}</div>`;
 }
 async function lireRemarques() {
@@ -817,6 +817,29 @@ async function lireRemarques() {
   if (neuves.length) { toast('👩‍🏫 Ton professeur t’a laissé un message : regarde « 📋 Ma liste ».', true); if (panneau === 'controle') dessinerPanneau(); }
 }
 setInterval(lireRemarques, 30000);
+// Rond rouge au-dessus de l'objet signalé par le professeur (16/12/2026) : il suit l'objet et disparaît quand l'objet change de pièce.
+let texMarque = null;
+const marquesProf = new Map(), boite = new THREE.Box3();
+function texteMarque() {
+  if (texMarque) return texMarque;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#d64545'; x.beginPath(); x.arc(64, 64, 58, 0, Math.PI * 2); x.fill(); x.lineWidth = 8; x.strokeStyle = '#fff'; x.stroke();
+  x.fillStyle = '#fff'; x.font = 'bold 88px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('!', 64, 70);
+  texMarque = new THREE.CanvasTexture(c); return texMarque;
+}
+function suivreMarquesProf(temps) {
+  const voulus = new Set(etat ? remarquesActives().filter(r => r.type === 'objet').map(r => r.uid) : []);
+  for (const [uid, sp] of marquesProf) if (!voulus.has(uid) || !objets3d.get(uid)) { scene.remove(sp); sp.material.dispose(); marquesProf.delete(uid); }
+  for (const uid of voulus) {
+    const g = objets3d.get(uid); if (!g) continue;
+    let sp = marquesProf.get(uid);
+    if (!sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texteMarque(), depthTest: false, transparent: true })); sp.renderOrder = 999; sp.scale.set(.85, .85, 1); sp.name = 'Signalé par le professeur'; scene.add(sp); marquesProf.set(uid, sp); }
+    sp.visible = g.visible;
+    // Relecture Codex : la boîte de l'objet n'est recalculée que si l'objet a changé ou tous les 0,3 s (PC modestes).
+    const u = sp.userData; if (u.g !== g || temps - (u.t || 0) > .3) { boite.setFromObject(g); u.g = g; u.t = temps; u.c = [(boite.min.x + boite.max.x) / 2, boite.max.y, (boite.min.z + boite.max.z) / 2]; }
+    sp.position.set(u.c[0], u.c[1] + .6 + (animations ? Math.sin(temps * 3) * .08 : 0), u.c[2]);
+  }
+}
 function htmlNom() {
   return `<h2>Mon enseigne</h2><div class="mr-form"><label for="mr-in-nom">Le nom de mon restaurant</label><input id="mr-in-nom" maxlength="22" value="${esc(etat.nom)}" placeholder="Chez Toque">
    <label>Le genre de restaurant</label><div class="mr-onglets">${E.TYPES_RESTAURANT.map(t => `<button data-genre="${t.id}" class="${etat.genre === t.id ? 'actif' : ''}">${t.icone} ${esc(t.nom)}</button>`).join('')}</div>
@@ -1196,7 +1219,7 @@ function demanderCode() {
 }
 let horloge = new THREE.Clock();
 function boucle() {
-  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); missions.tick(dt, horloge.elapsedTime); portes(dt); animerVille(dt); if (ciel && animations) ciel.animer(horloge.elapsedTime);
+  requestAnimationFrame(boucle); controls.update(); hauteurs(); const dt = horloge.getDelta(); vie.tick(dt, horloge.elapsedTime); missions.tick(dt, horloge.elapsedTime); portes(dt); animerVille(dt); if (ciel && animations) ciel.animer(horloge.elapsedTime); if (remarquesProf.length || marquesProf.size) suivreMarquesProf(horloge.elapsedTime);
   if (choisi && objets3d.get(choisi.uid) && !glisse) cadrer(objets3d.get(choisi.uid));
   renderer.render(scene, camera);
 }
