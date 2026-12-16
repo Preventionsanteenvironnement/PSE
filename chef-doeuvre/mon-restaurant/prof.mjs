@@ -4,12 +4,12 @@
 // 3. Un élève : sa liste pièce par pièce (même calcul que le jeu : liste-pieces.mjs) ; « Signaler à l'élève » sur un objet mal placé,
 //    ou un conseil écrit. Les messages vont dans resultats/{code}/stats/cdo-psr-2026-remarques ; le jeu de l'élève les lit toutes les 30 s.
 import * as E from './economie.mjs';
-import * as S from './sauvegarde.mjs?v=20261216j'; // version : clé du professeur à jour (relecture Codex)
+import * as S from './sauvegarde.mjs?v=20261216k'; // version : clé du professeur à jour (relecture Codex)
 import * as LP from './liste-pieces.mjs';
 import { BY_ID } from './bibliotheque-3d/catalogue.mjs';
-import { NOMS_CHIFFRES } from './prof-noms.mjs?v=20261216j';
+import { NOMS_CHIFFRES } from './prof-noms.mjs?v=20261216k';
 
-const $ = s => document.querySelector(s), vue = $('#vue');
+const $ = s => document.querySelector(s), vue = $('#vue'), regard = $('#regard');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const CLE_CODE = 'cdo-psr-2026-prof-code';   // gardé seulement sur l'appareil du professeur (« se souvenir de moi »)
 const CODES = (window.BDD_ELEVES || []).filter(e => /^C1PSR$/i.test(e.classe)).map(e => e.userCode);
@@ -34,7 +34,7 @@ async function entrer(mdp) {
   try { const d = await dechiffrer(mdp); noms = d.noms; clePrivee = await crypto.subtle.importKey('pkcs8', b64(d.prive), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']); } catch (e) { return false; }
   $('#sortir').hidden = false; tableau(); actualiser(); clearInterval(minuterie); minuterie = setInterval(actualiser, 30000); return true;
 }
-$('#sortir').onclick = () => { localStorage.removeItem(CLE_CODE); clearInterval(minuterie); generation++; noms = {}; clePrivee = null; donnees = {}; remarques = {}; eleve = null; $('#sortir').hidden = true; ecranCode(); };
+$('#sortir').onclick = () => { fermer3D(); localStorage.removeItem(CLE_CODE); clearInterval(minuterie); generation++; noms = {}; clePrivee = null; donnees = {}; remarques = {}; eleve = null; $('#sortir').hidden = true; ecranCode(); };
 
 // ── Lecture en ligne des restaurants et des messages ──
 async function actualiser() {
@@ -65,8 +65,9 @@ function tableau() {
 }
 vue.addEventListener('click', async ev => {
   const t = ev.target.closest('button'); if (!t) return; const d = t.dataset;
-  if (d.eleve) { eleve = d.eleve; zone = null; fiche(); }
-  else if (d.retour !== undefined) tableau();
+  if (d.eleve) { fermer3D(); eleve = d.eleve; zone = null; fiche(); }
+  else if (d.retour !== undefined) { fermer3D(); tableau(); }
+  else if (d.voir3d !== undefined) ouvrir3D(eleve);
   else if (d.zone) { zone = d.zone; fiche(); }
   else if (d.signaler) await envoyer(l => [...l, { id: 'r' + Date.now().toString(36), quand: new Date().toISOString(), type: 'objet', uid: d.signaler, piece: d.piece, nomObjet: d.nom }]);
   else if (d.retirer) await envoyer(l => l.filter(r => r.id !== d.retirer));
@@ -74,11 +75,12 @@ vue.addEventListener('click', async ev => {
 });
 const signer = async texte => S.signatureEnTexte(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, clePrivee, new TextEncoder().encode(texte)));
 // Relecture Codex finale : la réponse est rangée chez l'élève DESTINATAIRE ; rien n'est affiché si on a changé d'élève ou s'est déconnecté entre-temps.
-async function envoyer(change, conseil) {
-  const c = eleve, g = generation;
+async function envoyer(change, conseil, c = eleve) {
+  const g = generation;
   const r = await S.changerRemarques(c, change, signer);
   if (g !== generation) return;
   if (r.ok) remarques[c] = r.remarques; else alert('Le message n’est pas parti (connexion ?). Réessaie.');
+  if (c === regardCode) $('#regard iframe')?.contentWindow?.postMessage({ type: 'cdo-relire' }, location.origin); // la 3D relit les messages
   if (eleve !== c) return;
   // Le conseil envoyé est retiré de la case, mais pas ce qui a été écrit en plus pendant l'envoi.
   const reste = ($('#conseil')?.value || '').trim() === (conseil || '').trim() ? '' : $('#conseil')?.value || '';
@@ -96,6 +98,7 @@ function fiche(envoye) {
   const actif = uid => msgs.find(r => r.type === 'objet' && r.uid === uid);
   vue.innerHTML = `<button class="btn gris" data-retour>← Les élèves</button>
     <h2>${esc(noms[c] || c)} <span class="petit">${c} · ${s.modele === 'cafeteria' ? 'La cafétéria' : 'Le self'} · ${b.faits} / ${b.total} points · vu le ${quand(s.maj)}</span></h2>
+    <button class="btn" data-voir3d>🧊 Voir son restaurant en 3D</button>
     <div class="onglets">${b.res.map(r => `<button data-zone="${r.z.id}" class="${r === cur ? 'actif' : ''}">${r.z.emoji} ${esc(r.z.nom.replace(/^(La |Le |Les |L’)/, ''))} ${r.faits}/${r.total}${r.faits === r.total ? ' ✅' : ''}${r.croix.length ? ' ❌' : ''}</button>`).join('')}</div>
     <h3>${cur.z.emoji} ${esc(cur.z.nom)}</h3>
     ${cur.pts.map(({ p, ok }) => { const mal = ok ? '' : LP.etatDe(s.objets, s, cur.z, p);
@@ -110,3 +113,24 @@ function fiche(envoye) {
 // Démarrage : code déjà gardé sur cet appareil ?
 const garde = localStorage.getItem(CLE_CODE);
 if (!garde || !(await entrer(garde))) ecranCode();
+
+// ── Le restaurant de l'élève en 3D (16/12/2026) : le jeu en mode « regarder » (index.html?voir=CODE), lecture seule.
+// Toucher un objet → « Signaler à l'élève » : le jeu envoie l'objet ici, et c'est cette page (qui a la clé) qui signe le message.
+let regardCode = null;
+function ouvrir3D(c) {
+  if (!c) return; regardCode = c;
+  regard.hidden = false;
+  regard.innerHTML = `<div class="ligne"><b>🧊 Le restaurant de ${esc(noms[c] || c)} — touche un objet pour le signaler</b><button class="btn gris" data-fermer3d>Fermer la 3D</button></div>
+    <iframe src="index.html?voir=${encodeURIComponent(c)}" title="Restaurant de l’élève en 3D"></iframe>`;
+  regard.scrollIntoView({ behavior: 'smooth' });
+}
+function fermer3D() { regardCode = null; regard.hidden = true; regard.innerHTML = ''; }
+regard.addEventListener('click', ev => { if (ev.target.closest('[data-fermer3d]')) fermer3D(); });
+addEventListener('message', ev => {
+  const d = ev.data, f = $('#regard iframe');
+  if (ev.origin !== location.origin || !f || ev.source !== f.contentWindow || d?.type !== 'cdo-signaler' || d.code !== regardCode || !clePrivee) return;
+  if (typeof d.uid !== 'string' || typeof d.piece !== 'string') return;
+  const nom = String(d.nom || 'Un objet').slice(0, 120);
+  envoyer(l => l.some(r => r.type === 'objet' && r.uid === d.uid && r.piece === d.piece) ? l
+    : [...l, { id: 'r' + Date.now().toString(36), quand: new Date().toISOString(), type: 'objet', uid: d.uid.slice(0, 60), piece: d.piece.slice(0, 40), nomObjet: nom }], false, regardCode);
+});

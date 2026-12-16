@@ -8,7 +8,7 @@ import { CATALOGUE, BY_ID } from './bibliotheque-3d/catalogue.mjs';
 import { makeEquipment } from './bibliotheque-3d/models.mjs';
 import * as H from './bibliotheque-3d/helpers.mjs';
 import * as E from './economie.mjs';
-import * as S from './sauvegarde.mjs?v=20261216j'; // version : clé du professeur à jour (relecture Codex)
+import * as S from './sauvegarde.mjs?v=20261216k'; // version : clé du professeur à jour (relecture Codex)
 import { creerVie } from './vie.mjs';
 import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
@@ -40,6 +40,10 @@ for (const it of CATALOGUE) if (/^resto50-/.test(it.id) && K50[it.kind]) {
 for (const it of CATALOGUE) if (/^resto50-deco-plante-/.test(it.id) && it.placement === 'table' && it.size[1] > .7) it.placement = 'sol'; // plantes de 80 cm : au sol
 const EN_VENTE = []; { const vus = new Set(), vusM = new Set(); for (const it of CATALOGUE) if (E.enVente(it) && !vus.has(it.name)) { if (it.modele50) { if (vusM.has(it.modele50)) continue; vusM.add(it.modele50); } vus.add(it.name); EN_VENTE.push(it); } }
 
+// Mode « regarder » (vue professeur, 16/12/2026) : index.html?voir=CODE, ouvert dans la page du professeur.
+// Le restaurant de l'élève est LU en ligne et affiché ; rien n'est jamais enregistré, ni sur l'appareil ni en ligne.
+const REGARD = (() => { const c = new URLSearchParams(location.search).get('voir'); return c && /^[A-Z0-9]{3,10}$/i.test(c) ? c.toUpperCase() : null; })();
+if (REGARD) document.body.classList.add('mr-regard');
 let code = null, etat = null, animations = !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 // ───────────────────────── Voix ─────────────────────────
@@ -94,6 +98,7 @@ let minuterie = null;
 let essaisEnvoi = 0;
 const occupe = () => vie?.enService?.() || missions?.enMission?.();
 function enregistrer() {
+  if (REGARD) return; // mode regarder : jamais d'écriture
   etat.maj = new Date().toISOString();
   missions?.majNiveau();
   const r = S.ecrireLocal(code, etat);
@@ -108,6 +113,7 @@ function enregistrer() {
 let envoiEnCours = false;
 async function envoyer(depart = false) {
   clearTimeout(minuterie);
+  if (REGARD) return;
   if (!S.enLigne(code) || !etat) return;
   if (envoiEnCours || (!depart && occupe())) { minuterie = setTimeout(envoyer, 5000); return; }
   envoiEnCours = true;
@@ -133,7 +139,7 @@ addEventListener('online', () => { if (code && S.enLigne(code)) envoyer(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && minuterie && code && S.enLigne(code) && !occupe()) envoyer(); });
 // Un autre onglet a enregistré ce même restaurant : on reprend son travail ici.
 addEventListener('storage', ev => {
-  if (!code || !etat || !ev.key || !ev.key.endsWith('-jeton:' + code) || occupe()) return;
+  if (REGARD || !code || !etat || !ev.key || !ev.key.endsWith('-jeton:' + code) || occupe()) return;
   const r = S.suivreAutreOnglet(code, etat);
   if (r?.change) appliquerEtat(r.s, '🔄 Ton restaurant a été mis à jour depuis un autre onglet.');
 });
@@ -425,6 +431,7 @@ canvas.addEventListener('pointerdown', ev => {
   // Relecture R1 (U3) : pendant une pose, le doigt place l'objet et ne fait pas tourner la vue.
   if (pose) { controls.enabled = false; try { canvas.setPointerCapture(ev.pointerId); } catch {} return; }
   if (vie.enService()) return;
+  if (REGARD) { const v = objetVise(); if (v) choisirRegard(v); else deselectionner(); return; }
   const o = objetVise();
   if (o) { choisir(o); glisse = { o, depart: [ev.clientX, ev.clientY], bouge: false, ancien: { x: o.x, z: o.z, y: o.y, r: o.r, piece: o.piece }, enfants: posesDessus(o) }; controls.enabled = false; canvas.setPointerCapture(ev.pointerId); }
 });
@@ -482,10 +489,24 @@ function choisir(o) {
    <button class="mr-btn mr-gris" data-act="vendre">🗑️ Retirer</button>
    <button class="mr-btn mr-rond mr-gris" data-act="fermer" aria-label="Fermer">✕</button>`;
 }
+function choisirRegard(o) {
+  choisi = o; const g = objets3d.get(o.uid); if (g) { cadrer(g); cadreSel.visible = true; }
+  const deja = remarquesProf.some(r => r.type === 'objet' && r.uid === o.uid && r.piece === o.piece);
+  const nomP = E.PIECES.find(p => p.id === o.piece)?.nom || 'hors des pièces';
+  const s = $('#mr-selection'); s.hidden = false;
+  s.innerHTML = `<h3>${esc(BY_ID[o.type].name)} <small style="font-weight:400">· ${esc(nomP)}</small></h3>
+   ${deja ? '<b style="color:#d64545">❗ Signalé à l’élève</b>' : o.place ? '<button class="mr-btn mr-brique" data-act="signaler">❗ Signaler à l’élève</button>' : ''}
+   <button class="mr-btn mr-rond mr-gris" data-act="fermer" aria-label="Fermer">✕</button>`;
+}
 function deselectionner() { choisi = null; cadreSel.visible = false; $('#mr-selection').hidden = true; $('#mr-guide').classList.remove('cache'); }
 $('#mr-selection').addEventListener('click', ev => {
   const a = ev.target.closest('[data-act]')?.dataset.act; if (!a || !choisi) return; const o = choisi;
   if (a === 'fermer') deselectionner();
+  if (REGARD) {
+    // La signature reste dans la page du professeur : le jeu lui transmet seulement l'objet touché.
+    if (a === 'signaler' && parent !== window) { parent.postMessage({ type: 'cdo-signaler', code, uid: o.uid, piece: o.piece, nom: BY_ID[o.type].name }, location.origin); ev.target.closest('button').disabled = true; ev.target.closest('button').textContent = 'Envoi…'; }
+    return;
+  }
   if (a === 'tourner') tourner();
   if (a === 'couleur') { const f = BY_ID[o.type].finishes, i = f.indexOf(o.finish); o.finish = f[(i + 1) % f.length]; afficherObjet(o); choisir(o); enregistrer(); }
   if (a === 'deplacer') { deselectionner(); commencerPose(o); }
@@ -493,6 +514,7 @@ $('#mr-selection').addEventListener('click', ev => {
   if (a === 'vendre') { rangerDessus(o); etat.objets = etat.objets.filter(x => x !== o); retirerObjet(o.uid); deselectionner(); enregistrer(); verifierControles(); verifierObjectifs(); toast('🗑️ Retiré du restaurant.'); }
 });
 function tourner() {
+  if (REGARD) return; // mode regarder : on ne touche à rien (relecture Codex)
   if (pose) { pose.r = (pose.r + Math.PI / 2) % (2 * Math.PI); if (pose.place) { const pl = calculerPlace(pose.o, pose.place.x, pose.place.z, pose.r); pose.place = pl; pose.g.rotation.y = pl.r; pose.g.position.set(pl.x, pl.y, pl.z); montrerMarque(pose.o, pl); } return; }
   const o = choisi; if (!o || E.pose(BY_ID[o.type]) === 'mur') return;
   const pl = calculerPlace(o, o.x, o.z, (o.r + Math.PI / 2) % (2 * Math.PI));
@@ -814,6 +836,7 @@ async function lireRemarques() {
   const neuves = remarquesActives().filter(x => !remarquesVues.has(x.id));
   neuves.forEach(x => remarquesVues.add(x.id));
   $('#mr-liste').classList.toggle('mr-alerte-prof', remarquesActives().length > 0);
+  if (REGARD) { if (choisi) choisirRegard(choisi); if (panneau === 'controle') dessinerPanneau(); return; }
   if (neuves.length) { toast('👩‍🏫 Ton professeur t’a laissé un message : regarde « 📋 Ma liste ».', true); if (panneau === 'controle') dessinerPanneau(); }
 }
 setInterval(lireRemarques, 30000);
@@ -1240,6 +1263,26 @@ function choisirModele() {
     dessiner();
   });
 }
+// Mode regarder : lecture seule, relue toutes les 30 s ; la page du professeur peut demander une relecture des messages.
+async function regarder(c) {
+  code = c; $('#mr-chargement').hidden = true; statut('Lecture du restaurant de l’élève…');
+  let affiche = false;
+  // Relecture Codex : sans réseau au départ, on réessaie toutes les 30 s ; le restaurant s'affiche dès que la lecture réussit.
+  const lire = async () => {
+    const n = await S.lireEnLigne(c);
+    if (!n.ok || !n.s) { if (!affiche) { $('#mr-chargement').hidden = false; $('#mr-chargement').textContent = n.ok ? 'Cet élève n’a pas encore commencé son restaurant.' : 'Pas de réseau : nouvel essai dans 30 secondes.'; } return; }
+    if (!affiche) {
+      affiche = true; $('#mr-chargement').hidden = true;
+      etat = n.s; E.appliquerModele(etat.modele);
+      construireBatiment(); toutAfficher(); vie.majEquipe(); majAller(); majBourse(); majEtoiles(); majStock(); majVerrous();
+      redimensionner(); boucle(); statut('👁️ Restaurant de l’élève (lecture seule, mis à jour toutes les 30 s)');
+      await lireRemarques(); return;
+    }
+    if (n.s.maj !== etat.maj) { const u = choisi?.uid; appliquerEtat(n.s); majVerrous(); const o = u && etat.objets.find(x => x.uid === u && x.place); if (o) choisirRegard(o); else deselectionner(); }
+  };
+  await lire(); setInterval(lire, 30000);
+  addEventListener('message', ev => { if (ev.origin === location.origin && ev.source === parent && ev.data?.type === 'cdo-relire') lireRemarques(); });
+}
 async function demarrer(c) {
   code = c; $('#mr-chargement').hidden = true;
   // Audit Codex lot 32 (B2) : une sauvegarde illisible est mise de côté (jamais effacée sans copie), puis on reprend en ligne.
@@ -1286,6 +1329,7 @@ $('#mr-panneau').addEventListener('change', ev => { if (panneau === 'missions' &
 $('#mr-ouvrir').onclick = () => verrouCle1('ouvrir') || (missions.enMission() ? toast('Finis d’abord ta mission (ou touche « Arrêter »).') : vie.enService() ? vie.finir(true) : ouvrirRestaurant());
 // Audit Codex lot 32 (B1) : si le démarrage échoue, un message clair (index.html) au lieu d'un écran figé.
 const lancer = c => demarrer(c).catch(e => { console.error('Démarrage', e); window.__mrPanne?.('Le jeu n’a pas pu ouvrir ton restaurant', 'Recharge la page. Si cela recommence, préviens ton professeur : ton restaurant n’est pas effacé.', 'Erreur au démarrage : ' + (e?.message || e)); });
-const c0 = S.codeSession(); if (c0) lancer(c0); else demanderCode();
+if (REGARD) regarder(REGARD).catch(e => { console.error('Regarder', e); statut('⚠️ Impossible de lire ce restaurant.', true); });
+else { const c0 = S.codeSession(); if (c0) lancer(c0); else demanderCode(); }
 window.__mrPret = true;
 window.__monRestaurant = { get etat() { return etat; }, E, objets3d, vie, missions, reglerCiel, calculerPlace, posesDessus };
