@@ -8,7 +8,7 @@ import { CATALOGUE, BY_ID } from './bibliotheque-3d/catalogue.mjs';
 import { makeEquipment } from './bibliotheque-3d/models.mjs';
 import * as H from './bibliotheque-3d/helpers.mjs';
 import * as E from './economie.mjs';
-import * as S from './sauvegarde.mjs?v=20261216m'; // version : clé du professeur à jour (relecture Codex)
+import * as S from './sauvegarde.mjs?v=20261216n'; // version : clé du professeur à jour (relecture Codex)
 import { creerVie } from './vie.mjs';
 import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
@@ -16,7 +16,7 @@ import { creerEcole } from './ecole.mjs';
 import { FICHES, APPORTS } from './fiches-produits.mjs';
 import { FICHES_50 } from './bibliotheque-3d/restaurant50/fiches-produits.mjs';
 import * as O from './ouverture.mjs';
-import * as LP from './liste-pieces.mjs';
+import * as LP from './liste-pieces.mjs?v=20261216n';
 import { QUESTIONS_M1, noteMission1 } from './questions-m1.mjs';
 import { creerCiel } from './bibliotheque-3d/restaurant14/ciel.mjs';
 import { creerBatimentModele, libererObjet, vignetteSol, creerMarquePose, creerCadreSelection } from './batiment/index.mjs';
@@ -716,12 +716,13 @@ const rayonDe = it => {
   return r.charAt(0).toUpperCase() + r.slice(1);
 };
 function carteArticle(it) {
+  const L = LP.limite(it.id, etat.objets, BY_ID), plein = !!L && L.reste <= 0;
   const ok = debloque(it), n = etat.objets.filter(o => it.modele50 ? BY_ID[o.type]?.modele50 === it.modele50 : BY_ID[o.type]?.name === it.name).length, conseil = (E.CONSEILLE[etat.genre] || []).includes(it.id);
   return `<div class="mr-article"><button class="vignette" data-fiche="${it.id}" aria-label="Voir la fiche : ${esc(it.name)}"><img data-vig="${it.id}" alt="">${n ? `<span class="mr-possede" title="Déjà pris">×${n}</span>` : ''}${FICHES[it.id] ? '<span class="mr-info">ℹ️ Fiche</span>' : ''}</button>
    <div class="ligne"><b>${esc(it.modele50 ? it.name.replace(/ · [^·]*$/, '') : it.name)}</b>${son(it.name)}</div>
    ${it.modele50 ? `<span class="mr-conseil">🎨 ${VARIANTES.get(it.modele50).length} couleurs au choix</span>` : ''}
    ${conseil ? '<span class="mr-conseil">👍 Conseillé pour ton restaurant</span>' : ''}
-   <div class="ligne"><span class="mr-prix">${E.estSecurite(it) ? '🦺 Fourni' : ok ? '' : '🔒 ' + E.seuil(it) + ' ⭐'}</span><button class="mr-btn ${ok ? 'mr-vert' : 'mr-gris'}" data-fiche="${it.id}">${ok ? 'Prendre' : '🔒'}</button></div>
+   <div class="ligne"><span class="mr-prix">${E.estSecurite(it) ? '🦺 Fourni' : ok ? '' : '🔒 ' + E.seuil(it) + ' ⭐'}</span><button class="mr-btn ${ok && !plein ? 'mr-vert' : 'mr-gris'}" data-fiche="${it.id}">${!ok ? '🔒' : plein ? '✋ Assez' : 'Prendre'}</button></div>
    ${ok ? '' : `<span class="mr-manque">Débloqué à ${E.seuil(it)} étoiles (tu en as ${mesEtoiles()})</span>`}</div>`;
 }
 // Fiche d'un produit : à quoi il sert, ce qu'il apporte, la règle, le prix, le crédit actuel et la quantité.
@@ -741,7 +742,7 @@ function ouvrirFiche(id) {
     <div class="bloc regle"><b>💡 La règle à retenir</b><p>${esc(f.regle)}</p></div>` : `<p class="mr-sous">${it.use ? esc(it.use) : 'La fiche de ce produit arrive bientôt.'}</p>`}
     ${E.estSecurite(it) ? '<p class="mr-gratuit">🦺 Matériel de sécurité : l’employeur doit le mettre en place. Il est fourni, à toi de le poser au bon endroit.</p>' : ''}
     <div class="mr-qte"><span>Quantité</span><button class="mr-btn mr-gris" data-qte="-1" aria-label="Un de moins">−</button><b id="mr-qte">1</b><button class="mr-btn mr-gris" data-qte="1" aria-label="Un de plus">+</button></div>
-    <div id="mr-credit-fiche">${ligneCredit(it, 1)}</div>
+    <div id="mr-credit-fiche">${ligneCredit(it, 1)}</div><p id="mr-limite" class="mr-sous" style="font-weight:700;color:#8a5a1e"></p>
     <div class="mr-haut" style="justify-content:flex-end;margin-top:.6rem">
     <button class="mr-btn mr-vert" data-fiche-acheter="${it.id}" id="mr-fiche-acheter">Prendre</button>
     <button class="mr-btn mr-gris" data-fermer>Fermer</button></div></div>`);
@@ -749,9 +750,12 @@ function ouvrirFiche(id) {
   remplirVignettes($('#mr-message-contenu'));
 }
 function majFicheAchat(it) {
-  const q = ficheQte, ok = debloque(it), b = $('#mr-fiche-acheter');
+  const L = LP.limite(it.id, etat.objets, BY_ID), plein = !!L && L.reste <= 0;
+  if (L) ficheQte = Math.max(1, Math.min(ficheQte, L.reste || 1));
+  const q = ficheQte, ok = debloque(it) && !plein, b = $('#mr-fiche-acheter');
   $('#mr-qte').textContent = q; $('#mr-credit-fiche').innerHTML = ligneCredit(it, q);
-  if (b) { b.disabled = !ok; b.classList.toggle('mr-gris', !ok); b.classList.toggle('mr-vert', ok); b.textContent = (ok ? 'Prendre' : '🔒') + (q > 1 ? ' ' + q : ''); }
+  const li = $('#mr-limite'); if (li) li.textContent = !L ? '' : plein ? texteLimite(it, L) : L.seul ? '☝️ Un seul suffit pour ton restaurant.' : `☝️ Ta liste en demande ${L.max} de cette sorte. Tu en as ${L.deja}.`;
+  if (b) { b.disabled = !ok; b.classList.toggle('mr-gris', !ok); b.classList.toggle('mr-vert', ok); b.textContent = (ok ? 'Prendre' : plein ? '✋ Assez' : '🔒') + (q > 1 && ok ? ' ' + q : ''); }
 }
 $('#mr-message').addEventListener('click', e => {
   const va = e.target.closest('[data-variante]'); if (va) { ouvrirFiche(va.dataset.variante); return; }
@@ -892,8 +896,15 @@ $('#mr-panneau').addEventListener('click', ev => {
     const ob = E.OBJECTIFS.find(o => !etat.objectifs[o.id]);
     message(`<h2>🪧 Enseigne posée !</h2><p>« ${esc(etat.nom || 'Mon restaurant')} » est écrit sur ton enseigne.</p>${ob ? `<p><b>Ta prochaine étape :</b> ${esc(ob.texte)}</p><div class="mr-haut"><button class="mr-btn mr-vert" data-fermer data-suite="${ob.action}">${esc(ob.bouton)}</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>` : ''}`); }
 });
+function texteLimite(it, L) {
+  return L.seul ? `✋ Tu as déjà ${esc(it.name)}. Un seul suffit : pose-le dans la bonne pièce (📦 Mon stock).`
+    : `✋ Tu en as déjà ${L.deja} de cette sorte : ta liste en demande ${L.max}. À toi de trouver où les poser (📦 Mon stock).`;
+}
 function acheter(type, n = 1) {
   const it = BY_ID[type];
+  const L = LP.limite(type, etat.objets, BY_ID);
+  if (L && L.reste <= 0) { message(`<h2>✋ Tu en as assez</h2><p>${texteLimite(it, L)}</p>`); return; }
+  if (L) n = Math.min(n, L.reste);
   if (!debloque(it)) { message(`<h2>🔒 Pas encore débloqué</h2><p>${esc(it.name)} se débloque à <b>${E.seuil(it)} étoiles</b>. Tu en as <b>${mesEtoiles()}</b>.</p><p>Fais des exercices pour gagner des étoiles ⭐.</p><div class="mr-haut"><button class="mr-btn mr-or" data-fermer onclick="document.querySelector('#mr-gagner').click()">🎓 Gagner des étoiles</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>`); return; }
   const p = 0;
   let premier = null;
