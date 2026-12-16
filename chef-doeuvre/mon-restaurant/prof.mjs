@@ -50,7 +50,7 @@ function bilan(c) {
   E.appliquerModele(s.modele || 'self');
   return LP.bilanPieces(s.objets || [], s, BY_ID);
 }
-const quand = iso => { iso = String(iso || ''); if (!iso || iso.startsWith('1970')) return 'jamais'; const d = new Date(iso); return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
+const quand = iso => { iso = String(iso || ''); if (!iso || iso.startsWith('1970')) return 'jamais'; const d = new Date(iso); if (isNaN(d)) return '—'; return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); };
 
 // ── Tableau des élèves ──
 function tableau() {
@@ -69,13 +69,20 @@ vue.addEventListener('click', async ev => {
   else if (d.zone) { zone = d.zone; fiche(); }
   else if (d.signaler) await envoyer(l => [...l, { id: 'r' + Date.now().toString(36), quand: new Date().toISOString(), type: 'objet', uid: d.signaler, piece: d.piece, nomObjet: d.nom }]);
   else if (d.retirer) await envoyer(l => l.filter(r => r.id !== d.retirer));
-  else if (d.conseil !== undefined) { const x = $('#conseil').value.trim(); if (x) await envoyer(l => [...l, { id: 'r' + Date.now().toString(36), quand: new Date().toISOString(), type: 'texte', texte: x.slice(0, 300) }], true); }
+  else if (d.conseil !== undefined) { const x = $('#conseil').value.trim(); if (x) await envoyer(l => [...l, { id: 'r' + Date.now().toString(36), quand: new Date().toISOString(), type: 'texte', texte: x.slice(0, 300) }], x); }
 });
 const signer = async texte => S.signatureEnTexte(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, clePrivee, new TextEncoder().encode(texte)));
+// Relecture Codex finale : la réponse est rangée chez l'élève DESTINATAIRE ; rien n'est affiché si on a changé d'élève ou s'est déconnecté entre-temps.
 async function envoyer(change, conseil) {
-  const r = await S.changerRemarques(eleve, change, signer);
-  if (r.ok) remarques[eleve] = r.remarques; else alert('Le message n’est pas parti (connexion ?). Réessaie.');
+  const c = eleve, g = generation;
+  const r = await S.changerRemarques(c, change, signer);
+  if (g !== generation) return;
+  if (r.ok) remarques[c] = r.remarques; else alert('Le message n’est pas parti (connexion ?). Réessaie.');
+  if (eleve !== c) return;
+  // Le conseil envoyé est retiré de la case, mais pas ce qui a été écrit en plus pendant l'envoi.
+  const reste = ($('#conseil')?.value || '').trim() === (conseil || '').trim() ? '' : $('#conseil')?.value || '';
   fiche(r.ok && conseil ? 'conseil' : '');
+  if (r.ok && conseil && reste) $('#conseil').value = reste;
 }
 
 // ── La fiche d'un élève : sa liste pièce par pièce ──

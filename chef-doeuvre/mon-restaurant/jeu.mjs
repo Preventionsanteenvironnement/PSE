@@ -836,7 +836,7 @@ function suivreMarquesProf(temps) {
     if (!sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texteMarque(), depthTest: false, transparent: true })); sp.renderOrder = 999; sp.scale.set(.85, .85, 1); sp.name = 'Signalé par le professeur'; scene.add(sp); marquesProf.set(uid, sp); }
     sp.visible = g.visible;
     // Relecture Codex : la boîte de l'objet n'est recalculée que si l'objet a changé ou tous les 0,3 s (PC modestes).
-    const u = sp.userData; if (u.g !== g || temps - (u.t || 0) > .3) { boite.setFromObject(g); u.g = g; u.t = temps; u.c = [(boite.min.x + boite.max.x) / 2, boite.max.y, (boite.min.z + boite.max.z) / 2]; }
+    const u = sp.userData; if (u.g !== g || temps - (u.t || 0) > .3 || choisi?.uid === uid) { boite.setFromObject(g); u.g = g; u.t = temps; u.c = [(boite.min.x + boite.max.x) / 2, boite.max.y, (boite.min.z + boite.max.z) / 2]; }
     sp.position.set(u.c[0], u.c[1] + .6 + (animations ? Math.sin(temps * 3) * .08 : 0), u.c[2]);
   }
 }
