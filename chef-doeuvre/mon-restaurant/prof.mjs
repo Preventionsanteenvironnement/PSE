@@ -4,10 +4,10 @@
 // 3. Un élève : sa liste pièce par pièce (même calcul que le jeu : liste-pieces.mjs) ; « Signaler à l'élève » sur un objet mal placé,
 //    ou un conseil écrit. Les messages vont dans resultats/{code}/stats/cdo-psr-2026-remarques ; le jeu de l'élève les lit toutes les 30 s.
 import * as E from './economie.mjs';
-import * as S from './sauvegarde.mjs?v=20261216n'; // version : clé du professeur à jour (relecture Codex)
-import * as LP from './liste-pieces.mjs?v=20261216n';
+import * as S from './sauvegarde.mjs?v=20261216o'; // version : clé du professeur à jour (relecture Codex)
+import * as LP from './liste-pieces.mjs?v=20261216o';
 import { BY_ID } from './bibliotheque-3d/catalogue.mjs';
-import { NOMS_CHIFFRES } from './prof-noms.mjs?v=20261216n';
+import { NOMS_CHIFFRES } from './prof-noms.mjs?v=20261216o';
 
 const $ = s => document.querySelector(s), vue = $('#vue'), regard = $('#regard');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

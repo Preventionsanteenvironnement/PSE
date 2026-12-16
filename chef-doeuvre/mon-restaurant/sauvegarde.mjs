@@ -3,9 +3,9 @@
 // Les codes ESSAI / PROF ne sont jamais envoyés.
 import * as E from './economie.mjs';
 import { fusionnerEcole } from './ecole.mjs';
-import { CLE_PUBLIQUE } from './prof-noms.mjs?v=20261216n';
+import { CLE_PUBLIQUE } from './prof-noms.mjs?v=20261216o';
 import { BY_ID } from './bibliotheque-3d/catalogue.mjs';
-import { bilanPieces } from './liste-pieces.mjs?v=20261216n';
+import { bilanPieces } from './liste-pieces.mjs?v=20261216o';
 import { fusion3, copie, egalSansMaj } from './fusion.mjs';
 const SPECIAUX = { ecole: (a, b) => fusionnerEcole(a, b), ecoleBadges: (a, b) => ({ ...b, ...a }), remarquesLues: (a, b) => [...new Set([...(a || []), ...(b || [])])] };
 

@@ -58,20 +58,6 @@ function pointsDe(type) {
   }
   return PTS.get(type);
 }
-// Points déjà couverts par ce que l'élève possède (posé ou en stock). Un objet ne va que dans UNE pièce :
-// il couvre les points d'une seule zone de la liste (celle où il en couvre le plus). Ex. un îlot de cuisson couvre
-// « préparer », « cuire » et « hotte » de la cuisine, pas aussi la légumerie. Les objets les plus spécialisés passent d'abord.
-function couverts(vivants) {
-  const fait = new Set();
-  const objs = vivants.map(o => pointsDe(o.type)).filter(Boolean).sort((a, b) => a.size - b.size);
-  for (const q of objs) {
-    const parZone = new Map();
-    for (const x of q) if (!fait.has(x)) { const z = x.split('/')[0]; parZone.set(z, (parZone.get(z) || []).concat(x)); }
-    const choix = [...parZone.values()].sort((a, b) => b.length - a.length)[0];
-    if (choix) choix.forEach(x => fait.add(x));
-  }
-  return fait;
-}
 const zonesDe = pts => new Set([...pts].map(x => x.split('/')[0]));
 // null = quantité libre ; sinon { max, deja, reste } (en nombre d'objets de cette sorte).
 export function limite(type, objets, BY_ID) {
@@ -83,6 +69,8 @@ export function limite(type, objets, BY_ID) {
     const deja = vivants.filter(o => o.type === type).length;
     return { max: 1, deja, reste: Math.max(0, 1 - deja), seul: true };
   }
-  const fait = couverts(vivants), max = zonesDe(P).size, reste = zonesDe([...P].filter(x => !fait.has(x))).size;
-  return { max, deja: max - reste, reste, seul: false };
+  // Brahim, 16/12/2026 : « une friteuse, c'est une seule » : la limite se compte APPAREIL PAR APPAREIL (même modèle),
+  // un exemplaire par pièce où la liste le demande (ex. poubelle à pédale : légumerie, cuisine, plonge = 3). Four + friteuse : permis.
+  const max = zonesDe(P).size, deja = vivants.filter(o => o.type === type).length;
+  return { max, deja, reste: Math.max(0, max - deja), seul: max === 1 };
 }

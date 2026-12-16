@@ -8,7 +8,7 @@ import { CATALOGUE, BY_ID } from './bibliotheque-3d/catalogue.mjs';
 import { makeEquipment } from './bibliotheque-3d/models.mjs';
 import * as H from './bibliotheque-3d/helpers.mjs';
 import * as E from './economie.mjs';
-import * as S from './sauvegarde.mjs?v=20261216n'; // version : clé du professeur à jour (relecture Codex)
+import * as S from './sauvegarde.mjs?v=20261216o'; // version : clé du professeur à jour (relecture Codex)
 import { creerVie } from './vie.mjs';
 import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
@@ -16,7 +16,7 @@ import { creerEcole } from './ecole.mjs';
 import { FICHES, APPORTS } from './fiches-produits.mjs';
 import { FICHES_50 } from './bibliotheque-3d/restaurant50/fiches-produits.mjs';
 import * as O from './ouverture.mjs';
-import * as LP from './liste-pieces.mjs?v=20261216n';
+import * as LP from './liste-pieces.mjs?v=20261216o';
 import { QUESTIONS_M1, noteMission1 } from './questions-m1.mjs';
 import { creerCiel } from './bibliotheque-3d/restaurant14/ciel.mjs';
 import { creerBatimentModele, libererObjet, vignetteSol, creerMarquePose, creerCadreSelection } from './batiment/index.mjs';
@@ -754,7 +754,7 @@ function majFicheAchat(it) {
   if (L) ficheQte = Math.max(1, Math.min(ficheQte, L.reste || 1));
   const q = ficheQte, ok = debloque(it) && !plein, b = $('#mr-fiche-acheter');
   $('#mr-qte').textContent = q; $('#mr-credit-fiche').innerHTML = ligneCredit(it, q);
-  const li = $('#mr-limite'); if (li) li.textContent = !L ? '' : plein ? texteLimite(it, L) : L.seul ? '☝️ Un seul suffit pour ton restaurant.' : `☝️ Ta liste en demande ${L.max} de cette sorte. Tu en as ${L.deja}.`;
+  const li = $('#mr-limite'); if (li) li.textContent = !L ? '' : plein ? texteLimite(it, L) : L.seul ? '☝️ Un seul exemplaire pour ton restaurant.' : `☝️ ${L.max} au maximum (un par pièce). Tu en as ${L.deja}.`;
   if (b) { b.disabled = !ok; b.classList.toggle('mr-gris', !ok); b.classList.toggle('mr-vert', ok); b.textContent = (ok ? 'Prendre' : plein ? '✋ Assez' : '🔒') + (q > 1 && ok ? ' ' + q : ''); }
 }
 $('#mr-message').addEventListener('click', e => {
@@ -897,8 +897,8 @@ $('#mr-panneau').addEventListener('click', ev => {
     message(`<h2>🪧 Enseigne posée !</h2><p>« ${esc(etat.nom || 'Mon restaurant')} » est écrit sur ton enseigne.</p>${ob ? `<p><b>Ta prochaine étape :</b> ${esc(ob.texte)}</p><div class="mr-haut"><button class="mr-btn mr-vert" data-fermer data-suite="${ob.action}">${esc(ob.bouton)}</button><button class="mr-btn mr-gris" data-fermer>Plus tard</button></div>` : ''}`); }
 });
 function texteLimite(it, L) {
-  return L.seul ? `✋ Tu as déjà ${esc(it.name)}. Un seul suffit : pose-le dans la bonne pièce (📦 Mon stock).`
-    : `✋ Tu en as déjà ${L.deja} de cette sorte : ta liste en demande ${L.max}. À toi de trouver où les poser (📦 Mon stock).`;
+  return L.seul ? `✋ ${esc(it.name)} : un seul exemplaire, et tu l'as déjà. Pose-le dans la bonne pièce (📦 Mon stock).`
+    : `✋ ${esc(it.name)} : ${L.max} au maximum (un par pièce où ta liste le demande), et tu les as déjà. À toi de trouver où les poser (📦 Mon stock).`;
 }
 function acheter(type, n = 1) {
   const it = BY_ID[type];
