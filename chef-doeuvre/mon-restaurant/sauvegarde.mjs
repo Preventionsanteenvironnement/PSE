@@ -3,8 +3,9 @@
 // Les codes ESSAI / PROF ne sont jamais envoyés.
 import * as E from './economie.mjs';
 import { fusionnerEcole } from './ecole.mjs';
-import { CLE_PUBLIQUE } from './prof-noms.mjs?v=20261216k';
+import { CLE_PUBLIQUE } from './prof-noms.mjs?v=20261216l';
 import { BY_ID } from './bibliotheque-3d/catalogue.mjs';
+import { bilanPieces } from './liste-pieces.mjs';
 import { fusion3, copie, egalSansMaj } from './fusion.mjs';
 const SPECIAUX = { ecole: (a, b) => fusionnerEcole(a, b), ecoleBadges: (a, b) => ({ ...b, ...a }), remarquesLues: (a, b) => [...new Set([...(a || []), ...(b || [])])] };
 
@@ -159,8 +160,17 @@ const lireDoc = (snap, code) => {
   const s = reparer(brut, code);
   return { s, rev, illisible: !s };
 };
+// Résumé lu par l'Atelier PSE (notes du chef-d'œuvre, 16/12/2026) : avancement de « Ma liste », croix, mission 1 validée et sa note sur 5.
+// Un calcul raté n'empêche jamais l'enregistrement du restaurant.
+function avancement(s) {
+  try {
+    const b = bilanPieces(s.objets || [], s, BY_ID), o = s.ouverture || {}, n = o.note;
+    return JSON.stringify({ liste: 'v' + (o.regles || 1) + '-' + b.total, faits: b.faits, total: b.total, croix: b.res.reduce((k, r) => k + r.croix.length, 0), modele: s.modele || 'self',
+      validee: o.autorisee && o.autorisee !== 'avant' ? o.autorisee : null, note5: n && Number.isFinite(n.total) ? n.total : null, maj: s.maj || '' });
+  } catch (e) { return ''; }
+}
 const contenuDoc = (code, s, rev, f) => ({
-  eleveCode: code, classe: 'C1PSR', type: 'cdo_restaurant', restaurant: JSON.stringify({ ...s, _rev: rev }),
+  eleveCode: code, classe: 'C1PSR', type: 'cdo_restaurant', restaurant: JSON.stringify({ ...s, _rev: rev }), avancement: avancement(s),
   pieces: s.pieces, gagne: s.gagne, etoiles: E.etoiles(s.objets, s), maj: s.maj, updatedAt: f.fs.serverTimestamp(),
 });
 export async function lireEnLigne(code) {
