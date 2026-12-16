@@ -8,7 +8,7 @@ import { CATALOGUE, BY_ID } from './bibliotheque-3d/catalogue.mjs';
 import { makeEquipment } from './bibliotheque-3d/models.mjs';
 import * as H from './bibliotheque-3d/helpers.mjs';
 import * as E from './economie.mjs';
-import * as S from './sauvegarde.mjs?v=20261216l'; // version : clé du professeur à jour (relecture Codex)
+import * as S from './sauvegarde.mjs?v=20261216m'; // version : clé du professeur à jour (relecture Codex)
 import { creerVie } from './vie.mjs';
 import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
@@ -810,7 +810,7 @@ function htmlControle() {
     return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="txt"><b>${ok ? '✅' : '⬜'} ${esc(LP.sansFourni(p.aide))}</b>${mal ? `<small style="color:#b3541e;font-weight:700">${AVERT[mal]}</small>` : ''}${p.obligatoire ? '' : '<small>Pour mieux faire (pas obligatoire)</small>'}${ok && p.conseil && p.conseil(etat.objets, etat) ? `<small style="color:#2f6f8f">💡 ${esc(p.conseil(etat.objets, etat))}</small>` : ''}</div>${son(p.aide)}${ok ? '' : mal === 'stock' ? '<button class="mr-btn mr-vert" data-ouvrir="stock">📦 Mon stock</button>' : mal ? '' : p.action ? `<button class="mr-btn mr-brique" data-ouvrir="${p.action}">Y aller</button>` : `<button class="mr-btn mr-brique" data-boutique="${p.magasin}">${p.magasin === 'securite' ? '🦺 Prendre' : '🔍 Chercher au magasin'}</button>`}</div>`; }).join('');
   const croix = cur.croix.map(o => `<div class="mr-carte" style="border:2px solid #d64545;background:#fff1f1"><div class="txt"><b style="color:#b02a2a">❌ ${esc(BY_ID[o.type].name)}</b><small>N’a pas sa place ici.${signale(o.uid) ? ' <b>👩‍🏫 Ton professeur te le signale.</b>' : ''}</small></div>${son(BY_ID[o.type].name + ' n’a pas sa place ici.')}</div>`).join('');
   return `<h2>${son('Ma liste. Choisis une pièce. Trouve chaque objet au magasin, puis pose-le dans la bonne pièce. La case se coche toute seule.')}📋 Ma liste</h2>${htmlRemarques()}${tete}${onglets}
-  <h3 class="mr-rayon">${cur.z.emoji} ${esc(cur.z.nom)} · ${cur.faits} / ${cur.total}</h3><div class="mr-liste">${lignes}${croix}</div>
+  <h3 class="mr-rayon">${cur.z.emoji} ${esc(cur.z.nom)} · ${cur.faits} / ${cur.total}</h3><div class="mr-liste mr-liste-pieces">${lignes}${croix}</div>
   ${ok ? '' : `<div class="mr-haut" style="justify-content:center;margin-top:.8rem"><button class="mr-btn mr-vert" data-inspection style="font-size:1.1rem">🕵️ Demander la visite d’inspection</button></div>`}`;
 }
 // ── Messages du professeur (vue professeur sur iPad, 16/12/2026) ──
