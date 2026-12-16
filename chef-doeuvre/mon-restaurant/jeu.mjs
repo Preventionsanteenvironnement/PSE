@@ -660,6 +660,7 @@ function dessinerPanneau() {
   c.querySelectorAll('canvas[data-sol]').forEach(cv => { const src = vignetteSol(cv.dataset.sol, 96); cv.width = cv.height = 96; cv.getContext('2d').drawImage(src, 0, 0); });
 }
 // Pendant la clé 1, le magasin ne montre que le matériel de la construction (rien sous cadenas).
+let zoneListe = null; // pièce affichée dans « Ma liste »
 const enVenteDans = id => EN_VENTE.filter(it => E.magasinDe(it) === id && (!enConstruction() || E.seuil(it) === 0));
 function htmlRue() {
   return `<h2>${son('La rue des magasins. Choisis un magasin.')}La rue des magasins</h2><p class="mr-sous">${enConstruction() ? 'Clé 1 : je construis mon restaurant. Prends le matériel de chaque pièce : regarde ta liste 📋.' : 'Choisis un magasin et prends ce qu’il te faut. Le matériel marqué 🔒 se débloque avec tes étoiles ⭐.'}</p>
@@ -775,10 +776,23 @@ function htmlControle() {
   const tete = ok ? `<div class="mr-autorisation">✅ <b>Mission d’installation validée</b>${etat.ouverture.autorisee !== 'avant' ? ' le ' + esc(etat.ouverture.autorisee.split('-').reverse().join('/')) : ''}${n ? ` · note : ${'⭐'.repeat(n.total)}${'☆'.repeat(5 - n.total)} ${n.total}/5` : ''}. Garde ton restaurant en ordre.</div>`
     : etat.ouverture?.autorisee ? `<div class="mr-chantier">⚠️ <b>Mission à reprendre</b> : il manque ${b.manquent.length} point${b.manquent.length > 1 ? 's' : ''} obligatoire${b.manquent.length > 1 ? 's' : ''}. Remets-le, puis redemande la visite.</div>`
     : `<div class="mr-chantier">🚧 <b>Restaurant en travaux</b> : ${b.faits} / ${b.total} points obligatoires. ${b.manquent.length ? 'Il en manque ' + b.manquent.length + '.' : 'Tout est prêt : demande la visite d’inspection !'}</div>`;
-  return `<h2>${son('Mission 1 : j’équipe mon restaurant. Pose le gros matériel dans chaque pièce. Les points obligatoires sont vérifiés par l’inspecteur. Le matériel de sécurité est fourni.')}📋 Mission 1 : j’équipe mon restaurant</h2>${tete}
-  <p class="mr-sous">Comme employeur, tu dois mettre ton restaurant aux normes. Avant l’ouverture, le restaurant est déclaré à la DDPP (Direction départementale de la protection des populations) : son inspecteur d’hygiène peut venir vérifier chaque pièce. 🦺 Le matériel de sécurité est fourni : à toi de le poser au bon endroit.</p>` +
-  b.res.map(({ z, pts }) => `<h3 class="mr-rayon">${z.emoji} ${esc(z.nom)}</h3><div class="mr-liste">` + pts.map(({ p, ok }) => `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="txt"><b>${ok ? '✅' : p.obligatoire ? '⬜' : '☆'} ${esc(p.titre)} ${p.obligatoire ? '<span class="mr-oblig">obligatoire</span>' : '<span class="mr-mieux">pour mieux faire</span>'}</b><small>${esc(p.aide)}</small><small class="mr-regle">💡 ${esc(p.regle)}</small><small class="mr-source">📚 ${esc(p.source)}</small></div>${son(p.titre + '. ' + p.aide + ' La règle : ' + p.regle)}${ok ? '' : p.action ? `<button class="mr-btn mr-brique" data-ouvrir="${p.action}">Y aller</button>` : `<button class="mr-btn mr-brique" data-boutique="${p.magasin}">${p.magasin === 'securite' ? '🦺 Prendre' : '🛍️ Au magasin'}</button>`}</div>`).join('') + '</div>').join('') +
-  (O.BIENTOT.length ? `<h3 class="mr-rayon">🔜 Bientôt</h3><div class="mr-liste">${O.BIENTOT.map(x => `<div class="mr-carte"><div class="txt"><b>${x.emoji} ${esc(x.titre)}</b><small>Les objets arrivent : ce point sera bientôt demandé.</small></div></div>`).join('')}</div>` : '') + `
+  // Liste épurée (Brahim, 16/12/2026) : une pièce à la fois, le nom de ce qu'il faut trouver, la case se coche toute seule.
+  // Plus de citations de manuels ; seuls les textes officiels restent cités, dans la fiche.
+  const nb = r => r.pts.filter(x => x.p.obligatoire && x.ok).length, nbt = r => r.pts.filter(x => x.p.obligatoire).length;
+  const cur = b.res.find(r => r.z.id === zoneListe) || b.res.find(r => nb(r) < nbt(r)) || b.res[0];
+  // L'objet existe mais n'est pas où il faut : posé ailleurs, encore dans le stock, ou (plaques) loin de la porte. Relecture Codex.
+  const etatDe = (z, p) => {
+    if (p.test(etat.objets.map(o => o.place ? { ...o, piece: z.piece } : o), etat)) return 'piece';
+    if (p.test(etat.objets.map(o => ({ ...o, place: true, piece: z.piece })), etat)) return 'stock';
+    if (/^plaque[fh]$/.test(p.id) && etat.objets.some(o => o.place && (p.id === 'plaquef' ? O.T.plaqueF : O.T.plaqueH).includes(o.type))) return 'porte';
+    return '';
+  };
+  const AVERT = { piece: '⚠️ Tu l’as, mais pas dans la bonne pièce : déplace-le.', stock: '📦 Il est dans ton stock : pose-le dans la bonne pièce.', porte: '⚠️ Tu l’as : déplace-le juste à côté de la bonne porte.' };
+  const onglets = `<div class="mr-onglets">${b.res.map(r => { const f = nb(r) === nbt(r); return `<button data-zl="${r.z.id}" class="${r === cur ? 'actif' : ''}">${r.z.emoji} ${esc(r.z.nom.replace(/^(La |Le |Les |L’)/, '').replace(/^./, c => c.toUpperCase()))} <small>${nb(r)}/${nbt(r)}</small>${f ? ' ✅' : ''}</button>`; }).join('')}</div>`;
+  const lignes = cur.pts.map(({ p, ok }) => { const mal = ok ? '' : etatDe(cur.z, p);
+    return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="txt"><b>${ok ? '✅' : '⬜'} ${esc(p.aide.replace(/\s*\((il est |elle est )?fourni[e]?s?\)/, ''))}</b>${mal ? `<small style="color:#b3541e;font-weight:700">${AVERT[mal]}</small>` : ''}${p.obligatoire ? '' : '<small>Pour mieux faire (pas obligatoire)</small>'}</div>${son(p.aide)}${ok ? '' : mal === 'stock' ? '<button class="mr-btn mr-vert" data-ouvrir="stock">📦 Mon stock</button>' : mal ? '' : p.action ? `<button class="mr-btn mr-brique" data-ouvrir="${p.action}">Y aller</button>` : `<button class="mr-btn mr-brique" data-boutique="${p.magasin}">${p.magasin === 'securite' ? '🦺 Prendre' : '🔍 Chercher au magasin'}</button>`}</div>`; }).join('');
+  return `<h2>${son('Ma liste. Choisis une pièce. Trouve chaque objet au magasin, puis pose-le dans la bonne pièce. La case se coche toute seule.')}📋 Ma liste</h2>${tete}${onglets}
+  <h3 class="mr-rayon">${cur.z.emoji} ${esc(cur.z.nom)} · ${nb(cur)} / ${nbt(cur)}</h3><div class="mr-liste">${lignes}</div>
   ${ok ? '' : `<div class="mr-haut" style="justify-content:center;margin-top:.8rem"><button class="mr-btn mr-vert" data-inspection style="font-size:1.1rem">🕵️ Demander la visite d’inspection</button></div>`}`;
 }
 function htmlNom() {
@@ -796,6 +810,7 @@ $('#mr-panneau').addEventListener('click', ev => {
   else if (d.fiche) ouvrirFiche(d.fiche);
   else if (d.poser) commencerPose(etat.objets.find(o => o.uid === d.poser));
   else if (d.ouvrir) ouvrirPanneau(d.ouvrir);
+  else if (d.zl) { zoneListe = d.zl; dessinerPanneau(); }
   else if (d.boutique) { magasinOuvert = d.boutique; ouvrirPanneau('magasins'); }
   else if (d.cuisiner) cuisiner(d.cuisiner);
   else if (d.piece) { pieceDeco = d.piece; dessinerPanneau(); }

@@ -542,7 +542,7 @@ export function creerVie(ctx) {
       <p class="mr-retour" id="mr-rec-retour">${R.msg || ''}</p>
       ${R.contrat === 'cdi' ? `<h3>${son('La période d’essai. Au début du contrat, elle permet à l’employeur de vérifier les compétences du salarié, et au salarié de vérifier que le poste lui convient.')}La période d’essai</h3><p class="mr-sous">Au début du contrat, elle permet à l’employeur de vérifier les compétences du salarié, et au salarié de vérifier que le poste lui convient. Pendant l’essai, chacun peut arrêter le contrat sans donner de motif.</p>
         <div class="mr-choix">${ESSAIS.map(x => `<button class="mr-btn" data-essai="${x.id}">${esc(x.nom)}</button>`).join('')}</div>` : ''}
-      <p class="mr-source">📚 Delagrave, Les Parcours Pros PSE CAP, p. 92-93 ; Gestion appliquée CAP, p. 110-112.</p></div>`);
+</div>`);
     else if (R.etape === 'signer') { const k = CONTRATS.find(x => x.id === R.contrat), essai = R.contrat === 'apprentissage' ? ESSAI_APPRENTI.nom : ESSAIS.find(x => x.id === R.essai).nom;
       message(`<div class="mr-incident">${chaine}<div class="mr-contrat"><h3>Contrat de travail</h3>
         <p>Entre le restaurant « ${nomResto} », l’employeur, et <b>${esc(R.c.prenom)}</b>, le salarié.</p>
