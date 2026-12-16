@@ -8,7 +8,7 @@ import { CATALOGUE, BY_ID } from './bibliotheque-3d/catalogue.mjs';
 import { makeEquipment } from './bibliotheque-3d/models.mjs';
 import * as H from './bibliotheque-3d/helpers.mjs';
 import * as E from './economie.mjs';
-import * as S from './sauvegarde.mjs';
+import * as S from './sauvegarde.mjs?v=20261216j'; // version : clé du professeur à jour (relecture Codex)
 import { creerVie } from './vie.mjs';
 import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';

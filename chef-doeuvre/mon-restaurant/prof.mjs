@@ -4,10 +4,10 @@
 // 3. Un élève : sa liste pièce par pièce (même calcul que le jeu : liste-pieces.mjs) ; « Signaler à l'élève » sur un objet mal placé,
 //    ou un conseil écrit. Les messages vont dans resultats/{code}/stats/cdo-psr-2026-remarques ; le jeu de l'élève les lit toutes les 30 s.
 import * as E from './economie.mjs';
-import * as S from './sauvegarde.mjs';
+import * as S from './sauvegarde.mjs?v=20261216j'; // version : clé du professeur à jour (relecture Codex)
 import * as LP from './liste-pieces.mjs';
 import { BY_ID } from './bibliotheque-3d/catalogue.mjs';
-import { NOMS_CHIFFRES } from './prof-noms.mjs';
+import { NOMS_CHIFFRES } from './prof-noms.mjs?v=20261216j';
 
 const $ = s => document.querySelector(s), vue = $('#vue');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,9 +27,10 @@ function ecranCode(erreur) {
   vue.innerHTML = `<div class="carte"><h2>Entrée professeur</h2><p>Entre ton code professeur.</p>
     <form id="f"><input id="mdp" type="password" autocomplete="current-password" autofocus> <label style="display:block;margin:.6rem 0"><input id="garder" type="checkbox" style="width:auto" checked> Se souvenir de moi sur cet appareil</label>
     <button class="btn">Entrer</button>${erreur ? '<p class="croix">Code incorrect.</p>' : ''}</form></div>`;
-  $('#f').onsubmit = async e => { e.preventDefault(); const m = $('#mdp').value.trim(), garder = $('#garder').checked; if (await entrer(m)) { if (garder) localStorage.setItem(CLE_CODE, m); } else ecranCode(true); };
+  $('#f').onsubmit = async e => { e.preventDefault(); const m = $('#mdp').value.trim().toLowerCase(), garder = $('#garder').checked; if (await entrer(m)) { if (garder) localStorage.setItem(CLE_CODE, m); } else ecranCode(true); };
 }
 async function entrer(mdp) {
+  mdp = String(mdp || '').trim().toLowerCase();
   try { const d = await dechiffrer(mdp); noms = d.noms; clePrivee = await crypto.subtle.importKey('pkcs8', b64(d.prive), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']); } catch (e) { return false; }
   $('#sortir').hidden = false; tableau(); actualiser(); clearInterval(minuterie); minuterie = setInterval(actualiser, 30000); return true;
 }
