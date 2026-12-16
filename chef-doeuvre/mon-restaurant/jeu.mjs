@@ -791,7 +791,9 @@ function htmlControle() {
   const LIEUX = { reserve: 'rangement froid', legumerie: 'prepa lavage rangement froid', cuisine: 'cuisson prepa froid lavage rangement vaisselle service',
     plonge: 'lavage rangement vaisselle', poubelles: '', 'vestiaire-f': 'sanitaires rangement', 'vestiaire-h': 'sanitaires rangement', sas: 'sanitaires',
     entretien: 'rangement lavage', salle: 'salle deco service vaisselle sanitaires rangement froid terrasse', 'wc-f': 'sanitaires deco', 'wc-h': 'sanitaires deco' };
-  const intrus = z => z.id !== z.piece || LIEUX[z.piece] === undefined ? [] : etat.objets.filter(o => { if (!o.place || o.piece !== z.piece || !BY_ID[o.type]) return false; const m = E.magasinDe(BY_ID[o.type]); return !E.estSecurite(BY_ID[o.type]) && m !== 'hygiene' && m !== 'securite' && !LIEUX[z.piece].split(' ').includes(m); });
+  // Exceptions (relecture Codex) : ce que la liste demande dans cette pièce, ou accepte dans n'importe quelle pièce, n'a jamais de croix.
+  const PARTOUT = new Set([...O.T.biodechets, ...O.T.thermo, ...O.T.froidNeg, ...O.T.extincteur, ...O.T.secours, ...O.T.alarme]), ICI = { legumerie: [...O.T.plan, ...O.T.plonge] };
+  const intrus = z => z.id !== z.piece || LIEUX[z.piece] === undefined ? [] : etat.objets.filter(o => { if (!o.place || o.piece !== z.piece || !BY_ID[o.type] || PARTOUT.has(o.type) || (ICI[z.piece] || []).includes(o.type)) return false; const m = E.magasinDe(BY_ID[o.type]); return !E.estSecurite(BY_ID[o.type]) && m !== 'hygiene' && m !== 'securite' && !LIEUX[z.piece].split(' ').includes(m); });
   const AVERT = { piece: '⚠️ Tu l’as, mais pas dans la bonne pièce : déplace-le.', stock: '📦 Il est dans ton stock : pose-le dans la bonne pièce.' };
   const onglets = `<div class="mr-onglets">${b.res.map(r => { const f = nb(r) === nbt(r); return `<button data-zl="${r.z.id}" class="${r === cur ? 'actif' : ''}">${r.z.emoji} ${esc(r.z.nom.replace(/^(La |Le |Les |L’)/, '').replace(/^./, c => c.toUpperCase()))} <small>${nb(r)}/${nbt(r)}</small>${f ? ' ✅' : ''}${intrus(r.z).length ? ' ❌' : ''}</button>`; }).join('')}</div>`;
   const lignes = cur.pts.map(({ p, ok }) => { const mal = ok ? '' : etatDe(cur.z, p);
