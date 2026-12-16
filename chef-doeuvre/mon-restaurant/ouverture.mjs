@@ -4,7 +4,8 @@
 // Règle de Brahim : tout s'appuie sur les livres scolaires (sources indiquées). Textes proposés par Claude, à valider par Brahim.
 
 import { FROID_POS, CUISSON, TABLES, CHAISES, tenueComplete, MURS } from './economie.mjs';
-// Une plaque de toilettes compte seulement près de la bonne porte (relecture Codex du 16/12/2026) : à moins de 1,6 m du milieu de la porte.
+// Plaque de toilettes : validée dans la salle ou dans ses toilettes (Brahim, 16/12/2026 : on valide la pièce, jamais l'emplacement exact).
+// Près de la porte (moins de 1,6 m) : sinon, simple conseil écrit.
 function presPorte(objs, types, nomPorte) {
   const w = MURS.find(m => m.portes.some(p => p[2] === nomPorte)); if (!w) return false;
   const [a0, b0] = w.portes.find(p => p[2] === nomPorte), h = w.a[1] === w.b[1], c = (a0 + b0) / 2, x = h ? c : w.a[0], z = h ? w.a[1] : c;
@@ -118,11 +119,11 @@ export const ZONES = [
   ] },
   { id: 'wc-f', nom: 'Les toilettes des femmes', emoji: '🚺', piece: 'wc-f', points: [
     { id: 'pmr', titre: 'Des toilettes accessibles pour les femmes', aide: 'L’ensemble « Toilettes PMR » dans les toilettes des femmes.', regle: 'Les toilettes des femmes et des hommes sont séparées. Le restaurant reçoit du public : chaque côté est accessible aux personnes en fauteuil roulant (barre d’appui, place pour tourner, lavabo à bonne hauteur).', obligatoire: true, magasin: 'sanitaires', source: 'Delagrave, Gestion appliquée CAP, p. 29 ; Foucher, Sciences appliquées CAP, p. 24', test: o => a(o, 'wc-f', T.wcPmr) },
-    { id: 'plaquef', titre: 'La plaque « Femmes »', aide: 'La plaque « WC Femmes » au mur, juste à côté de la porte des toilettes des femmes.', regle: 'Chaque porte de toilettes porte son pictogramme : les clients trouvent tout de suite le bon côté.', obligatoire: true, magasin: 'sanitaires', source: 'Foucher, Sciences appliquées CAP, p. 24', test: o => presPorte(o, T.plaqueF, 'Porte des toilettes des femmes') },
+    { id: 'plaquef', titre: 'La plaque « Femmes »', aide: 'La plaque « WC Femmes » au mur, juste à côté de la porte des toilettes des femmes.', regle: 'Chaque porte de toilettes porte son pictogramme : les clients trouvent tout de suite le bon côté.', obligatoire: true, magasin: 'sanitaires', source: 'Foucher, Sciences appliquées CAP, p. 24', test: o => a(o, 'salle', T.plaqueF) || a(o, 'wc-f', T.plaqueF), conseil: o => presPorte(o, T.plaqueF, 'Porte des toilettes des femmes') ? '' : 'Conseil : mets-la juste à côté de la porte des toilettes des femmes.' },
   ] },
   { id: 'wc-h', nom: 'Les toilettes des hommes', emoji: '🚹', piece: 'wc-h', points: [
     { id: 'pmrh', titre: 'Des toilettes accessibles pour les hommes', aide: 'L’ensemble « Toilettes PMR » dans les toilettes des hommes.', regle: 'Les toilettes des femmes et des hommes sont séparées. Le restaurant reçoit du public : chaque côté est accessible aux personnes en fauteuil roulant (barre d’appui, place pour tourner, lavabo à bonne hauteur).', obligatoire: true, magasin: 'sanitaires', source: 'Delagrave, Gestion appliquée CAP, p. 29 ; Foucher, Sciences appliquées CAP, p. 24', test: o => a(o, 'wc-h', T.wcPmr) },
-    { id: 'plaqueh', titre: 'La plaque « Hommes »', aide: 'La plaque « WC Hommes » au mur, juste à côté de la porte des toilettes des hommes.', regle: 'Chaque porte de toilettes porte son pictogramme : les clients trouvent tout de suite le bon côté.', obligatoire: true, magasin: 'sanitaires', source: 'Foucher, Sciences appliquées CAP, p. 24', test: o => presPorte(o, T.plaqueH, 'Porte des toilettes des hommes') },
+    { id: 'plaqueh', titre: 'La plaque « Hommes »', aide: 'La plaque « WC Hommes » au mur, juste à côté de la porte des toilettes des hommes.', regle: 'Chaque porte de toilettes porte son pictogramme : les clients trouvent tout de suite le bon côté.', obligatoire: true, magasin: 'sanitaires', source: 'Foucher, Sciences appliquées CAP, p. 24', test: o => a(o, 'salle', T.plaqueH) || a(o, 'wc-h', T.plaqueH), conseil: o => presPorte(o, T.plaqueH, 'Porte des toilettes des hommes') ? '' : 'Conseil : mets-la juste à côté de la porte des toilettes des hommes.' },
   ] },
   { id: 'securite', nom: 'La sécurité', emoji: '🧯', piece: 'salle', gratuit: true, points: [
     { id: 'extincteur', titre: 'Un extincteur', aide: 'Un extincteur dans le restaurant (il est fourni).', regle: 'Un extincteur à moins de 15 m de chaque poste, vérifié tous les ans.', obligatoire: true, magasin: 'securite', source: 'Delagrave, Cuisine CAP, p. 82', test: o => a(o, null, T.extincteur) },
