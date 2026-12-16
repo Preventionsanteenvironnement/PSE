@@ -14,6 +14,7 @@ import { creerMissions } from './missions.mjs';
 import { RECETTES } from './recettes.mjs';
 import { creerEcole } from './ecole.mjs';
 import { FICHES, APPORTS } from './fiches-produits.mjs';
+import { FICHES_50 } from './bibliotheque-3d/restaurant50/fiches-produits.mjs';
 import * as O from './ouverture.mjs';
 import { QUESTIONS_M1, noteMission1 } from './questions-m1.mjs';
 import { creerCiel } from './bibliotheque-3d/restaurant14/ciel.mjs';
@@ -25,7 +26,18 @@ const fmt = n => Math.round(n).toLocaleString('fr-FR');
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const HELP = { box: H.box, rod: H.rod, tube: H.tube, materials: H.materials, labelTexture: H.labelTexture, fridgeModel: H.fridgeModel, tableModel: H.tableModel, chairModel: H.chairModel };
 if (BY_ID['sec-couverture']) BY_ID['sec-couverture'].name = 'Couverture anti-feu (boîtier mural)'; // nom affiché au magasin (16/12/2026)
-const EN_VENTE = []; { const vus = new Set(); for (const it of CATALOGUE) if (E.enVente(it) && !vus.has(it.name)) { vus.add(it.name); EN_VENTE.push(it); } }
+// Lot 50 de Codex (16/12/2026) : noms simples ; une seule carte par modèle au magasin, la couleur se choisit dans la fiche.
+for (const [id, f] of Object.entries(FICHES_50)) if (!FICHES[id]) FICHES[id] = f;
+const K50 = { 'table-2': 'table deux places', 'table-4': 'table quatre places', 'table-ronde': 'table ronde', 'table-6': 'table six places', chaise: 'chaise', banquette: 'banquette', tabouret: 'tabouret haut' };
+const C50 = { 'bois-clair': 'bois clair', 'bois-fonce': 'bois foncé' };
+const VARIANTES = new Map();   // modèle → ids de ses couleurs
+for (const it of CATALOGUE) if (/^resto50-/.test(it.id) && K50[it.kind]) {
+  const style = it.name.split(' · ')[0], coul = it.colorName && it.colorName !== 'origine' ? it.colorName : '';
+  it.style50 = style; it.name = style + ' · ' + K50[it.kind] + (coul ? ' · ' + (C50[coul] || coul) : '');
+  if (coul) { const k = it.id.slice(0, -coul.length - 1); it.modele50 = k; it.couleur50 = C50[coul] || coul; if (!VARIANTES.has(k)) VARIANTES.set(k, []); VARIANTES.get(k).push(it.id); }
+}
+for (const it of CATALOGUE) if (/^resto50-deco-plante-/.test(it.id) && it.placement === 'table' && it.size[1] > .7) it.placement = 'sol'; // plantes de 80 cm : au sol
+const EN_VENTE = []; { const vus = new Set(), vusM = new Set(); for (const it of CATALOGUE) if (E.enVente(it) && !vus.has(it.name)) { if (it.modele50) { if (vusM.has(it.modele50)) continue; vusM.add(it.modele50); } vus.add(it.name); EN_VENTE.push(it); } }
 
 let code = null, etat = null, animations = !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
@@ -597,7 +609,7 @@ function traiterVig() {
   const cam = new THREE.PerspectiveCamera(30, t.taille[0] / t.taille[1], .01, 60), d = Math.max(s.y, s.x / 1.33, s.z) * 2.3 + .05;
   cam.position.copy(c).add(new THREE.Vector3(1, .75, 1.35).normalize().multiplyScalar(d)); cam.lookAt(c);
   rendVig.render(sc, cam); const url = rendVig.domElement.toDataURL('image/png');
-  g.traverse(o => { o.geometry?.dispose?.(); });
+  if (!/^resto50-/.test(t.type)) g.traverse(o => { o.geometry?.dispose?.(); }); // lot 50 : formes partagées, ne pas les libérer
   vignettes.set(t.cle, url); fileVig.shift(); t.res(url); if (fileVig.length) setTimeout(traiterVig, 0);
 }
 function remplirVignettes(racine) { racine.querySelectorAll('img[data-vig]').forEach(im => vignette(im.dataset.vig, im.dataset.grand ? [480, 360] : [240, 180]).then(u => { im.src = u; })); }
@@ -671,6 +683,8 @@ const RAYONS = [
   ['Chariots', /chariot|diable|transpalette/i],
 ];
 const rayonDe = it => {
+  if (it.style50) return 'Style ' + it.style50;
+  if (/^resto50-deco-/.test(it.id)) { const f = (it.category || '').split('·').pop().trim(); return /Plantes/.test(f) ? 'Plantes' : /Luminaires/.test(f) ? 'Luminaires' : /Saisons/.test(f) ? 'Fêtes et saisons' : /Tapis|Coussins|Rideaux|Stores/.test(f) ? 'Tapis et textiles' : /Cadres|Miroirs|Horloges|Reliefs|Panneaux|Ardoises|Lettres/.test(f) ? 'Murs et décor' : 'Objets de déco'; }
   for (const [r, re] of RAYONS) if (re.test(it.name)) return r;
   const c = it.category || ''; let r = (c.includes('·') ? c.split('·').pop().trim() : c).replace(/^[A-E] /, '');
   if (/^(Restaurant|Magasins|Salle|Service|D Décor|Décor)$/i.test(r)) r = 'Et aussi';
@@ -678,9 +692,10 @@ const rayonDe = it => {
   return r.charAt(0).toUpperCase() + r.slice(1);
 };
 function carteArticle(it) {
-  const ok = debloque(it), n = etat.objets.filter(o => BY_ID[o.type]?.name === it.name).length, conseil = (E.CONSEILLE[etat.genre] || []).includes(it.id);
+  const ok = debloque(it), n = etat.objets.filter(o => it.modele50 ? BY_ID[o.type]?.modele50 === it.modele50 : BY_ID[o.type]?.name === it.name).length, conseil = (E.CONSEILLE[etat.genre] || []).includes(it.id);
   return `<div class="mr-article"><button class="vignette" data-fiche="${it.id}" aria-label="Voir la fiche : ${esc(it.name)}"><img data-vig="${it.id}" alt="">${n ? `<span class="mr-possede" title="Déjà pris">×${n}</span>` : ''}${FICHES[it.id] ? '<span class="mr-info">ℹ️ Fiche</span>' : ''}</button>
-   <div class="ligne"><b>${esc(it.name)}</b>${son(it.name)}</div>
+   <div class="ligne"><b>${esc(it.modele50 ? it.name.replace(/ · [^·]*$/, '') : it.name)}</b>${son(it.name)}</div>
+   ${it.modele50 ? `<span class="mr-conseil">🎨 ${VARIANTES.get(it.modele50).length} couleurs au choix</span>` : ''}
    ${conseil ? '<span class="mr-conseil">👍 Conseillé pour ton restaurant</span>' : ''}
    <div class="ligne"><span class="mr-prix">${E.estSecurite(it) ? '🦺 Fourni' : ok ? '' : '🔒 ' + E.seuil(it) + ' ⭐'}</span><button class="mr-btn ${ok ? 'mr-vert' : 'mr-gris'}" data-fiche="${it.id}">${ok ? 'Prendre' : '🔒'}</button></div>
    ${ok ? '' : `<span class="mr-manque">Débloqué à ${E.seuil(it)} étoiles (tu en as ${mesEtoiles()})</span>`}</div>`;
@@ -696,6 +711,7 @@ function ouvrirFiche(id) {
   const lu = [it.name, f ? 'À quoi ça sert : ' + f.sert : '', f ? 'La règle : ' + f.regle : ''].filter(Boolean).join('. ');
   message(`<div class="mr-fiche"><div class="grande"><img data-vig="${it.id}" data-grand="1" alt=""></div>
     <h2>${son(lu)}${esc(it.name)}</h2>
+    ${it.modele50 ? `<div class="bloc"><b>🎨 Choisis la couleur</b><p class="mr-couleurs50">${VARIANTES.get(it.modele50).map(v => `<button class="mr-btn ${v === it.id ? 'mr-vert' : 'mr-gris'}" data-variante="${v}"><span class="pastille" style="display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-.15em;border:1px solid #0003;background:${BY_ID[v].color}"></span> ${esc(BY_ID[v].couleur50)}</button>`).join(' ')}</p></div>` : ''}
     ${f ? `<div class="bloc"><b>🔧 À quoi ça sert ?</b><p>${esc(f.sert)}</p></div>
     <div class="bloc"><b>➕ Ce que ça apporte à mon restaurant</b><p class="apports">${f.apporte.map(a => `<span>${APPORTS[a].emoji} ${esc(APPORTS[a].nom)}</span>`).join('')}</p></div>
     <div class="bloc regle"><b>💡 La règle à retenir</b><p>${esc(f.regle)}</p></div>` : `<p class="mr-sous">${it.use ? esc(it.use) : 'La fiche de ce produit arrive bientôt.'}</p>`}
@@ -714,6 +730,7 @@ function majFicheAchat(it) {
   if (b) { b.disabled = !ok; b.classList.toggle('mr-gris', !ok); b.classList.toggle('mr-vert', ok); b.textContent = (ok ? 'Prendre' : '🔒') + (q > 1 ? ' ' + q : ''); }
 }
 $('#mr-message').addEventListener('click', e => {
+  const va = e.target.closest('[data-variante]'); if (va) { ouvrirFiche(va.dataset.variante); return; }
   const su = e.target.closest('[data-suite]'); if (su) { setTimeout(() => actionGuide(su.dataset.suite), 50); }
   const qb = e.target.closest('[data-qte]');
   if (qb) { const id = $('#mr-fiche-acheter')?.dataset.ficheAcheter; if (!id) return; ficheQte = Math.max(1, Math.min(20, ficheQte + Number(qb.dataset.qte))); majFicheAchat(BY_ID[id]); return; }

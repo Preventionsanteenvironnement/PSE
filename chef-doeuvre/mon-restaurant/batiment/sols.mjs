@@ -19,6 +19,17 @@ const fiches = [
  ['terrazzo','Terrazzo','Terrazzo à granulats de marbre dans un liant','Salle et accueil ; finition et traitement adaptés au trafic','#cecabd','terrazzo',2,2],
  ['gres-grand-format','Grès grand format','Carrelage en grès cérame grand format','Salle et accueil ; carreaux de 1 m','#a49d90','carreaux',1,1],
  ['beton-balaye','Béton balayé extérieur','Béton de dallage à finition balayée','Extérieur : cheminement et terrasse selon conception','#b3b0a5','balaye',2,2],
+ // Lot 50 de Codex (16/12/2026) : sols de salle en plus.
+ ['liege-miel','Liège miel','Revêtement de sol en liège','Salle sèche ; aspect décoratif','#c9a26b','resine',2,2],
+ ['lino-sauge','Lino sauge','Revêtement de sol linoléum vert tendre','Salle sèche ; aspect décoratif','#a9bfa0','pvc',2,2],
+ ['terrazzo-peche','Terrazzo pêche','Terrazzo à éclats ivoire et terre cuite','Salle et accueil','#efc9b0','terrazzo',2,2],
+ ['gres-sable','Grès sable','Carrelage en grès cérame sable, 50 cm','Salle et accueil','#e2d2b4','carreaux',0.5,0.5],
+ ['lames-frene','Lames de frêne','Parquet en lames de frêne clair','Salle sèche ; hors cuisine et plonge','#e3cba4','bois',2,0.125],
+ ['chene-mosaique','Chêne mosaïque','Parquet mosaïque en chêne','Salle sèche ; hors cuisine et plonge','#b98e60','carreaux',0.3,0.3],
+ ['carreaux-sauge','Carreaux sauge clair','Carrelage en grès cérame vert pâle, 25 cm','Salle et accueil','#d3dcc4','carreaux',0.25,0.25],
+ ['pierre-calcaire','Pierre calcaire','Dalles de pierre claire, 50 × 100 cm','Salle et accueil','#e6e0d2','carreaux',1,0.5],
+ ['mosaique-bleue','Mosaïque bleue','Petits carreaux bleu grisé, 10 cm','Salle et accueil','#a9bfcc','carreaux',0.1,0.1],
+ ['resine-abricot','Résine abricot','Revêtement de sol coulé en résine, finition abricot','Aspect décoratif ; aptitude à confirmer pour le local','#ecc39c','resine',2,2],
 ];
 export const SOLS_BATIMENT = Object.freeze(fiches.map(([id,nom,nomPro,usage,couleur,motif,pasX,pasY])=>Object.freeze({id,nom,nomPro,usage,couleur,couleurVignette:couleur,motif,pasX,pasY,periodeMetres:2,classeGlissance:null})));
 const by=new Map(SOLS_BATIMENT.map(x=>[x.id,x])),cache=new Map();

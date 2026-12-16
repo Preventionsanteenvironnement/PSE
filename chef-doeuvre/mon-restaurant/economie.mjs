@@ -1,3 +1,4 @@
+import { CATALOGUE_50 } from './bibliotheque-3d/restaurant50/catalogue.mjs';
 // economie.mjs — règles du jeu « Mon restaurant » (chef-d'œuvre CAP PSR).
 // Tout est réglable ici : prix, gains, magasins, sols, contrôle du restaurant, objectifs.
 // Les montants sont une PROPOSITION à valider par Brahim (11/12/2026).
@@ -52,6 +53,17 @@ export const SOLS = [
   { id: 'cuisine-resine-gorge', nom: 'Résine de cuisine, bords arrondis', prix: 0 },
   { id: 'pvc-homogene', nom: 'Sol PVC en rouleau', prix: 0 }, { id: 'terrazzo', nom: 'Terrazzo', prix: 0 },
   { id: 'gres-grand-format', nom: 'Grand carrelage', prix: 0 }, { id: 'beton-balaye', nom: 'Béton balayé (dehors)', prix: 0 },
+  // Lot 50 de Codex (16/12/2026) : sols de salle en plus.
+  { id: 'liege-miel', nom: 'Liège miel', prix: 0 },
+  { id: 'lino-sauge', nom: 'Lino sauge', prix: 0 },
+  { id: 'terrazzo-peche', nom: 'Terrazzo pêche', prix: 0 },
+  { id: 'gres-sable', nom: 'Grès sable', prix: 0 },
+  { id: 'lames-frene', nom: 'Lames de frêne', prix: 0 },
+  { id: 'chene-mosaique', nom: 'Chêne mosaïque', prix: 0 },
+  { id: 'carreaux-sauge', nom: 'Carreaux sauge clair', prix: 0 },
+  { id: 'pierre-calcaire', nom: 'Pierre calcaire', prix: 0 },
+  { id: 'mosaique-bleue', nom: 'Mosaïque bleue', prix: 0 },
+  { id: 'resine-abricot', nom: 'Résine abricot', prix: 0 },
 ];
 export const PEINTURES = [
   { id: 'creme', nom: 'Crème', c: '#efe7d6', prix: 0 }, { id: 'blanc', nom: 'Blanc', c: '#f7f6f2', prix: 0 },
@@ -59,6 +71,27 @@ export const PEINTURES = [
   { id: 'lavande', nom: 'Lavande', c: '#cbbfe0', prix: 0 }, { id: 'violet', nom: 'Violet du Petit Gourmet', c: '#815b80', prix: 0 },
   { id: 'abricot', nom: 'Abricot', c: '#f2c39a', prix: 0 }, { id: 'terracotta', nom: 'Terracotta', c: '#d88563', prix: 0 },
   { id: 'jaune', nom: 'Jaune soleil', c: '#f3d77a', prix: 0 }, { id: 'ardoise', nom: 'Gris ardoise', c: '#6e7a82', prix: 0 },
+  // Lot 50 de Codex (16/12/2026) : 20 couleurs douces en plus.
+  { id: 'p50-blanc-creme', nom: 'Blanc crème', c: '#f5f0e4', prix: 0 },
+  { id: 'p50-ivoire', nom: 'Ivoire', c: '#eee8d6', prix: 0 },
+  { id: 'p50-lin-clair', nom: 'Lin clair', c: '#ded6c4', prix: 0 },
+  { id: 'p50-sable-doux', nom: 'Sable doux', c: '#e4d4b8', prix: 0 },
+  { id: 'p50-amande', nom: 'Amande', c: '#d7dfca', prix: 0 },
+  { id: 'p50-sauge-claire', nom: 'Sauge claire', c: '#c8d4c1', prix: 0 },
+  { id: 'p50-vert-deau', nom: 'Vert d’eau', c: '#c8ded5', prix: 0 },
+  { id: 'p50-menthe-douce', nom: 'Menthe douce', c: '#d7e8de', prix: 0 },
+  { id: 'p50-bleu-brume', nom: 'Bleu brume', c: '#d2e0e7', prix: 0 },
+  { id: 'p50-bleu-grise', nom: 'Bleu grisé', c: '#becdd6', prix: 0 },
+  { id: 'p50-pervenche-pale', nom: 'Pervenche pâle', c: '#d9dfed', prix: 0 },
+  { id: 'p50-lavande-claire', nom: 'Lavande claire', c: '#e2ddec', prix: 0 },
+  { id: 'p50-rose-poudre', nom: 'Rose poudré', c: '#ead8d5', prix: 0 },
+  { id: 'p50-peche-claire', nom: 'Pêche claire', c: '#f0dbcd', prix: 0 },
+  { id: 'p50-abricot-doux', nom: 'Abricot doux', c: '#ebd0b1', prix: 0 },
+  { id: 'p50-ocre-pale', nom: 'Ocre pâle', c: '#e4d3aa', prix: 0 },
+  { id: 'p50-jaune-paille', nom: 'Jaune paille', c: '#efe3b9', prix: 0 },
+  { id: 'p50-terracotta-claire', nom: 'Terracotta claire', c: '#debdb0', prix: 0 },
+  { id: 'p50-gris-perle', nom: 'Gris perle', c: '#dddfda', prix: 0 },
+  { id: 'p50-grege-chaud', nom: 'Grège chaud', c: '#d7d1c6', prix: 0 },
 ];
 // Règle de Brahim (11/12/2026) : construire est GRATUIT (murs, sols, peintures, agrandir).
 // On paie seulement ce qu'on achète en magasin : équipement, mobilier, vaisselle, décoration.
@@ -206,7 +239,7 @@ export const MAGASINS = [
   { id: 'securite',  nom: 'Sécurité',            icone: '🧯', couleur: '#d23c3c', texte: 'Extincteur, pharmacie, sorties.',   test: it => /Sécurité|Bâtiment/.test(it.category) },
 ];
 const ALIAS = { secu2: 'securite', hyg2: 'hygiene', rang2: 'rangement', vais2: 'vaisselle' };
-export function magasinDe(it) { const r28 = magasinR28(it); if (r28) return r28; if (/^resto4-(tableau-accueil|bureau-recrutement)$/.test(it.id)) return 'rangement'; if (/^resto4-/.test(it.id)) return 'securite'; const r3 = magasinR1420(it) || magasinR1113(it) || magasinR789(it) || magasinR5(it) || magasinR3(it); if (r3) return r3; const m = MAGASINS.find(m => m.test(it)); return m ? (ALIAS[m.id] || m.id) : 'rangement'; }
+export function magasinDe(it) { if (/^resto50-deco-/.test(it.id)) return 'deco'; if (/^resto50-/.test(it.id)) return 'salle'; const r28 = magasinR28(it); if (r28) return r28; if (/^resto4-(tableau-accueil|bureau-recrutement)$/.test(it.id)) return 'rangement'; if (/^resto4-/.test(it.id)) return 'securite'; const r3 = magasinR1420(it) || magasinR1113(it) || magasinR789(it) || magasinR5(it) || magasinR3(it); if (r3) return r3; const m = MAGASINS.find(m => m.test(it)); return m ? (ALIAS[m.id] || m.id) : 'rangement'; }
 
 // Prix : selon la taille de l'objet (un gros équipement coûte plus cher), arrondi à 5.
 const PRIX_FIXES = { 'resto1-parasol': 120, 'resto1-grande-plante': 70, 'resto1-plante-pot': 25, 'resto1-plante-fleurie': 30, 'resto1-tableau': 35, 'resto1-miroir': 45, 'resto1-suspension': 45, 'resto1-applique': 30, 'resto1-tapis': 25, 'resto1-nappe': 20, 'resto1-desserts': 40, 'resto1-banquette': 140, 'resto1-accueil': 160, 'resto1-ardoise': 35, 'resto2-cactus': 20, 'resto2-olivier': 80, 'resto2-monstera': 55, 'resto2-herbes': 15, 'resto2-guirlande': 30, 'resto2-horloge-deco': 30, 'resto2-cadre-plat': 35, 'resto2-frise': 20, 'resto2-rideaux': 40, 'resto2-bar-cafe': 260, 'resto2-vitrine-desserts': 220, 'resto2-fontaine-eau': 90, 'resto2-chaise-bebe': 35, extinguisher: 40, 'first-aid': 40, 'exit-sign': 30, soap: 15, paper: 15, handwash: 60, bin: 25, alarm: 20, emergency: 20 };
@@ -302,6 +335,8 @@ export const CHAISES = ['psr-chair', 'chair', 'resto1-chaise', 'resto1-chaise-ex
 // Mobilier récent (lot 3 de Codex, 12/12/2026) : il compte aussi au contrôle et au service
 TABLES.push('resto3-bistrot-table-2', 'resto3-bistrot-table-4', 'resto3-bistrot-table-ronde', 'resto3-scandinave-table-2', 'resto3-scandinave-table-4', 'resto3-scandinave-table-ronde', 'resto3-industriel-table-2', 'resto3-industriel-table-4', 'resto3-industriel-table-ronde', 'resto3-mer-table-2', 'resto3-mer-table-4', 'resto3-mer-table-ronde', 'resto3-campagne-table-2', 'resto3-campagne-table-4', 'resto3-campagne-table-ronde', 'resto3-pop-table-2', 'resto3-pop-table-4', 'resto3-pop-table-ronde', 'resto3-self-table-2', 'resto3-self-table-4', 'resto3-self-table-ronde', 'resto3-self-table-6', 'resto3-table-accessible');
 CHAISES.push('resto3-bistrot-chaise', 'resto3-campagne-chaise', 'resto3-pop-chaise', 'resto3-self-chaise', 'resto3-bistrot-bench', 'resto3-scandinave-bench', 'resto3-industriel-bench', 'resto3-mer-bench', 'resto3-campagne-bench', 'resto3-pop-bench', 'resto3-self-bench');
+// Lot 50 (16/12/2026) : toutes les nouvelles tables et chaises comptent aussi.
+for (const it of CATALOGUE_50) { if (/^table/.test(it.kind)) TABLES.push(it.id); else if (/^(chaise|banquette|tabouret)$/.test(it.kind)) CHAISES.push(it.id); }
 export const FROID_POS = ['fridge', 'resto8-anime-froid-positif'];
 export const CUISSON = ['range', 'island', 'island-hood', 'oven', 'convection', 'griddle', 'fryer', 'resto8-anime-four', 'resto3-four-pizza', 'resto3-sauteuse-basculante', 'resto3-induction'];
 const dans = (objs, piece, types) => objs.filter(o => o.place && !o.panne && (!piece || o.piece === piece) && types.includes(o.type)).length;

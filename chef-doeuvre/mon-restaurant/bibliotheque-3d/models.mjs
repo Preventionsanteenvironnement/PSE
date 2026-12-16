@@ -1,3 +1,4 @@
+import {creerModele50} from './restaurant50/modeles.mjs';
 import {creerRestaurant23} from './restaurant23/modeles.mjs';
 import {creerObjet28} from './restaurant28/modeles.mjs';
 import {BY_ID as BY_ID_TOUS} from './catalogue.mjs';
@@ -32,6 +33,7 @@ import {creerModele} from './equipements-individuels-modeles.mjs';
 export function makeEquipment(s,H){
  // Lot 28 de Codex (objets d'un vrai restaurant, 13/12/2026) : les objets déjà existants sont fabriqués par le jeu (injection).
  if(s.family==='restaurant28-prop')return creerObjet28(s,{creerExistant:id=>makeEquipment(BY_ID_TOUS[id],H),ficheParId:id=>BY_ID_TOUS[id]});
+ if(s.family==='restaurant50-prop'||/^resto50-/.test(s.id))return creerModele50(s); // lot 50 (déco : sans famille)
  if(s.family==='restaurant23-scene')return creerRestaurant23(s);
  if(s.family==='restaurant20-prop')return creerRestaurant20(s);
  if(s.family==='restaurant18-scene'||s.family==='restaurant18-prop')return creerRestaurant18(s);
