@@ -3,17 +3,21 @@
 // Les codes ESSAI / PROF ne sont jamais envoyés.
 import * as E from './economie.mjs';
 import { fusionnerEcole } from './ecole.mjs';
+import { CLE_PUBLIQUE } from './prof-noms.mjs';
 import { BY_ID } from './bibliotheque-3d/catalogue.mjs';
 import { fusion3, copie, egalSansMaj } from './fusion.mjs';
-const SPECIAUX = { ecole: (a, b) => fusionnerEcole(a, b), ecoleBadges: (a, b) => ({ ...b, ...a }) };
+const SPECIAUX = { ecole: (a, b) => fusionnerEcole(a, b), ecoleBadges: (a, b) => ({ ...b, ...a }), remarquesLues: (a, b) => [...new Set([...(a || []), ...(b || [])])] };
 
 const CLE = 'cdo-psr-2026';
 export const CODES_ESSAI = ['ESSAI', 'PROF', 'PROFPSE', 'PROFPSR'];
+// Code d'essai qui s'enregistre VRAIMENT en ligne (n'appartient à aucun élève) : pour essayer la vue professeur (16/12/2026).
+export const CODE_ESSAI_EN_LIGNE = 'TESTCDO';
 const DOC = 'cdo-psr-2026-restaurant';
 
 export function codeValide(c) {
   c = String(c || '').trim().toUpperCase();
   if (CODES_ESSAI.includes(c)) return c;
+  if (c === CODE_ESSAI_EN_LIGNE) return c;
   const e = (window.BDD_ELEVES || []).find(x => String(x.userCode || '').toUpperCase() === c);
   return e && /^C1PSR$/i.test(String(e.classe || '')) ? c : null;
 }
@@ -164,6 +168,51 @@ export async function lireEnLigne(code) {
   const f = await firebase(); if (!f) return { ok: false };
   try { const d = lireDoc(await f.fs.getDoc(docEnLigne(f, code)), code); return { ok: true, ...d }; } catch (e) { return { ok: false }; }
 }
+// Messages du professeur (vue professeur, 16/12/2026) : un document à part, écrit seulement par le professeur.
+// La sauvegarde de l'élève n'y touche jamais. remarques = [{ id, quand, type: 'objet' | 'texte', uid, piece, nomObjet, texte }].
+// Le serveur accepte toutes les écritures (règles inchangées) : la liste est donc SIGNÉE par le professeur (ECDSA, clé privée
+// chiffrée avec son code) ; une liste sans signature valide est ignorée, ici comme dans la vue professeur (relecture Codex).
+const DOC_REMARQUES = 'cdo-psr-2026-remarques';
+const docRemarques = (f, code) => f.fs.doc(f.db, 'resultats', code, 'stats', DOC_REMARQUES);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const aTexte = u => btoa(String.fromCharCode(...new Uint8Array(u)));
+let clePublique = null;
+async function verifier(code, texte, sig) {
+  try {
+    clePublique ||= crypto.subtle.importKey('spki', b64(CLE_PUBLIQUE), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, await clePublique, b64(sig), new TextEncoder().encode(code + '|' + texte));
+  } catch (e) { return false; }
+}
+const champ = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+async function lireListe(code, snap) {
+  if (!snap.exists()) return [];
+  const d = snap.data(); if (typeof d.remarques !== 'string' || typeof d.sig !== 'string' || !(await verifier(code, d.remarques, d.sig))) return [];
+  try {
+    const l = JSON.parse(d.remarques);
+    return Array.isArray(l) ? l.filter(r => r && typeof r.id === 'string' && (r.type === 'objet' || r.type === 'texte'))
+      .map(r => ({ id: champ(r.id, 40), quand: champ(r.quand, 40), type: r.type, uid: champ(r.uid, 60), piece: champ(r.piece, 40), nomObjet: champ(r.nomObjet, 120), texte: champ(r.texte, 300) })) : [];
+  } catch (e) { return []; }
+}
+export async function lireRemarques(code) {
+  if (!enLigne(code)) return { ok: true, remarques: [] };
+  const f = await firebase(); if (!f) return { ok: false };
+  try { return { ok: true, remarques: await lireListe(code, await f.fs.getDoc(docRemarques(f, code))) }; } catch (e) { return { ok: false }; }
+}
+// Le professeur change la liste : change(liste) renvoie la nouvelle liste ; signer(texte) renvoie la signature (base64).
+export async function changerRemarques(code, change, signer) {
+  if (!enLigne(code)) return { ok: false };
+  const f = await firebase(); if (!f) return { ok: false };
+  let liste = null;
+  try {
+    await f.fs.runTransaction(f.db, async t => {
+      liste = change(await lireListe(code, await t.get(docRemarques(f, code))));
+      const texte = JSON.stringify(liste), sig = await signer(code + '|' + texte);
+      t.set(docRemarques(f, code), { eleveCode: code, classe: 'C1PSR', type: 'cdo_remarques', remarques: texte, sig, updatedAt: f.fs.serverTimestamp() });
+    });
+    return { ok: true, remarques: liste };
+  } catch (e) { console.warn('Remarques', e); return { ok: false }; }
+}
+export const signatureEnTexte = aTexte;
 // Synchroniser avec le serveur, dans une TRANSACTION (audit Codex B3, I2) : si personne n'a écrit depuis
 // notre dernière version commune, on envoie ; sinon on réunit les deux versions, puis on envoie le résultat.
 // Renvoie { ok, s (état à garder), fusionne (true si l'autre appareil a apporté des changements), envoye }.
@@ -225,6 +274,7 @@ export function fusionner(a, b) {
   }
   for (const k of ['exos', 'bonus3d', 'controles', 'objectifs', 'incidents', 'carte', 'pannesVues', 'missions', 'ncVues', 'niveauxPayes', 'cadeauxRecus', 'ecoleBadges']) out[k] = { ...o[k], ...r[k] };
   out.ecole = fusionnerEcole(o.ecole, r.ecole);
+  if (o.remarquesLues || r.remarquesLues) out.remarquesLues = [...new Set([...(o.remarquesLues || []), ...(r.remarquesLues || [])])]; // relecture Codex
   for (const k of ['inspections', 'livraisons']) out[k] = Math.max(o[k] || 0, r[k] || 0);
   return out;
 }

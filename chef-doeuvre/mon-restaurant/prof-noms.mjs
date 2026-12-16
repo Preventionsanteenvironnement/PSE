@@ -1,0 +1,5 @@
+// Vue professeur de « Mon restaurant » (16/12/2026).
+// NOMS_CHIFFRES : prénoms des élèves de C1PSR et clé de signature du professeur, CHIFFRÉS (AES-GCM, clé tirée du code professeur).
+// CLE_PUBLIQUE : sert seulement à VÉRIFIER qu'un message vient bien du professeur (le jeu ignore tout message non signé).
+export const NOMS_CHIFFRES = { sel: '+/lOEnlAgqJyUMn8aWFz+w==', iv: 'pmB1Vh0SO11yhMJ3', donnees: 'TTq5whLLbM+iqq4AokXsodfJy0BRW7oBeSdNjo1hf5oxJs3L7EW/fkuR+4iLxBjEE5ODUCMlYhU7kARZXkdPSRDznkYi7Cumg2SBb9icbswcNCONDfpo3LkaS69c41G+a+exMfGGp+6vMEdXao4Du7lji8LVQV8hNWnXMYSuUDQmzDYlBQ3nkqoyQ+YT6qCBnXVYlFufyXpxkzPuCAdaP+YzdlUEp1hX4+1TavCBUDUDGkkdGdggJ0EGR+5XlRiRcI72XTenOKTl5RZnAlFzRoZtA/ixo1WvXdaMwSRaFbAzqDPecXSLfI9j6ZKJajwE/5lrApzYDgKcwdXiPq0vj1Difc0uD+UdfJU2a4Uq8EIIY2ghVYK8vnjOyqMveibEANSQoUpPkXlAakyev6Ds2pqvmMzh3lqHXuB7Xou+f0Tlft9Z8CcFtL13NY6oYcy9UvLLT3gffAbkV15xkzaGuw==' };
+export const CLE_PUBLIQUE = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvl9yPKfHz8j0cj/my4cN7UPdaq0ior8vjn8IvmS5bqgSDK+1IGTbIuC1gFIR61mG2M/CcidPUnZbE2v9ZPE8GQ==';

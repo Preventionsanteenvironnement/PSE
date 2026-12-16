@@ -16,6 +16,7 @@ import { creerEcole } from './ecole.mjs';
 import { FICHES, APPORTS } from './fiches-produits.mjs';
 import { FICHES_50 } from './bibliotheque-3d/restaurant50/fiches-produits.mjs';
 import * as O from './ouverture.mjs';
+import * as LP from './liste-pieces.mjs';
 import { QUESTIONS_M1, noteMission1 } from './questions-m1.mjs';
 import { creerCiel } from './bibliotheque-3d/restaurant14/ciel.mjs';
 import { creerBatimentModele, libererObjet, vignetteSol, creerMarquePose, creerCadreSelection } from './batiment/index.mjs';
@@ -777,31 +778,45 @@ function htmlControle() {
     : etat.ouverture?.autorisee ? `<div class="mr-chantier">⚠️ <b>Mission à reprendre</b> : il manque ${b.manquent.length} point${b.manquent.length > 1 ? 's' : ''} obligatoire${b.manquent.length > 1 ? 's' : ''}. Remets-le, puis redemande la visite.</div>`
     : `<div class="mr-chantier">🚧 <b>Restaurant en travaux</b> : ${b.faits} / ${b.total} points obligatoires. ${b.manquent.length ? 'Il en manque ' + b.manquent.length + '.' : 'Tout est prêt : demande la visite d’inspection !'}</div>`;
   // Liste épurée (Brahim, 16/12/2026) : une pièce à la fois, le nom de ce qu'il faut trouver, la case se coche toute seule.
-  // Plus de citations de manuels ; seuls les textes officiels restent cités, dans la fiche.
-  const nb = r => r.pts.filter(x => x.p.obligatoire && x.ok).length, nbt = r => r.pts.filter(x => x.p.obligatoire).length;
-  const cur = b.res.find(r => r.z.id === zoneListe) || b.res.find(r => nb(r) < nbt(r)) || b.res[0];
-  // L'objet existe mais n'est pas où il faut : posé ailleurs, encore dans le stock, ou (plaques) loin de la porte. Relecture Codex.
-  const etatDe = (z, p) => {
-    if (p.test(etat.objets.map(o => o.place ? { ...o, piece: z.piece } : o), etat)) return 'piece';
-    if (p.test(etat.objets.map(o => ({ ...o, place: true, piece: z.piece })), etat)) return 'stock';
-    return '';
-  };
-  // Ce qui n'a pas sa place dans une pièce (Brahim, 16/12/2026) : juste une croix d'information, l'élève cherche lui-même où le mettre.
-  // Rayons de magasin admis par pièce ; hygiène et sécurité vont partout. Proposition à valider par Brahim.
-  const LIEUX = { reserve: 'rangement froid', legumerie: 'prepa lavage rangement froid', cuisine: 'cuisson prepa froid lavage rangement vaisselle service',
-    plonge: 'lavage rangement vaisselle', poubelles: '', 'vestiaire-f': 'sanitaires rangement', 'vestiaire-h': 'sanitaires rangement', sas: 'sanitaires',
-    entretien: 'rangement lavage', salle: 'salle deco service vaisselle sanitaires rangement froid terrasse', 'wc-f': 'sanitaires deco', 'wc-h': 'sanitaires deco' };
-  // Exceptions (relecture Codex) : ce que la liste demande dans cette pièce, ou accepte dans n'importe quelle pièce, n'a jamais de croix.
-  const PARTOUT = new Set([...O.T.biodechets, ...O.T.thermo, ...O.T.froidNeg, ...O.T.extincteur, ...O.T.secours, ...O.T.alarme]), ICI = { legumerie: [...O.T.plan, ...O.T.plonge] };
-  const intrus = z => z.id !== z.piece || LIEUX[z.piece] === undefined ? [] : etat.objets.filter(o => { if (!o.place || o.piece !== z.piece || !BY_ID[o.type] || PARTOUT.has(o.type) || (ICI[z.piece] || []).includes(o.type)) return false; const m = E.magasinDe(BY_ID[o.type]); return !E.estSecurite(BY_ID[o.type]) && m !== 'hygiene' && m !== 'securite' && !LIEUX[z.piece].split(' ').includes(m); });
+  // Calcul commun avec la vue du professeur : liste-pieces.mjs. Plus de citations de manuels.
+  const bp = LP.bilanPieces(etat.objets, etat, BY_ID);
+  const cur = bp.res.find(r => r.z.id === zoneListe) || bp.res.find(r => r.faits < r.total) || bp.res[0];
   const AVERT = { piece: '⚠️ Tu l’as, mais pas dans la bonne pièce : déplace-le.', stock: '📦 Il est dans ton stock : pose-le dans la bonne pièce.' };
-  const onglets = `<div class="mr-onglets">${b.res.map(r => { const f = nb(r) === nbt(r); return `<button data-zl="${r.z.id}" class="${r === cur ? 'actif' : ''}">${r.z.emoji} ${esc(r.z.nom.replace(/^(La |Le |Les |L’)/, '').replace(/^./, c => c.toUpperCase()))} <small>${nb(r)}/${nbt(r)}</small>${f ? ' ✅' : ''}${intrus(r.z).length ? ' ❌' : ''}</button>`; }).join('')}</div>`;
-  const lignes = cur.pts.map(({ p, ok }) => { const mal = ok ? '' : etatDe(cur.z, p);
-    return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="txt"><b>${ok ? '✅' : '⬜'} ${esc(p.aide.replace(/\s*\((il est |elle est )?fourni[e]?s?\)/, ''))}</b>${mal ? `<small style="color:#b3541e;font-weight:700">${AVERT[mal]}</small>` : ''}${p.obligatoire ? '' : '<small>Pour mieux faire (pas obligatoire)</small>'}${ok && p.conseil && p.conseil(etat.objets, etat) ? `<small style="color:#2f6f8f">💡 ${esc(p.conseil(etat.objets, etat))}</small>` : ''}</div>${son(p.aide)}${ok ? '' : mal === 'stock' ? '<button class="mr-btn mr-vert" data-ouvrir="stock">📦 Mon stock</button>' : mal ? '' : p.action ? `<button class="mr-btn mr-brique" data-ouvrir="${p.action}">Y aller</button>` : `<button class="mr-btn mr-brique" data-boutique="${p.magasin}">${p.magasin === 'securite' ? '🦺 Prendre' : '🔍 Chercher au magasin'}</button>`}</div>`; }).join('');
-  return `<h2>${son('Ma liste. Choisis une pièce. Trouve chaque objet au magasin, puis pose-le dans la bonne pièce. La case se coche toute seule.')}📋 Ma liste</h2>${tete}${onglets}
-  <h3 class="mr-rayon">${cur.z.emoji} ${esc(cur.z.nom)} · ${nb(cur)} / ${nbt(cur)}</h3><div class="mr-liste">${lignes}${intrus(cur.z).map(o => `<div class="mr-carte" style="border:2px solid #d64545;background:#fff1f1"><div class="txt"><b style="color:#b02a2a">❌ ${esc(BY_ID[o.type].name)}</b><small>N’a pas sa place ici.</small></div>${son(BY_ID[o.type].name + ' n’a pas sa place ici.')}</div>`).join('')}</div>
+  const signale = uid => remarquesActives().some(r => r.type === 'objet' && r.uid === uid);
+  const onglets = `<div class="mr-onglets">${bp.res.map(r => `<button data-zl="${r.z.id}" class="${r === cur ? 'actif' : ''}">${r.z.emoji} ${esc(r.z.nom.replace(/^(La |Le |Les |L’)/, '').replace(/^./, c => c.toUpperCase()))} <small>${r.faits}/${r.total}</small>${r.faits === r.total ? ' ✅' : ''}${r.croix.length ? ' ❌' : ''}</button>`).join('')}</div>`;
+  const lignes = cur.pts.map(({ p, ok }) => { const mal = ok ? '' : LP.etatDe(etat.objets, etat, cur.z, p);
+    return `<div class="mr-carte ${ok ? 'ok' : ''}"><div class="txt"><b>${ok ? '✅' : '⬜'} ${esc(LP.sansFourni(p.aide))}</b>${mal ? `<small style="color:#b3541e;font-weight:700">${AVERT[mal]}</small>` : ''}${p.obligatoire ? '' : '<small>Pour mieux faire (pas obligatoire)</small>'}${ok && p.conseil && p.conseil(etat.objets, etat) ? `<small style="color:#2f6f8f">💡 ${esc(p.conseil(etat.objets, etat))}</small>` : ''}</div>${son(p.aide)}${ok ? '' : mal === 'stock' ? '<button class="mr-btn mr-vert" data-ouvrir="stock">📦 Mon stock</button>' : mal ? '' : p.action ? `<button class="mr-btn mr-brique" data-ouvrir="${p.action}">Y aller</button>` : `<button class="mr-btn mr-brique" data-boutique="${p.magasin}">${p.magasin === 'securite' ? '🦺 Prendre' : '🔍 Chercher au magasin'}</button>`}</div>`; }).join('');
+  const croix = cur.croix.map(o => `<div class="mr-carte" style="border:2px solid #d64545;background:#fff1f1"><div class="txt"><b style="color:#b02a2a">❌ ${esc(BY_ID[o.type].name)}</b><small>N’a pas sa place ici.${signale(o.uid) ? ' <b>👩‍🏫 Ton professeur te le signale.</b>' : ''}</small></div>${son(BY_ID[o.type].name + ' n’a pas sa place ici.')}</div>`).join('');
+  return `<h2>${son('Ma liste. Choisis une pièce. Trouve chaque objet au magasin, puis pose-le dans la bonne pièce. La case se coche toute seule.')}📋 Ma liste</h2>${htmlRemarques()}${tete}${onglets}
+  <h3 class="mr-rayon">${cur.z.emoji} ${esc(cur.z.nom)} · ${cur.faits} / ${cur.total}</h3><div class="mr-liste">${lignes}${croix}</div>
   ${ok ? '' : `<div class="mr-haut" style="justify-content:center;margin-top:.8rem"><button class="mr-btn mr-vert" data-inspection style="font-size:1.1rem">🕵️ Demander la visite d’inspection</button></div>`}`;
 }
+// ── Messages du professeur (vue professeur sur iPad, 16/12/2026) ──
+// Le professeur écrit dans un document à part (resultats/{code}/stats/cdo-psr-2026-remarques) : la sauvegarde de l'élève ne l'efface jamais.
+// Un signalement d'objet disparaît tout seul quand l'objet n'est plus dans cette pièce ; un conseil écrit disparaît quand l'élève a lu.
+let remarquesProf = [];
+const remarquesVues = new Set();
+function remarquesActives() {
+  const lues = etat?.remarquesLues || [];
+  return remarquesProf.filter(r => r.type === 'objet' ? etat.objets.some(o => o.uid === r.uid && o.place && o.piece === r.piece) : !lues.includes(r.id));
+}
+function htmlRemarques() {
+  const a = remarquesActives(); if (!a.length) return '';
+  const nomP = id => E.PIECES.find(p => p.id === id)?.nom || id;
+  return `<div class="mr-chantier" style="border-color:#d64545;background:#fff4f2"><b>${son('Message de ton professeur.')}👩‍🏫 Ton professeur</b>${a.map(r => r.type === 'objet'
+    ? `<p style="margin:.35rem 0">❌ <b>${esc(r.nomObjet || 'Un objet')}</b> (${esc(nomP(r.piece))}) : problème ici. Cherche où il doit aller.</p>`
+    : `<p style="margin:.35rem 0">💬 ${esc(r.texte)} <button class="mr-btn mr-gris" data-remlu="${esc(r.id)}">J’ai compris</button></p>`).join('')}</div>`;
+}
+async function lireRemarques() {
+  if (!code || !S.enLigne(code) || !etat) return;
+  const r = await S.lireRemarques(code); if (!r.ok) return;
+  remarquesProf = r.remarques;
+  const neuves = remarquesActives().filter(x => !remarquesVues.has(x.id));
+  neuves.forEach(x => remarquesVues.add(x.id));
+  $('#mr-liste').classList.toggle('mr-alerte-prof', remarquesActives().length > 0);
+  if (neuves.length) { toast('👩‍🏫 Ton professeur t’a laissé un message : regarde « 📋 Ma liste ».', true); if (panneau === 'controle') dessinerPanneau(); }
+}
+setInterval(lireRemarques, 30000);
 function htmlNom() {
   return `<h2>Mon enseigne</h2><div class="mr-form"><label for="mr-in-nom">Le nom de mon restaurant</label><input id="mr-in-nom" maxlength="22" value="${esc(etat.nom)}" placeholder="Chez Toque">
    <label>Le genre de restaurant</label><div class="mr-onglets">${E.TYPES_RESTAURANT.map(t => `<button data-genre="${t.id}" class="${etat.genre === t.id ? 'actif' : ''}">${t.icone} ${esc(t.nom)}</button>`).join('')}</div>
@@ -818,6 +833,7 @@ $('#mr-panneau').addEventListener('click', ev => {
   else if (d.poser) commencerPose(etat.objets.find(o => o.uid === d.poser));
   else if (d.ouvrir) ouvrirPanneau(d.ouvrir);
   else if (d.zl) { zoneListe = d.zl; dessinerPanneau(); }
+  else if (d.remlu) { etat.remarquesLues = [...(etat.remarquesLues || []), d.remlu]; enregistrer(); $('#mr-liste').classList.toggle('mr-alerte-prof', remarquesActives().length > 0); dessinerPanneau(); }
   else if (d.boutique) { magasinOuvert = d.boutique; ouvrirPanneau('magasins'); }
   else if (d.cuisiner) cuisiner(d.cuisiner);
   else if (d.piece) { pieceDeco = d.piece; dessinerPanneau(); }
@@ -1228,7 +1244,7 @@ async function demarrer(c) {
   if (!etat.maj) { for (const c of E.CONTROLES) if (c.test(etat.objets, etat)) etat.controles[c.id] = 'depart'; etat.maj = new Date(0).toISOString(); S.ecrireLocal(code, etat); setTimeout(aide, 400); }
   if (S.enLigne(code)) { statut('Lecture de ton restaurant en ligne…'); await envoyer(true); } // I2 : on envoie aussi ce qui n'était pas encore parti
   else statut('Code d’essai : enregistré sur cet ordinateur seulement.');
-  verifierControles();
+  verifierControles(); lireRemarques();
   if (!enConstruction()) missions.lienRecu(); // clé 1 : pas de mission par un lien (relecture Codex, point 1)
 }
 function viser(x, z) { if (!mursBas) $('#mr-murs').click(); /* sinon un mur haut peut cacher le danger */ const c = new THREE.Vector3(x, 0, z), dir = camera.position.clone().sub(controls.target).normalize(); controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(10)); }
