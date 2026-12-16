@@ -26,7 +26,7 @@ export function etatNeuf(code, modele) {
   const essai = CODES_ESSAI.includes(code);
   if (modele) E.appliquerModele(modele);
   return {
-    v: E.VERSION, modele: modele || 'brasserie', nom: '', genre: 'restaurant', pieces: essai ? E.PIECES_ESSAI : E.PIECES_DEPART, gagne: 0,
+    v: E.VERSION, modele: modele || 'self', plan: 2, nom: '', genre: 'restaurant', pieces: essai ? E.PIECES_ESSAI : E.PIECES_DEPART, gagne: 0,
     sols: Object.fromEntries(E.PIECES.map(p => [p.id, p.sol])), mur: 'creme', solsAchetes: [], peinturesAchetees: ['creme'],
     objets: [], // scénario 1 : au départ, le restaurant est vide (Brahim, 13/12/2026)
     agrandi: [], exos: {}, quiz: { total: 0, jours: {} }, bonus3d: {}, controles: {}, objectifs: {},
@@ -44,13 +44,16 @@ function reparer(s, code) {
   if (!s || SORTE(s) !== 'object') return null;
   if (typeof s.v === 'number' && s.v > E.VERSION) return null; // sauvegarde d'une version plus récente du jeu : on n'y touche pas
   s.v = E.VERSION;
+  // Plans du 16/12/2026 (self et cafétéria refaits) : un restaurant commencé sur un ancien plan range ses objets dans le stock.
+  const ancienPlan = s.plan !== 2;
   const n = etatNeuf(code);
   for (const k of Object.keys(n)) {
     if (s[k] === undefined) { s[k] = n[k]; continue; }
     if (PEUT_ETRE_VIDE.has(k) && (s[k] === null || SORTE(s[k]) === 'object')) continue;
     if (SORTE(s[k]) !== SORTE(n[k])) s[k] = n[k];
   }
-  if (!E.MODELES.some(m => m.id === s.modele)) s.modele = 'brasserie';
+  if (!E.MODELES.some(m => m.id === s.modele)) s.modele = 'self';
+  s.plan = 2;
   for (const k of ['pieces', 'gagne', 'inspections', 'livraisons']) s[k] = nombre(s[k], n[k]);
   s.stats = { ...n.stats, ...s.stats }; s.quiz = { ...n.quiz, ...s.quiz }; s.services = { ...n.services, ...s.services };
   s.equipe = { chef: { ...n.equipe.chef, ...s.equipe?.chef }, serveur: { ...n.equipe.serveur, ...s.equipe?.serveur } };
@@ -62,7 +65,7 @@ function reparer(s, code) {
     if (typeof o.uid !== 'string' || uids.has(o.uid)) o.uid = nouvelUid();
     uids.add(o.uid);
     for (const k of ['x', 'z', 'r']) if (!Number.isFinite(o[k])) { o[k] = 0; o.place = false; }
-    o.place = !!o.place; o.prix = nombre(o.prix);
+    o.place = !!o.place && !ancienPlan; if (ancienPlan) o.piece = null; o.prix = nombre(o.prix);
     return true;
   });
   if (inconnus.length) s.objetsInconnus = inconnus; else delete s.objetsInconnus;
@@ -140,7 +143,8 @@ export function __essaiServeur(faux) { fb = faux; }
 const docEnLigne = (f, code) => f.fs.doc(f.db, 'resultats', code, 'stats', DOC);
 // Dernière version commune avec le serveur (révision + contenu), gardée sur cet ordinateur.
 const cleBase = code => CLE + '-base:' + code;
-function lireBase(code) { try { const b = JSON.parse(localStorage.getItem(cleBase(code)) || 'null'); return b && Number.isFinite(b.rev) && b.s ? b : null; } catch (e) { return null; } }
+// La version commune est migrée comme les deux autres (plans du 16/12/2026, relecture Codex) : la fusion compare trois états au même format.
+function lireBase(code) { try { const b = JSON.parse(localStorage.getItem(cleBase(code)) || 'null'); if (!(b && Number.isFinite(b.rev) && b.s)) return null; if (b.s.plan !== 2) b.s = reparer(b.s, code) || b.s; return b; } catch (e) { return null; } }
 export function ecrireBase(code, rev, s) { try { localStorage.setItem(cleBase(code), JSON.stringify({ rev, s })); } catch (e) {} }
 // La révision voyage DANS le texte « restaurant » (champ _rev) : le document en ligne garde exactement
 // les mêmes champs qu'avant, pour ne rien changer aux règles du serveur ni au cockpit.

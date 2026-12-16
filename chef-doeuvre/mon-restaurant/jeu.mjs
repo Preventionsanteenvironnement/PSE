@@ -24,6 +24,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const fmt = n => Math.round(n).toLocaleString('fr-FR');
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 const HELP = { box: H.box, rod: H.rod, tube: H.tube, materials: H.materials, labelTexture: H.labelTexture, fridgeModel: H.fridgeModel, tableModel: H.tableModel, chairModel: H.chairModel };
+if (BY_ID['sec-couverture']) BY_ID['sec-couverture'].name = 'Couverture anti-feu (boîtier mural)'; // nom affiché au magasin (16/12/2026)
 const EN_VENTE = []; { const vus = new Set(); for (const it of CATALOGUE) if (E.enVente(it) && !vus.has(it.name)) { vus.add(it.name); EN_VENTE.push(it); } }
 
 let code = null, etat = null, animations = !(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -173,7 +174,8 @@ new ResizeObserver(redimensionner).observe(canvas.parentElement);
 // ───────────────────────── Bâtiment (lot 6 de Codex) ─────────────────────────
 // Sols, murs, portes, rue, terrasse et enseigne viennent de batiment/ ; le jeu décide seulement du plan, des couleurs et de la coupe.
 // Au milieu, le personnel passe de la cuisine à la salle : porte battante à hublot (et non un guichet).
-const typePorte = nom => /cuisine/i.test(nom) ? 'va-et-vient' : /livraison/i.test(nom) ? 'livraison' : /entrée/i.test(nom) ? 'entree' : /retour/i.test(nom) ? 'retour-vaisselle' : /réserve/i.test(nom) ? 'reserve' : 'plonge';
+// Portes pleines pour le personnel, les vestiaires, le sas, les locaux et les toilettes (plans du 16/12/2026).
+const typePorte = nom => /personnel|vestiaire|sas|entretien|toilettes|épluchures|poubelles|déchets/i.test(nom) ? 'reserve' : /cuisine/i.test(nom) ? 'va-et-vient' : /livraison/i.test(nom) ? 'livraison' : /entrée/i.test(nom) ? 'entree' : /retour/i.test(nom) ? 'retour-vaisselle' : /réserve|légumerie/i.test(nom) ? 'reserve' : 'plonge';
 let matDehors = null, batiment = null, mursBas = true, terrasseFermee = null;
 const couleurMurs = () => (E.PEINTURES.find(p => p.id === etat.mur) || E.PEINTURES[0]).c;
 function construireBatiment() {
@@ -736,7 +738,7 @@ function htmlStock() {
     : `<p class="mr-vide">Ton stock est vide.<br><button class="mr-btn mr-brique" data-ouvrir="magasins" style="margin-top:.6rem">🛍️ Aller aux magasins</button></p>`);
 }
 function htmlDeco() {
-  const p = E.PIECES.find(x => x.id === pieceDeco) || E.PIECES[3];
+  const p = E.PIECES.find(x => x.id === pieceDeco) || E.PIECES.find(x => x.id === 'salle');
   return `<h2>${son('Sols et murs. Touche une pièce dans le restaurant, elle s’allume en jaune. Puis choisis son sol.')}Sols et murs</h2>
   <div class="mr-onglets">${piecesOuvertes().map(x => `<button data-piece="${x.id}" class="${x.id === p.id ? 'actif' : ''}">${esc(x.nom)}</button>`).join('')}</div>
   <p class="mr-sous">👆 Touche le sol d’une pièce, à un endroit libre : elle s’allume en jaune. Puis choisis <b>son</b> sol.</p>
@@ -1143,15 +1145,15 @@ function boucle() {
   if (choisi && objets3d.get(choisi.uid) && !glisse) cadrer(objets3d.get(choisi.uid));
   renderer.render(scene, camera);
 }
-// Premier lancement : choisir son restaurant parmi 3 modèles (plan dessiné à partir des pièces).
+// Premier lancement : choisir son restaurant parmi les modèles (self, cafétéria) (plan dessiné à partir des pièces).
 function planSVG(m) {
   const xs = m.pieces.flatMap(p => [p.x0, p.x1]), zs = m.pieces.flatMap(p => [p.z0, p.z1]), x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0, h = Math.max(...zs) - z0;
-  const coul = { reserve: '#c9c4ba', cuisine: '#f1d9a8', plonge: '#a9d3d0', salle: '#e8b48a', terrasse: '#cfe3b5' };
+  const coul = { reserve: '#c9c4ba', legumerie: '#bcd9a2', cuisine: '#f1d9a8', plonge: '#a9d3d0', poubelles: '#9aa39a', salle: '#e8b48a', terrasse: '#cfe3b5', cour: '#d8d8d2', 'vestiaire-f': '#d8c4e6', 'vestiaire-h': '#d8c4e6', sas: '#f3eec8', entretien: '#c7d3e0', 'wc-f': '#b9cce8', 'wc-h': '#b9cce8' };
   return `<svg viewBox="${x0 - .3} ${z0 - .3} ${w + .6} ${h + .6}" class="mr-plan">${m.pieces.map(p => `<rect x="${p.x0}" y="${p.z0}" width="${p.x1 - p.x0}" height="${p.z1 - p.z0}" fill="${coul[p.id]}" stroke="#5b4a3a" stroke-width=".08" ${p.exterieur ? 'stroke-dasharray=".3 .2" opacity=".75"' : ''}/>`).join('')}</svg>`;
 }
 function choisirModele() {
   return new Promise(res => {
-    const dessiner = () => message(`<h2>${son('Tu es le chef-gérant de ton restaurant : tu cuisines et tu diriges ton équipe. Choisis ton restaurant. Le bistrot, la brasserie, ou le self.')}Choisis ton restaurant</h2><p class="mr-sous"><b>Tu es le chef-gérant de ton restaurant : tu cuisines et tu diriges ton équipe.</b> Les murs sont là, mais le restaurant est vide : à toi de l’équiper, d’embaucher et d’obtenir l’autorisation d’ouvrir.</p><p class="mr-legende"><i style="background:#e8b48a"></i>Salle <i style="background:#f1d9a8"></i>Cuisine <i style="background:#c9c4ba"></i>Réserve <i style="background:#a9d3d0"></i>Plonge <i style="background:#cfe3b5"></i>Terrasse (à ouvrir)</p>
+    const dessiner = () => message(`<h2>${son('Tu es le chef-gérant de ton restaurant : tu cuisines et tu diriges ton équipe. Choisis ton restaurant. Le self, ou la cafétéria. Les pièces sont déjà construites : à toi de les équiper.')}Choisis ton restaurant</h2><p class="mr-sous"><b>Tu es le chef-gérant de ton restaurant : tu cuisines et tu diriges ton équipe.</b> Les murs sont là, mais le restaurant est vide : à toi de l’équiper, d’embaucher et d’obtenir l’autorisation d’ouvrir.</p><p class="mr-sous">Les pièces sont déjà construites et bien rangées (marche en avant) : à toi de les équiper.</p><p class="mr-legende"><i style="background:#e8b48a"></i>Salle <i style="background:#f1d9a8"></i>Cuisine <i style="background:#c9c4ba"></i>Réserve <i style="background:#bcd9a2"></i>Légumerie <i style="background:#a9d3d0"></i>Plonge <i style="background:#9aa39a"></i>Local poubelles <i style="background:#d8c4e6"></i>Vestiaires <i style="background:#f3eec8"></i>Sas <i style="background:#c7d3e0"></i>Entretien <i style="background:#b9cce8"></i>Toilettes <i style="background:#d8d8d2"></i>Cour</p>
       <div class="mr-modeles">${E.MODELES.map(m => `<button class="mr-modele" data-modele="${m.id}"><span class="ico">${m.icone}</span><b>${esc(m.nom)}</b>${planSVG(m)}<small>${esc(m.texte)}</small></button>`).join('')}</div>`);
     const d = $('#mr-message'); let fait = false; d.classList.add('mr-large');
     const clic = ev => { const b = ev.target.closest('[data-modele]'); if (!b) return; ev.stopPropagation(); fait = true; $('#mr-message-contenu').removeEventListener('click', clic, true); d.removeEventListener('close', rouvre); d.classList.remove('mr-large'); d.close(); dire(E.MODELES.find(m => m.id === b.dataset.modele).nom); res(b.dataset.modele); };

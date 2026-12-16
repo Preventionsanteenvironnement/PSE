@@ -85,6 +85,9 @@ const R28 = [
 ];
 const magasinR28 = it => /^resto28-/.test(it.id) ? (R28.find(([, re]) => re.test(it.id))?.[0] || null) : null;
 export function enVente(it) {
+  // La couverture anti-feu est demandée par l'inspection (point « couverture ») : elle est fournie au magasin Sécurité,
+  // même si son nom contient « repère » (défaut trouvé le 16/12/2026).
+  if (it.id === 'sec-couverture') return true;
   if (EXCLUS_ID.has(it.id) || EXCLUS.test(it.name)) return false;
   if (/^resto28-/.test(it.id)) return !!magasinR28(it);
   // Lot 10 : récompenses, trophées et galerie : elles se GAGNENT, elles ne s'achètent pas.
@@ -189,7 +192,7 @@ export const MAGASINS = [
   { id: 'hyg2',      nom: 'Hygiène',             icone: '🧼', couleur: '#3c9a5f', texte: '', cache: true, test: it => /^resto2-(raclette|etiquette-produit|conteneurs-tri|chariot-menage|bac-dilution)$/.test(it.id) },
   { id: 'rang2',     nom: 'Rangement',           icone: '📦', couleur: '#8a6a4b', texte: '', cache: true, test: it => /^resto2-(casiers|banc-vestiaire)$/.test(it.id) },
   { id: 'vais2',     nom: 'Vaisselle',           icone: '🍽️', couleur: '#3f7f9a', texte: '', cache: true, test: it => /^resto2-(carafe|corbeille-pain|plateau-serveur)$/.test(it.id) },
-  { id: 'sanitaires', nom: 'Toilettes et vestiaires', icone: '🚻', couleur: '#5b7fa6', texte: 'Toilettes clients et PMR, vestiaire du personnel.', test: it => /^resto28-(toilettes|lavabo|wc-|mains)/.test(it.id) || ['locker'].includes(it.id) },
+  { id: 'sanitaires', nom: 'Toilettes et vestiaires', icone: '🚻', couleur: '#5b7fa6', texte: 'Toilettes accessibles (PMR), plaques Femmes et Hommes, lavabos, toilettes et casiers des vestiaires.', test: it => /^resto28-(toilettes|lavabo|wc-|mains)/.test(it.id) || ['locker'].includes(it.id) },
   { id: 'salle',     nom: 'Salle et décoration', icone: '🪑', couleur: '#d9822b', texte: 'Tables, chaises, service.',          test: it => /Restaurant/.test(it.category) || ['screen', 'napkins', 'pendant', 'coffee-counter', 'bread-counter'].includes(it.id) },
   { id: 'vaisselle', nom: 'La vaisselle',        icone: '🍽️', couleur: '#3f7f9a', texte: 'Assiettes, verres, couverts.',      test: it => /^Service à table|Vaisselle/.test(it.category) },
   { id: 'cuisson',   nom: 'Cuisson',             icone: '🔥', couleur: '#c2452d', texte: 'Fourneaux, fours, friteuse.',       test: it => /Cuisson$/.test(it.category) && !/^Préparation culinaire/.test(it.category) },
@@ -230,6 +233,7 @@ export const MISSION1 = new Set([
   'resto3-conteneur-verre', 'resto3-conteneur-emballages', 'resto3-conteneur-biodechets', 'resto3-conteneur-ordures', 'resto28-aire-tri',
   // self et vente à emporter
   // liste enrichie de l'inspection (Brahim, 15/12/2026)
+  'resto28-zone-legumerie', // plans du 16/12/2026 : la légumerie
   'bin', 'resto7-reception', 'resto28-zone-decartonnage', 'resto7-tri-identifie', 'resto3-armoire-entretien', 'resto2-chariot-menage', 'resto28-zone-lavage-poubelles', 'resto3-portant-clients', 'resto7-froid-negatif',
   'self-counter', 'bain-marie', 'tray-rail', 'resto3-self-entrees', 'resto3-self-chaud', 'resto3-self-desserts', 'resto3-self-pain', 'resto3-self-couverts', 'resto3-self-plateaux', 'resto3-self-eau', 'resto3-retour-plateaux', 'resto5-comptoir-emporter',
 ]);
@@ -352,112 +356,91 @@ export const TYPES_RESTAURANT = [
   { id: 'self', nom: 'Self', icone: '🥗' }, { id: 'rapide', nom: 'Restauration rapide', icone: '🍔' },
 ];
 
-// ── Les 3 modèles de restaurant au choix (premier lancement). Tous ont la porte d'entrée au milieu de la façade (z = 5)
-//    et la passe de la cuisine au milieu (x = 0) : les clients et le serveur suivent les mêmes chemins. ──
-const terrasse = (x) => ({ id: 'terrasse', nom: 'Terrasse', x0: -x, x1: x, z0: 5.2, z1: 8.6, sol: 'terrasse-bois', exterieur: true, achat: 'terrasse' });
-const surete = (xg, zp) => [{ type: 'extinguisher', piece: 'salle', x: xg + .25, z: .4, r: Math.PI / 2 }];
-export const MODELES = [
-  { id: 'bistrot', nom: 'Le bistrot', icone: '☕', texte: 'Petit et chaleureux : une cuisine compacte, une salle intime.',
-    pieces: [
-      { id: 'reserve', nom: 'Réserve', x0: -5, x1: -2, z0: -5, z1: 0, sol: 'carrelage-gris' },
-      { id: 'cuisine', nom: 'Cuisine', x0: -2, x1: 2.5, z0: -5, z1: 0, sol: 'carrelage-beige' },
-      { id: 'plonge', nom: 'Plonge', x0: 2.5, x1: 5, z0: -5, z1: 0, sol: 'carrelage-gris' },
-      { id: 'salle', nom: 'Salle de restaurant', x0: -5, x1: 5, z0: 0, z1: 5, sol: 'terre-cuite' },
-      terrasse(5)],
-    murs: [
-      { id: 'fond', a: [-5, -5], b: [5, -5], ext: true, portes: [[-4.2, -3.2, 'Porte de livraison']] },
-      { id: 'gauche', a: [-5, -5], b: [-5, 5], ext: true, portes: [] },
-      { id: 'droite', a: [5, -5], b: [5, 5], ext: true, portes: [] },
-      { id: 'facade', a: [-5, 5], b: [5, 5], ext: true, portes: [[-0.8, 0.8, 'Porte d’entrée']], vitres: [[-4.2, -1.6], [1.6, 4.2]] },
-      { id: 'separation', a: [-5, 0], b: [5, 0], portes: [[-0.6, 0.6, 'Porte de la cuisine'], [3.3, 4.2, 'Retour de vaisselle']] },
-      { id: 'res-cui', a: [-2, -5], b: [-2, 0], portes: [[-2.6, -1.6, 'Porte de la réserve']] },
-      { id: 'cui-plo', a: [2.5, -5], b: [2.5, 0], portes: [[-1.7, -0.7, 'Porte de la plonge']] }],
-    depart: [
-      { type: 'handwash', piece: 'cuisine', x: -1.6, z: -4.6, r: 0 }, { type: 'soap', piece: 'cuisine', x: -1.1, z: -4.86, r: 0 }, { type: 'paper', piece: 'cuisine', x: -.6, z: -4.84, r: 0 },
-      { type: 'table', piece: 'cuisine', x: .5, z: -2.5, r: 0 }, { type: 'range', piece: 'cuisine', x: .4, z: -4.45, r: 0 }, { type: 'fridge', piece: 'cuisine', x: 1.9, z: -4.5, r: 0 },
-      { type: 'bin', piece: 'cuisine', x: -1.65, z: -.5, r: 0 }, { type: 'shelf', piece: 'reserve', x: -3.5, z: -4.6, r: 0 }, { type: 'double-sink', piece: 'plonge', x: 3.75, z: -4.55, r: 0 },
-      ...surete(-5), { type: 'dining-table', piece: 'salle', x: -2.5, z: 2.5, r: 0 }, { type: 'psr-chair', piece: 'salle', x: -2.5, z: 1.85, r: 0 }, { type: 'psr-chair', piece: 'salle', x: -2.5, z: 3.15, r: Math.PI }] },
-  { id: 'brasserie', nom: 'La brasserie', icone: '🍽️', texte: 'Le restaurant classique : une grande salle, la cuisine, la réserve et la plonge.',
-    pieces: [
-  { id: 'reserve',  nom: 'Réserve',               x0: -7,   x1: -3,  z0: -5, z1: 0, sol: 'carrelage-gris' },
-  { id: 'cuisine',  nom: 'Cuisine',               x0: -3,   x1: 3.5, z0: -5, z1: 0, sol: 'carrelage-beige' },
-  { id: 'plonge',   nom: 'Plonge',                x0: 3.5,  x1: 7,   z0: -5, z1: 0, sol: 'carrelage-gris' },
-  { id: 'salle',    nom: 'Salle de restaurant',   x0: -7,   x1: 7,   z0: 0,  z1: 5, sol: 'parquet-clair' },
-  { id: 'terrasse', nom: 'Terrasse',              x0: -7,   x1: 7,   z0: 5.2, z1: 8.6, sol: 'terrasse-bois', exterieur: true, achat: 'terrasse' },
-], murs: [
-  { id: 'fond',     a: [-7, -5], b: [7, -5],  ext: true, portes: [[-5.5, -4.5, 'Porte de livraison']] },
-  { id: 'gauche',   a: [-7, -5], b: [-7, 5],  ext: true, portes: [] },
-  { id: 'droite',   a: [7, -5],  b: [7, 5],   ext: true, portes: [] },
-  { id: 'facade',   a: [-7, 5],  b: [7, 5],   ext: true, portes: [[-0.8, 0.8, 'Porte d’entrée']], vitres: [[-6, -2], [2, 6]] },
-  { id: 'separation', a: [-7, 0], b: [7, 0],  portes: [[-0.6, 0.6, 'Porte de la cuisine'], [4.8, 5.8, 'Retour de vaisselle']] },
-  { id: 'res-cui',  a: [-3, -5], b: [-3, 0],  portes: [[-2.6, -1.6, 'Porte de la réserve']] },
-  { id: 'cui-plo',  a: [3.5, -5], b: [3.5, 0], portes: [[-1.7, -0.7, 'Porte de la plonge']] },
-], depart: [
-  { type: 'handwash', piece: 'cuisine', x: -2.6, z: -4.6, r: 0 },
-  { type: 'soap', piece: 'cuisine', x: -2.1, z: -4.86, r: 0 },
-  { type: 'paper', piece: 'cuisine', x: -1.6, z: -4.84, r: 0 },
-  { type: 'table', piece: 'cuisine', x: 0.4, z: -2.5, r: 0 },
-  { type: 'range', piece: 'cuisine', x: 1.8, z: -4.45, r: 0 },
-  { type: 'fridge', piece: 'cuisine', x: 3.0, z: -4.5, r: 0 },
-  { type: 'bin', piece: 'cuisine', x: -2.65, z: -0.5, r: 0 },
-  { type: 'shelf', piece: 'reserve', x: -5, z: -4.6, r: 0 },
-  { type: 'double-sink', piece: 'plonge', x: 5.3, z: -4.55, r: 0 },
-  { type: 'extinguisher', piece: 'salle', x: -6.75, z: 0.4, r: Math.PI / 2 },
-  { type: 'dining-table', piece: 'salle', x: -3.5, z: 2.5, r: 0 },
-  { type: 'psr-chair', piece: 'salle', x: -3.5, z: 1.85, r: 0 },
-  { type: 'psr-chair', piece: 'salle', x: -3.5, z: 3.15, r: Math.PI },
-] },
-  { id: 'self', nom: 'Le self', icone: '🍱', texte: 'La restauration collective, comme à la cantine : grande cuisine, rampe à plateaux, tables de collectivité.',
-    pieces: [
-      { id: 'reserve', nom: 'Réserve', x0: -8, x1: -4, z0: -6, z1: 0, sol: 'carrelage-gris' },
-      { id: 'cuisine', nom: 'Cuisine', x0: -4, x1: 4, z0: -6, z1: 0, sol: 'carrelage-beige' },
-      { id: 'plonge', nom: 'Plonge', x0: 4, x1: 8, z0: -6, z1: 0, sol: 'carrelage-gris' },
-      { id: 'salle', nom: 'Salle à manger', x0: -8, x1: 8, z0: 0, z1: 5, sol: 'carrelage-blanc' },
-      terrasse(8)],
-    murs: [
-      { id: 'fond', a: [-8, -6], b: [8, -6], ext: true, portes: [[-6.5, -5.5, 'Porte de livraison']] },
-      { id: 'gauche', a: [-8, -6], b: [-8, 5], ext: true, portes: [] },
-      { id: 'droite', a: [8, -6], b: [8, 5], ext: true, portes: [] },
-      { id: 'facade', a: [-8, 5], b: [8, 5], ext: true, portes: [[-0.8, 0.8, 'Porte d’entrée']], vitres: [[-7, -2], [2, 7]] },
-      { id: 'separation', a: [-8, 0], b: [8, 0], portes: [[-0.6, 0.6, 'Porte de la cuisine'], [5.5, 6.5, 'Retour de vaisselle']] },
-      { id: 'res-cui', a: [-4, -6], b: [-4, 0], portes: [[-2.6, -1.6, 'Porte de la réserve']] },
-      { id: 'cui-plo', a: [4, -6], b: [4, 0], portes: [[-1.7, -0.7, 'Porte de la plonge']] }],
-    depart: [
-      { type: 'handwash', piece: 'cuisine', x: -3.6, z: -5.6, r: 0 }, { type: 'soap', piece: 'cuisine', x: -3.1, z: -5.86, r: 0 }, { type: 'paper', piece: 'cuisine', x: -2.6, z: -5.84, r: 0 },
-      { type: 'table', piece: 'cuisine', x: .4, z: -3, r: 0 }, { type: 'range', piece: 'cuisine', x: 1.8, z: -5.45, r: 0 }, { type: 'fridge', piece: 'cuisine', x: 3.2, z: -5.5, r: 0 },
-      { type: 'bin', piece: 'cuisine', x: -3.65, z: -.5, r: 0 }, { type: 'shelf', piece: 'reserve', x: -6, z: -5.6, r: 0 }, { type: 'double-sink', piece: 'plonge', x: 6, z: -5.55, r: 0 },
-      ...surete(-8), { type: 'tray-rail', piece: 'salle', x: 2.4, z: .45, r: 0 },
-      { type: 'dining-table', piece: 'salle', x: -4.5, z: 2.6, r: 0 }, { type: 'chair', piece: 'salle', x: -4.5, z: 1.95, r: 0 }, { type: 'chair', piece: 'salle', x: -4.5, z: 3.25, r: Math.PI },
-      { type: 'dining-table', piece: 'salle', x: -1.8, z: 2.6, r: 0 }, { type: 'chair', piece: 'salle', x: -1.8, z: 1.95, r: 0 }, { type: 'chair', piece: 'salle', x: -1.8, z: 3.25, r: Math.PI }] },
+// ── Les plans des restaurants (Brahim, 16/12/2026). Architecture déjà construite : l'élève ne déplace pas les pièces, il les équipe.
+//    Secteurs du CAP PSR (référentiel, arrêté du 29/10/2019, p. 6 et 54) : restauration collective (le self)
+//    et restauration commerciale libre-service (la cafétéria). Le bistrot et la brasserie ont été retirés.
+//    Les deux plans respectent la marche en avant (Delagrave, Cuisine CAP, p. 115-118 ; Foucher, Sciences appliquées CAP, p. 23-24) :
+//    marchandises : livraison → réserve (déconditionnement) → légumerie → cuisine → rampe du self → clients ;
+//    personnel : porte du personnel → vestiaire (femmes ou hommes) → sas avec lave-mains → cuisine (le vestiaire ne donne jamais sur la cuisine) ;
+//    vaisselle sale : salle → retour de vaisselle → plonge ;
+//    déchets : plonge et légumerie → local poubelles → cour, sans traverser la cuisine ni la réserve.
+//    Toilettes des clients : deux espaces séparés (femmes, hommes), chacun avec sa porte sur la salle, tous les deux accessibles (PMR).
+//    Contraintes du jeu gardées : porte d'entrée au milieu de la façade (z = 5), porte de la cuisine au milieu (x = 0), cour avant la ruelle (z = -8,7).
+const PIECES_SELF = [
+  { id: 'cour', nom: 'Cour de service', x0: -10.4, x1: 9, z0: -8.7, z1: -7.5, sol: 'carrelage-gris', exterieur: true },
+  { id: 'vestiaire-f', nom: 'Vestiaire des femmes', x0: -10.4, x1: -7.7, z0: -7.5, z1: -3.5, sol: 'carrelage-gris' },
+  { id: 'vestiaire-h', nom: 'Vestiaire des hommes', x0: -7.7, x1: -5, z0: -7.5, z1: -3.5, sol: 'carrelage-gris' },
+  { id: 'sas', nom: 'Sas d’hygiène', x0: -10.4, x1: -5, z0: -3.5, z1: -1.8, sol: 'carrelage-gris' },
+  { id: 'entretien', nom: 'Local d’entretien', x0: -10.4, x1: -5, z0: -1.8, z1: 0, sol: 'carrelage-gris' },
+  { id: 'reserve', nom: 'Réserve', x0: -5, x1: -0.5, z0: -7.5, z1: -3.5, sol: 'carrelage-gris' },
+  { id: 'legumerie', nom: 'Légumerie', x0: -0.5, x1: 3.5, z0: -7.5, z1: -3.5, sol: 'carrelage-gris' },
+  { id: 'poubelles', nom: 'Local poubelles', x0: 3.5, x1: 9, z0: -7.5, z1: -3.5, sol: 'carrelage-gris' },
+  { id: 'cuisine', nom: 'Cuisine', x0: -5, x1: 5, z0: -3.5, z1: 0, sol: 'carrelage-beige' },
+  { id: 'plonge', nom: 'Plonge', x0: 5, x1: 9, z0: -3.5, z1: 0, sol: 'carrelage-gris' },
+  { id: 'salle', nom: 'Salle à manger', x0: -10.4, x1: 9, z0: 0, z1: 5, sol: 'carrelage-blanc' },
+  { id: 'wc-f', nom: 'Toilettes des femmes', x0: 9, x1: 12, z0: -1, z1: 2, sol: 'carrelage-gris' },
+  { id: 'wc-h', nom: 'Toilettes des hommes', x0: 9, x1: 12, z0: 2, z1: 5, sol: 'carrelage-gris' },
+  { id: 'terrasse', nom: 'Terrasse', x0: -10.4, x1: 9, z0: 5.2, z1: 8.6, sol: 'terrasse-bois', exterieur: true, achat: 'terrasse' },
 ];
-// Remplit PIECES, MURS et DEPART avec le modèle choisi (les autres fichiers gardent les mêmes tableaux).
-// Scénario 1 (Brahim, 13/12/2026) : chaque restaurant a aussi des toilettes pour les clients (ouvertes sur la salle),
-// un vestiaire pour le personnel (ouvert sur la réserve, jamais sur la cuisine) et une cour de service à l'arrière
-// (sortie de service, poubelles de tri, collecte). La cour s'arrête à Z = -8,7 : derrière passe la ruelle de livraison de la ville (lot 29). Sources : Delagrave Cuisine CAP p. 115-120 ; règlement (CE) 852/2004 ; Code du travail R4228-1.
-function avecAnnexes(m) {
-  const bati = m.pieces.filter(p => !p.achat), X0 = Math.min(...bati.map(p => p.x0)), X1 = Math.max(...bati.map(p => p.x1));
-  const Z0 = Math.min(...bati.map(p => p.z0)), Z1 = Math.max(...bati.map(p => p.z1)), ZS = m.pieces.find(p => p.id === 'salle')?.z0 ?? 0, L = 2.8;
-  const pieces = [...m.pieces,
-    { id: 'vestiaire', nom: 'Vestiaire et toilettes du personnel', x0: X0 - L, x1: X0, z0: Z0, z1: ZS, sol: 'carrelage-gris' },
-    { id: 'sanitaires', nom: 'Toilettes des clients', x0: X1, x1: X1 + L, z0: ZS, z1: Z1, sol: 'carrelage-gris' },
-    { id: 'cour', nom: 'Cour de service', x0: X0 - L, x1: X1, z0: Math.max(Z0 - 4, -8.7), z1: Z0, sol: 'carrelage-gris', exterieur: true }];
-  const murs = m.murs.flatMap(w => {
-    if (w.id === 'gauche') return [{ ...w, id: 'gauche-salle', a: [X0, ZS], b: [X0, Z1] }, { id: 'res-vest', a: [X0, Z0], b: [X0, ZS], portes: [[ZS - 1.6, ZS - .7, 'Porte du vestiaire']] }];
-    if (w.id === 'droite') return [{ ...w, id: 'droite-plonge', a: [X1, Z0], b: [X1, ZS] }, { id: 'salle-wc', a: [X1, ZS], b: [X1, Z1], portes: [[ZS + .6, ZS + 1.5, 'Porte des toilettes']] }];
-    if (w.id === 'fond') return [{ ...w, portes: (w.portes || []).map(p => [p[0], p[1], 'Porte de service et de livraison']) }];
-    return [w];
-  });
-  murs.push(
-    { id: 'vest-fond', a: [X0 - L, Z0], b: [X0, Z0], ext: true, portes: [] },
-    { id: 'vest-cote', a: [X0 - L, Z0], b: [X0 - L, ZS], ext: true, portes: [] },
-    { id: 'vest-avant', a: [X0 - L, ZS], b: [X0, ZS], ext: true, portes: [] },
-    { id: 'wc-fond', a: [X1, ZS], b: [X1 + L, ZS], ext: true, portes: [] },
-    { id: 'wc-cote', a: [X1 + L, ZS], b: [X1 + L, Z1], ext: true, portes: [] },
-    { id: 'wc-facade', a: [X1, Z1], b: [X1 + L, Z1], ext: true, portes: [] });
-  return { pieces, murs };
+// Portes : [h = mur horizontal (z fixe) ou v = mur vertical (x fixe), position du mur, début, fin, nom].
+const PORTES_SELF = [
+  ['h', -7.5, -9.5, -8.6, 'Porte du personnel (femmes)'], ['h', -7.5, -6.8, -5.9, 'Porte du personnel (hommes)'],
+  ['h', -3.5, -9.4, -8.5, 'Porte du vestiaire des femmes'], ['h', -3.5, -6.6, -5.7, 'Porte du vestiaire des hommes'],
+  ['v', -5, -3.2, -2.2, 'Porte du sas vers la cuisine'], ['h', -1.8, -9.6, -8.7, 'Porte du local d’entretien'],
+  ['h', -7.5, -3.4, -2.2, 'Porte de livraison'], ['v', -0.5, -6.6, -5.6, 'Porte de la légumerie'],
+  ['h', -3.5, -3.0, -2.0, 'Porte de la réserve'], ['h', -3.5, 1.2, 2.2, 'Porte de la légumerie vers la cuisine'],
+  ['v', 3.5, -6.6, -5.6, 'Porte des épluchures'], ['h', -7.5, 7.4, 8.6, 'Porte du local poubelles'],
+  ['h', -3.5, 6.0, 7.0, 'Porte des déchets de la plonge'], ['v', 5, -2.6, -1.6, 'Porte de la plonge'],
+  ['h', 0, -0.6, 0.6, 'Porte de la cuisine'], ['h', 0, 6.5, 7.5, 'Retour de vaisselle'],
+  ['v', 9, 0.5, 1.5, 'Porte des toilettes des femmes'], ['v', 9, 3.0, 4.0, 'Porte des toilettes des hommes'],
+  ['h', 5, -0.8, 0.8, 'Porte d’entrée'],
+];
+const VITRES_SELF = [['h', 5, -9.4, -2], ['h', 5, 2, 8.2]];
+// Murs calculés à partir des pièces : un mur entre deux pièces voisines, ou entre une pièce et l'extérieur (la cour et la terrasse sont dehors).
+function construireMurs(pieces, portes, vitres) {
+  const dedans = pieces.filter(p => !p.exterieur);
+  const ici = (x, z) => dedans.find(p => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1)?.id || null;
+  const murs = [];
+  for (const h of [true, false]) {
+    const lignes = new Map();
+    for (const p of dedans) for (const [v, a, b] of h ? [[p.z0, p.x0, p.x1], [p.z1, p.x0, p.x1]] : [[p.x0, p.z0, p.z1], [p.x1, p.z0, p.z1]]) {
+      const k = Math.round(v * 100) / 100; if (!lignes.has(k)) lignes.set(k, []); lignes.get(k).push([a, b]);
+    }
+    for (const [v, segs] of lignes) {
+      const cuts = [...new Set(segs.flat())].sort((a, b) => a - b); let cur = null;
+      const fermer = () => { if (cur) murs.push(cur); cur = null; };
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        const a = cuts[i], b = cuts[i + 1], m = (a + b) / 2;
+        if (!segs.some(([s0, s1]) => s0 <= a + 1e-6 && s1 >= b - 1e-6)) { fermer(); continue; }
+        const g = h ? ici(m, v - .01) : ici(v - .01, m), d = h ? ici(m, v + .01) : ici(v + .01, m);
+        if (g === d) { fermer(); continue; }
+        const cle = g + '|' + d;
+        if (cur && cur.cle === cle && Math.abs((h ? cur.b[0] : cur.b[1]) - a) < 1e-6) { cur.b = h ? [b, v] : [v, b]; continue; }
+        fermer(); cur = { cle, id: `${g || 'dehors'}-${d || 'dehors'}-${murs.length}`, a: h ? [a, v] : [v, a], b: h ? [b, v] : [v, b], ext: !g || !d, portes: [], vitres: [] };
+      }
+      fermer();
+    }
+  }
+  const placer = (liste, champ) => { for (const [o, v, a, b, nom] of liste) {
+    const m = murs.find(w => (o === 'h') === (w.a[1] === w.b[1]) && Math.abs((o === 'h' ? w.a[1] : w.a[0]) - v) < 1e-6 && (o === 'h' ? w.a[0] : w.a[1]) <= a + 1e-6 && (o === 'h' ? w.b[0] : w.b[1]) >= b - 1e-6);
+    if (!m) throw new RangeError(`Ouverture hors d'un mur : ${nom || 'vitre'} (${o} ${v} ${a}–${b})`);
+    m[champ].push(champ === 'portes' ? [a, b, nom] : [a, b]);
+  } };
+  placer(portes, 'portes'); placer(vitres, 'vitres');
+  return murs.map(({ cle, ...m }) => ({ ...m, portes: m.portes.sort((p, q) => p[0] - q[0]), vitres: m.vitres.sort((p, q) => p[0] - q[0]) }));
 }
+// La cafétéria : la même organisation, disposée à l'inverse (personnel à droite, toilettes à gauche), autre sol de salle.
+const miroirPiece = p => ({ ...p, x0: -p.x1, x1: -p.x0 });
+const miroirOuv = ([o, v, a, b, nom]) => o === 'h' ? [o, v, -b, -a, nom] : [o, -v, a, b, nom];
+function modele(id, nom, icone, texte, pieces, portes, vitres) { return { id, nom, icone, texte, pieces, murs: construireMurs(pieces, portes, vitres), depart: [] }; }
+export const MODELES = [
+  modele('self', 'Le self', '🍱', 'La restauration collective, comme à la cantine : une rampe de self, une grande salle. Le personnel est à gauche, les toilettes à droite.',
+    PIECES_SELF, PORTES_SELF, VITRES_SELF),
+  modele('cafeteria', 'La cafétéria', '☕', 'La restauration en libre-service, comme dans un centre commercial. Les mêmes pièces, disposées à l’inverse : le personnel est à droite, les toilettes à gauche.',
+    PIECES_SELF.map(p => miroirPiece(p.id === 'salle' ? { ...p, nom: 'Salle de la cafétéria', sol: 'parquet-clair' } : p)), PORTES_SELF.map(miroirOuv), VITRES_SELF.map(miroirOuv)),
+];
 export function appliquerModele(id) {
-  const m = MODELES.find(x => x.id === id) || MODELES[1], a = avecAnnexes(m);
-  PIECES.splice(0, PIECES.length, ...a.pieces); MURS.splice(0, MURS.length, ...a.murs); DEPART.splice(0, DEPART.length, ...m.depart);
+  const m = MODELES.find(x => x.id === id) || MODELES[0];
+  PIECES.splice(0, PIECES.length, ...m.pieces); MURS.splice(0, MURS.length, ...m.murs); DEPART.splice(0, DEPART.length, ...m.depart);
   return m.id;
 }
