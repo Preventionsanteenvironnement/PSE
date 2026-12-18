@@ -30,7 +30,7 @@
     var ancien=document.getElementById('eval-aide-dialog');if(ancien)ancien.remove();
     var dialog=document.createElement('dialog');dialog.id='eval-aide-dialog';dialog.className='eval-aide-dialog';
     dialog.setAttribute('aria-labelledby','eval-aide-titre');dialog.setAttribute('aria-describedby','eval-aide-sens');
-    dialog.innerHTML='<h2 id="eval-aide-titre"></h2><p id="eval-aide-sens"></p><div class="actions"><span class="lecture"></span><button type="button" class="stop">⏹ Arrêter</button><button type="button" class="fermer">Fermer et continuer</button></div>';
+    dialog.innerHTML='<h2 id="eval-aide-titre"></h2><p id="eval-aide-sens"></p><div class="illustration"></div><div class="actions"><span class="lecture"></span><button type="button" class="stop">⏹ Arrêter</button><button type="button" class="fermer">Fermer et continuer</button></div>';
     zone.appendChild(dialog);
     var retour=null;
     function fermer(){audio.arreter();if(dialog.open)dialog.close()}
@@ -44,7 +44,14 @@
     dialog.addEventListener('close',function(){audio.arreter();if(retour&&retour.isConnected)retour.focus()});
     function ouvrir(b,def){
       audio.arreter();retour=b;dialog.querySelector('h2').textContent=def.mot;dialog.querySelector('#eval-aide-sens').textContent=def.explication;
-      var lecture=dialog.querySelector('.lecture');lecture.replaceChildren();var a=bouton(def.mot+'. '+def.explication,'l’explication');if(a)lecture.appendChild(a);
+      var illustration=dialog.querySelector('.illustration');illustration.replaceChildren();
+      if(def.image && /^assets\/eval-mots-images\/[a-z0-9-]+\.png$/.test(def.image.src)){
+        var figure=document.createElement('figure'),im=document.createElement('img'),credit=document.createElement('figcaption');
+        im.src=def.image.src;im.alt=def.image.alt||def.mot;im.width=140;im.height=140;
+        credit.textContent='Pictogramme : Sergio Palao · ARASAAC · Gobierno de Aragón · CC BY-NC-SA.';
+        figure.append(im,credit);illustration.appendChild(figure);
+      }
+      var lecture=dialog.querySelector('.lecture');lecture.replaceChildren();var a=bouton(def.mot+'. '+def.explication+(def.image?'. Pictogramme : '+def.image.alt:''),'l’explication');if(a)lecture.appendChild(a);
       dialog.showModal();dialog.querySelector('.ecouter,.fermer').focus();
     }
     var defs=version.aide_mots.filter(function(d){return d&&d.mot&&d.explication}).slice().sort(function(a,b){return b.mot.length-a.mot.length});
