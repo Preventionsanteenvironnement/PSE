@@ -280,7 +280,9 @@ window.envoyerCopie = async function (code, pasteStats, eleveData) {
       maxPoints += max;
     });
 
-    const noteSur20 = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 20 * 10) / 10 : 0;
+    // Cette évaluation est corrigée dans l’Atelier : aucune note automatique fictive.
+    const correctionAtelier = window.__PSE_BLUEPRINT?.notation === "correction-par-competences-atelier";
+    const noteSur20 = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 20 * 10) / 10 : (correctionAtelier ? null : 0);
 
     // ════════════════════════════════════════════════════════════════
     // TEMPS & MÉTADONNÉES
@@ -394,6 +396,7 @@ window.envoyerCopie = async function (code, pasteStats, eleveData) {
       reponses: reponses,
       competences: competences,
 
+      ...(correctionAtelier ? { statut_correction: "a_corriger" } : {}),
       note_auto: noteSur20,
       score: noteSur20,
 
