@@ -158,7 +158,7 @@
   #a-lc.actif { outline: 3px solid #f9a825; }
   @media print { body * { display: none !important; } }
 </style>
-<link rel="stylesheet" href="assets/eval-mots.css?v=20261218b">
+<link rel="stylesheet" href="assets/eval-mots.css?v=20261218e">
 </head>
 <body>
 <!-- [RÉGLAGES EN HAUT 10/12/2026] Règle de Brahim : bouton « Réglages » tout en haut de la page, pas fixé à l'écran. -->
@@ -290,7 +290,7 @@
 <textarea class="reponse-eleve" data-qid="_journal_sorties" id="journal" hidden></textarea>
 <textarea class="reponse-eleve" data-qid="_resume_surveillance" id="resume" hidden></textarea>
 
-<script src="assets/eval-mots.js?v=20261218d"></script>
+<script src="assets/eval-mots.js?v=20261218e"></script>
 <script src="assets/eval-garde.js?v=20261120"></script>
 <script type="module">
   /* Envoi des copies : moteur commun des devoirs (resultats/{code}/copies/{id}_copie_1). */
@@ -457,7 +457,15 @@
   }
 
   function docHTML(d) {
-    return '<div class="doc"><h3>' + bEcoute("Document " + d.ref + ". " + d.titre + ". " + d.contenu, "le document " + d.ref) + "Document " + esc(d.ref) + " — " + esc(d.titre) + "</h3>" + paras(d.contenu) + images(d.images) + (d.source ? '<p class="source">' + esc(d.source) + "</p>" : "") + "</div>";
+    return '<div class="doc" data-doc-ref="' + esc(d.ref) + '"><h3>' + bEcoute("Document " + d.ref + ". " + d.titre + ". " + d.contenu, "le document " + d.ref) + "Document " + esc(d.ref) + " — " + esc(d.titre) + "</h3>" + paras(d.contenu) + images(d.images) + (d.source ? '<p class="source">' + esc(d.source) + "</p>" : "") + "</div>";
+  }
+
+  function analyseHTML() {
+    if (!VERSION.analyse || !VERSION.analyse.length) return "";
+    return '<p class="chapeau">1. À partir de la situation :</p><section class="analyse-guidee" aria-label="Analyse guidée de la situation"><h3>Analyser la situation</h3><table class="tab"><tbody>' + VERSION.analyse.map(function (a) {
+      var id = "_analyse_" + a.id;
+      return '<tr><th scope="row">' + esc(a.repere) + '</th><td><p>' + bEcoute(a.repere + " " + a.consigne, a.repere) + md(a.consigne) + '</p><label class="analyse-reponse">– <textarea class="reponse-eleve" data-non-note="1" data-qid="' + esc(id) + '" rows="2" aria-label="' + esc(a.repere + " " + oral(a.consigne)) + '"></textarea></label></td></tr>';
+    }).join("") + '</tbody></table></section>';
   }
 
   function construire() {
@@ -472,7 +480,7 @@
     var relies = VERSION.questions.some(function (x) { return x.doc; });
     if (!relies) docs.forEach(function (d) { h += docHTML(d); });
     $("sujet").innerHTML = h;
-    var vus = {}, flot = [];
+    var vus = {}, flot = [analyseHTML()];
     VERSION.questions.forEach(function (x) {
       if (relies && x.doc && !vus[x.doc]) {
         vus[x.doc] = 1;
@@ -485,6 +493,7 @@
     $("questions").innerHTML = flot.join("");
     document.body.dataset.idExercice = EVAL.id;
     window.__PSE_BLUEPRINT = { format: "mapse-evaluation-en-ligne", id: EVAL.id, version: ACCES.version, code_evaluation: VERSION.code, date_epreuve: EVAL.date_epreuve, questions: VERSION.questions.map(function (x) { return x.num; }) };
+    if (VERSION.analyse) window.__PSE_BLUEPRINT.analyse = VERSION.analyse;
     $("questions").addEventListener("input", function (e) { if (e.target.tagName === "TEXTAREA") ajuster(e.target); sauver(); });
     $("questions").addEventListener("change", sauver);
     if (window.PSEEvalMots) PSEEvalMots.installer(VERSION, { bouton: bEcoute, arreter: arreter, pauseReprendre: function () { if (boutonParle) parler("", boutonParle); } });
@@ -744,7 +753,7 @@
 
   /* ── Envoi ───────────────────────────────────────────── */
   function vides() {
-    var faits = {}; champs().forEach(function (el) { var q = el.dataset.qid.split("#")[0]; if (!(q in faits)) faits[q] = false; if ((el.type === "radio" ? el.checked : el.value.trim())) faits[q] = true; });
+    var faits = {}; champs().forEach(function (el) { if (el.dataset.nonNote === "1") return; var q = el.dataset.qid.split("#")[0]; if (!(q in faits)) faits[q] = false; if ((el.type === "radio" ? el.checked : el.value.trim())) faits[q] = true; });
     return Object.keys(faits).filter(function (q) { return !faits[q]; });
   }
   function demander() {

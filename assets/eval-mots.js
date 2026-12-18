@@ -4,6 +4,8 @@
   var fermerActif=function(){};
   function installer(version, audio) {
     if (!version.aide_mots || !version.aide_mots.length) return;
+    var fermerSource=function(){};
+    function toutFermer(){fermer();fermerSource()}
     var zone=document.getElementById('e-eval'), racines=[document.getElementById('sujet'),document.getElementById('questions')];
     // La page principale reste l'unique propriétaire de la lecture, pause, reprise et arrêt.
     function bouton(texte, etiquette) {
@@ -34,9 +36,9 @@
     zone.appendChild(dialog);
     var retour=null;
     function fermer(){audio.arreter();if(dialog.open)dialog.close()}
-    fermerActif=fermer;
-    document.addEventListener('visibilitychange',function(){if(document.hidden)fermer()});
-    var veille=new MutationObserver(function(){if(!zone.classList.contains('actif')||['alerte','prof','modale'].some(function(id){return document.getElementById(id).classList.contains('visible')}))fermer()});
+    fermerActif=toutFermer;
+    document.addEventListener('visibilitychange',function(){if(document.hidden)toutFermer()});
+    var veille=new MutationObserver(function(){if(!zone.classList.contains('actif')||['alerte','prof','modale'].some(function(id){return document.getElementById(id).classList.contains('visible')}))toutFermer()});
     [zone,document.getElementById('alerte'),document.getElementById('prof'),document.getElementById('modale')].forEach(function(el){veille.observe(el,{attributes:true,attributeFilter:['class']})});
     dialog.querySelector('.fermer').addEventListener('click',fermer);
     dialog.querySelector('.stop').addEventListener('click',audio.arreter);
@@ -68,11 +70,52 @@
           var debut=m.index+m[1].length,fin=debut+m[2].length;frag.appendChild(document.createTextNode(text.slice(last,debut)));
           var b=document.createElement('button');b.type='button';b.className='eval-mot';b.setAttribute('aria-haspopup','dialog');
           b.appendChild(document.createTextNode(m[2]));var repere=document.createElement('span');repere.className='eval-mot-repere';repere.setAttribute('aria-hidden','true');repere.textContent='?';b.appendChild(repere);
-          b.setAttribute('aria-label',m[2]+' : ouvrir l’explication');
+          b.setAttribute('aria-label',m[2]+' : ouvrir l’explication');b.dataset.cleMot=m[2].toLocaleLowerCase('fr');
           (function(b,d){b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();ouvrir(b,d)})})(b,index[m[2].toLocaleLowerCase('fr')]);
           frag.appendChild(b);last=fin;
         }
         if(last){frag.appendChild(document.createTextNode(text.slice(last)));n.replaceWith(frag)}
+      });
+    });
+    // Les supports s'ouvrent en place : aucun défilement et aucun changement de réponse.
+    var sourceDialog=document.createElement('dialog');sourceDialog.id='eval-source-dialog';sourceDialog.className='eval-aide-dialog eval-source-dialog';
+    sourceDialog.setAttribute('aria-labelledby','eval-source-titre');
+    sourceDialog.innerHTML='<div class="eval-source-tete"><h2 id="eval-source-titre"></h2><button type="button" class="fermer source-fermer-haut" aria-label="Fermer le document">Fermer</button></div><div class="actions source-audio"><span class="lecture"></span><button type="button" class="stop">⏹ Arrêter</button></div><div class="eval-source-corps"></div><div class="actions"><button type="button" class="fermer source-fermer-bas">Fermer et revenir au devoir</button></div>';
+    zone.appendChild(sourceDialog);var retourSource=null;
+    fermerSource=function(){audio.arreter();if(sourceDialog.open)sourceDialog.close()};
+    sourceDialog.querySelectorAll('.fermer').forEach(function(b){b.addEventListener('click',fermerSource)});
+    sourceDialog.querySelector('.stop').addEventListener('click',audio.arreter);
+    sourceDialog.addEventListener('cancel',audio.arreter);
+    sourceDialog.addEventListener('close',function(){audio.arreter();if(retourSource&&retourSource.isConnected)retourSource.focus()});
+    sourceDialog.addEventListener('click',function(e){
+      var mot=e.target.closest('.eval-mot');if(!mot||!index[mot.dataset.cleMot])return;
+      e.preventDefault();e.stopPropagation();ouvrir(mot,index[mot.dataset.cleMot]);
+    });
+    function ouvrirSupport(b,ref){
+      var d=ref==='situation'?null:(version.documents||[]).find(function(d){return String(d.ref)===ref});
+      var original=ref==='situation'?racines[0].querySelector('.situation'):racines[1].querySelector('.doc[data-doc-ref="'+ref+'"]');
+      if(!original)return;
+      audio.arreter();retourSource=b;
+      var titre=ref==='situation'?'La situation de Manon':'Document '+ref+' — '+d.titre;
+      sourceDialog.querySelector('h2').textContent=titre;
+      var corps=sourceDialog.querySelector('.eval-source-corps');corps.replaceChildren();var copie=original.cloneNode(true);
+      if(d&&copie.querySelector('h3'))copie.querySelector('h3').remove();
+      corps.appendChild(copie);
+      var lecture=sourceDialog.querySelector('.lecture');lecture.replaceChildren();var a=bouton(titre+'. '+(d?d.contenu:version.situation),'le support ouvert');if(a)lecture.appendChild(a);
+      sourceDialog.showModal();sourceDialog.querySelector('.source-fermer-haut').focus();
+    }
+    zone.querySelectorAll('.chapeau').forEach(function(chapeau){
+      var walk=document.createTreeWalker(chapeau,NodeFilter.SHOW_TEXT),liste=[],n;
+      while((n=walk.nextNode()))if(!n.parentElement.closest('button'))liste.push(n);
+      liste.forEach(function(n){
+        var texte=n.nodeValue,re=/\bsituation\b|document\s+(\d+)/gi,frag=document.createDocumentFragment(),last=0,m;
+        while((m=re.exec(texte))){
+          var ref=m[1]||'situation';if(ref!=='situation'&&!(version.documents||[]).some(function(d){return String(d.ref)===ref}))continue;
+          frag.appendChild(document.createTextNode(texte.slice(last,m.index)));var lien=document.createElement('button');lien.type='button';lien.className='eval-reference';lien.textContent=m[0];lien.dataset.support=ref;lien.setAttribute('aria-haspopup','dialog');lien.setAttribute('aria-label','Ouvrir '+(ref==='situation'?'la situation':'le document '+ref));
+          (function(b,ref){b.addEventListener('click',function(e){e.preventDefault();ouvrirSupport(b,ref)})})(lien,ref);
+          frag.appendChild(lien);last=m.index+m[0].length;
+        }
+        if(last){frag.appendChild(document.createTextNode(texte.slice(last)));n.replaceWith(frag)}
       });
     });
     // Le ? visuel ne pollue pas la lecture globale, préparée avant l'enrichissement des mots.
