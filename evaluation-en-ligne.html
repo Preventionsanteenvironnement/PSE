@@ -266,7 +266,12 @@
     <p id="prof-n"></p>
     <p>Ton évaluation est bloquée. Lève la main : ton professeur vient et décide si tu continues ou si ta copie part.</p>
     <div class="reserve">
-      <p style="font-weight:700">Réservé au professeur — garder le doigt appuyé 2 secondes</p>
+      <p style="font-weight:700"><span id="prof-geste">Réservé au professeur — garder le doigt appuyé 2 secondes</span></p>
+      <div id="prof-code-zone" hidden>
+        <label for="prof-code">Code de l’enseignant</label>
+        <input id="prof-code" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" style="font:inherit;max-width:100%;padding:10px" aria-describedby="prof-code-erreur">
+        <p id="prof-code-erreur" role="status" aria-live="polite"></p>
+      </div>
       <button class="bouton blanc" id="b-prof-continuer"><span class="jauge"></span>✅ Laisser continuer</button>
       <button class="bouton" id="b-prof-envoyer" style="background:#b71c1c;color:#fff"><span class="jauge"></span>📤 Envoyer la copie telle qu'elle</button>
     </div>
@@ -285,7 +290,7 @@
 <textarea class="reponse-eleve" data-qid="_journal_sorties" id="journal" hidden></textarea>
 <textarea class="reponse-eleve" data-qid="_resume_surveillance" id="resume" hidden></textarea>
 
-<script src="assets/eval-mots.js?v=20261218b"></script>
+<script src="assets/eval-mots.js?v=20261218c"></script>
 <script src="assets/eval-garde.js?v=20261120"></script>
 <script type="module">
   /* Envoi des copies : moteur commun des devoirs (resultats/{code}/copies/{id}_copie_1). */
@@ -674,30 +679,53 @@
   }
 
   /* ── [APPEL PROF 20/11/2026] Au bout de max_sorties (puis à chaque nouvelle sortie) : bloqué jusqu'à la décision du professeur.
-     Pas de code : deux boutons « réservés au professeur », appui long de 2 s ; la décision est notée dans le journal de la copie. ── */
+     Code masqué si le devoir le demande ; sinon appui long historique. Décision notée au journal. ── */
   function appelProf(n) {
     if (envoye) return;
+    var nouveau = !$("prof").classList.contains("visible");
+    $("prof-code-zone").hidden = !EVAL.code_prof_sha256;
+    $("prof-geste").textContent = EVAL.code_prof_sha256 ? "Réservé au professeur : saisir le code, puis choisir une action." : "Réservé au professeur — garder le doigt appuyé 2 secondes";
+    if (nouveau) { $("prof-code").value = ""; $("prof-code-erreur").textContent = ""; }
     $("prof-n").textContent = "Tu es sorti(e) de l'évaluation " + n + " fois.";
     try { localStorage.setItem(CLE_BROUILLON + "_prof", "1"); } catch (e) {}
     ecrireSuivi({ attenteProf: true });
     if (!$("prof").classList.contains("visible")) (EvalGarde.noter || function () {})("appel du professeur", n + " sorties");
     $("prof").classList.add("visible"); document.querySelector(".page").inert = true;
     sauverEnLigne(true);
+    if (nouveau && EVAL.code_prof_sha256) setTimeout(function () { $("prof-code").focus(); }, 80);
   }
   function finAppelProf() {
+    $("prof-code").value = ""; $("prof-code-erreur").textContent = "";
     $("prof").classList.remove("visible");
     try { localStorage.removeItem(CLE_BROUILLON + "_prof"); } catch (e) {}
     ecrireSuivi({ attenteProf: false });
     if (!$("alerte").classList.contains("visible") && !$("modale").classList.contains("visible")) document.querySelector(".page").inert = false;
   }
+  var validationProfEnCours = false;
+  async function autoriserProf(action) {
+    if (validationProfEnCours) return;
+    validationProfEnCours = true;
+    var code = $("prof-code").value.trim().toUpperCase().replace(/\s+/g, "");
+    $("prof-code").value = "";
+    try {
+      var empreinte = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+      var hex = Array.from(new Uint8Array(empreinte)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+      if (hex !== EVAL.code_prof_sha256) { $("prof-code-erreur").textContent = "Code incorrect. Demande à l’enseignant."; $("prof-code").focus(); return; }
+      $("prof-code-erreur").textContent = "";
+      action();
+    } catch (e) { $("prof-code-erreur").textContent = "Validation indisponible. Réessayer avec l’enseignant."; }
+    finally { validationProfEnCours = false; }
+  }
   function appuiLong(id, action) {
     var b = $(id), t = null;
     function lacher() { clearTimeout(t); b.classList.remove("appui"); }
-    b.addEventListener("pointerdown", function (e) { e.preventDefault(); b.classList.add("appui"); t = setTimeout(function () { lacher(); action(); }, 2000); });
+    b.addEventListener("pointerdown", function (e) { if (EVAL && EVAL.code_prof_sha256) return; e.preventDefault(); b.classList.add("appui"); t = setTimeout(function () { lacher(); action(); }, 2000); });
     ["pointerup", "pointerleave", "pointercancel"].forEach(function (ev) { b.addEventListener(ev, lacher); });
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    b.addEventListener("click", function () { if (EVAL && EVAL.code_prof_sha256) autoriserProf(action); });
   }
   appuiLong("b-prof-continuer", function () {
+    if (EVAL.code_prof_sha256 && maintenant() >= fin) { $("prof-code-erreur").textContent = "Le temps est écoulé : saisir le code pour envoyer la copie."; $("prof-code").focus(); return; }
     (EvalGarde.noter || function () {})("professeur", "reprise autorisée après " + EvalGarde.resume().sorties + " sorties");
     finAppelProf(); sauverEnLigne(true);
     if (EvalGarde.pleinEcran) EvalGarde.pleinEcran();
@@ -725,6 +753,10 @@
   }
   var MOTIF = "";
   async function envoyer(motif) {
+    if (EVAL && EVAL.code_prof_sha256 && $("prof").classList.contains("visible")) {
+      $("prof-code-erreur").textContent = "La copie attend la décision de l’enseignant. Aucun envoi automatique.";
+      sauverEnLigne(true); return;
+    }
     if (window.PSEEvalMots) PSEEvalMots.fermer();
     if (envoye || envoiEnCours) return; envoiEnCours = true;
     if (!MOTIF) MOTIF = motif || "élève";
