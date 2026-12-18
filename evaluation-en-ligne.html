@@ -158,7 +158,7 @@
   #a-lc.actif { outline: 3px solid #f9a825; }
   @media print { body * { display: none !important; } }
 </style>
-<link rel="stylesheet" href="assets/eval-mots.css?v=20261218e">
+<link rel="stylesheet" href="assets/eval-mots.css?v=20261218f">
 </head>
 <body>
 <!-- [RÉGLAGES EN HAUT 10/12/2026] Règle de Brahim : bouton « Réglages » tout en haut de la page, pas fixé à l'écran. -->
@@ -290,7 +290,7 @@
 <textarea class="reponse-eleve" data-qid="_journal_sorties" id="journal" hidden></textarea>
 <textarea class="reponse-eleve" data-qid="_resume_surveillance" id="resume" hidden></textarea>
 
-<script src="assets/eval-mots.js?v=20261218e"></script>
+<script src="assets/eval-mots.js?v=20261218f"></script>
 <script src="assets/eval-garde.js?v=20261120"></script>
 <script type="module">
   /* Envoi des copies : moteur commun des devoirs (resultats/{code}/copies/{id}_copie_1). */
@@ -420,7 +420,7 @@
       .replace(/(\d)\s*€/g, "$1 euros").replace(/(\d)\s*%/g, "$1 pour cent").replace(/→/g, " : ")
       .replace(/\b([A-Z]{2,4})\b/g, function (m) { return m.split("").join(" "); }).replace(/\s+/g, " ").trim();
   }
-  function arreter() { if (synth) { synth.cancel(); if (synth.paused) synth.resume(); } if (boutonParle) { boutonParle.classList.remove("parle"); boutonParle.textContent = "🔊"; boutonParle.setAttribute("aria-label", boutonParle.dataset.etiquette || "Écouter"); } boutonParle = null; }
+  function arreter() { effacerLectureBD(); if (synth) { synth.cancel(); if (synth.paused) synth.resume(); } if (boutonParle) { boutonParle.classList.remove("parle"); boutonParle.textContent = "🔊"; boutonParle.setAttribute("aria-label", boutonParle.dataset.etiquette || "Écouter"); } boutonParle = null; }
   function parler(texte, bouton) {
     if (!synth) return;
     // [PLAY / PAUSE 10/12/2026] Règle de Brahim : un appui lance la lecture, un nouvel appui la met en pause, puis la reprend.
@@ -430,10 +430,18 @@
       return;
     }
     arreter();
-    var morceaux = oral(texte).match(/[^.!?;:]+[.!?;:]*/g) || [];   // phrase par phrase (voix plus sûre sur les longs textes)
+    var morceaux = oral(texte).match(/[^.!?;:]+[.!?;:]*/g) || [], casesLecture = [];
+    if (bouton && bouton.dataset.bdGlobal && VERSION.situation_bd) {
+      morceaux = [];
+      VERSION.situation_bd.cases.concat([VERSION.situation_bd.conclusion]).forEach(function (c, ci) {
+        (oral(c.texte).match(/[^.!?;:]+[.!?;:]*/g) || []).forEach(function (m) { morceaux.push(m); casesLecture.push(ci); });
+      });
+    } else if (bouton && bouton.dataset.bdCase != null) { morceaux.forEach(function () { casesLecture.push(Number(bouton.dataset.bdCase)); }); }
+    var racineBD = bouton && bouton.closest('#eval-source-dialog') ? document.getElementById('eval-source-dialog') : document.getElementById('sujet');   // phrase par phrase (voix plus sûre sur les longs textes)
     boutonParle = bouton || null; if (bouton) { bouton.classList.add("parle"); bouton.dataset.etiquette = bouton.dataset.etiquette || bouton.getAttribute("aria-label") || "Écouter"; bouton.textContent = "⏸"; bouton.setAttribute("aria-label", "Mettre en pause"); }
     morceaux.forEach(function (m, i) {
       var u = new SpeechSynthesisUtterance(m); u.lang = "fr-FR"; u.rate = 0.9; if (voix) u.voice = voix;
+      if (casesLecture[i] != null) u.onstart = function () { effacerLectureBD(); var c = racineBD.querySelector('[data-bd-cadre="' + casesLecture[i] + '"]'); if (c) c.classList.add('bd-enlecture'); };
       if (i === morceaux.length - 1) u.onend = function () { if (boutonParle === bouton) arreter(); };
       synth.speak(u);
     });
@@ -468,10 +476,26 @@
     }).join("") + '</tbody></table></section>';
   }
 
+  function situationHTML() {
+    var bd = VERSION.situation_bd;
+    if (!bd || !bd.cases || bd.cases.length !== 4) return paras(VERSION.situation) + images(VERSION.situation_images);
+    function dessin(classe, alt) { return '<div class="' + classe + '"><img src="' + esc(bd.image) + '" alt="' + esc(alt) + '" decoding="async"></div>'; }
+    var cartes = bd.cases.map(function (c, i) {
+      var audio = bEcoute(c.texte, "la case " + (i + 1)).replace('class="ecouter"', 'class="ecouter" data-bd-case="' + i + '"');
+      return '<article class="bd-vignette" data-bd-cadre="' + i + '">' + dessin('bd-scene bd-case-' + (i + 1), c.alt) + '<div class="bd-legende"><h3>' + audio + (i + 1) + '. ' + esc(c.titre) + '</h3>' + paras(c.texte) + '</div></article>';
+    }).join("");
+    var fin = bd.conclusion;
+    var audioFin = bEcoute(fin.texte, "la fin du récit").replace('class="ecouter"', 'class="ecouter" data-bd-case="4"');
+    return '<div class="bd-grille">' + cartes + '</div><div class="bd-conclusion" data-bd-cadre="4">' + dessin('bd-portrait', fin.alt) + '<div><h3>' + audioFin + 'Manon après l’accident</h3>' + paras(fin.texte) + '</div></div>';
+  }
+  function effacerLectureBD() { document.querySelectorAll('.bd-enlecture').forEach(function (el) { el.classList.remove('bd-enlecture'); }); }
+
   function construire() {
     $("eval-titre").textContent = "Évaluation " + (VERSION.module || "") + " — " + VERSION.titre;
     $("b-code-aff").textContent = CODE;
-    var h = '<h2 style="font-size:1.1rem;margin-bottom:6px">' + bEcoute("Situation. " + VERSION.situation, "la situation") + 'Situation</h2><div class="situation">' + paras(VERSION.situation) + images(VERSION.situation_images) + "</div>";
+    var audioSituation = bEcoute("Situation. " + VERSION.situation, VERSION.situation_bd ? "toute la situation" : "la situation");
+    if (VERSION.situation_bd) audioSituation = audioSituation.replace('class="ecouter"', 'class="ecouter" data-bd-global="1"');
+    var h = '<h2 style="font-size:1.1rem;margin-bottom:6px">' + audioSituation + (VERSION.situation_bd ? 'Situation — écouter toute la situation' : 'Situation') + '</h2><div class="situation">' + situationHTML() + "</div>";
     var docs = VERSION.documents || [];
     /* [ORDRE DES DOCUMENTS 13/11/2026, règle de Brahim] Chaque document se place juste avant son
        premier bloc de questions, comme sur la copie papier : situation → ses questions → doc. 1 →

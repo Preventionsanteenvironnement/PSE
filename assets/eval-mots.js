@@ -101,7 +101,7 @@
       var corps=sourceDialog.querySelector('.eval-source-corps');corps.replaceChildren();var copie=original.cloneNode(true);
       if(d&&copie.querySelector('h3'))copie.querySelector('h3').remove();
       corps.appendChild(copie);
-      var lecture=sourceDialog.querySelector('.lecture');lecture.replaceChildren();var a=bouton(titre+'. '+(d?d.contenu:version.situation),'le support ouvert');if(a)lecture.appendChild(a);
+      var lecture=sourceDialog.querySelector('.lecture');lecture.replaceChildren();var a=bouton(titre+'. '+(d?d.contenu:version.situation),'le support ouvert');if(a){if(ref==='situation'&&version.situation_bd)a.dataset.bdGlobal='1';lecture.appendChild(a);}
       sourceDialog.showModal();sourceDialog.querySelector('.source-fermer-haut').focus();
     }
     zone.querySelectorAll('.chapeau').forEach(function(chapeau){
