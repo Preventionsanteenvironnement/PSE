@@ -3,7 +3,7 @@
   'use strict';
   var fermerActif=function(){};
   function installer(version, audio) {
-    if (!version.aide_mots || !version.aide_mots.length) return;
+    if ((!version.aide_mots || !version.aide_mots.length) && !version.audio_complet) return;
     var fermerSource=function(){};
     function toutFermer(){fermer();fermerSource()}
     var zone=document.getElementById('e-eval'), racines=[document.getElementById('sujet'),document.getElementById('questions')];
@@ -56,12 +56,12 @@
       var lecture=dialog.querySelector('.lecture');lecture.replaceChildren();var a=bouton(def.mot+'. '+def.explication+(def.image?'. Pictogramme : '+def.image.alt:''),'l’explication');if(a)lecture.appendChild(a);
       dialog.showModal();dialog.querySelector('.ecouter,.fermer').focus();
     }
-    var defs=version.aide_mots.filter(function(d){return d&&d.mot&&d.explication}).slice().sort(function(a,b){return b.mot.length-a.mot.length});
+    var defs=(version.aide_mots||[]).filter(function(d){return d&&d.mot&&d.explication}).slice().sort(function(a,b){return b.mot.length-a.mot.length});
     // Travaille exclusivement dans les textes, pas dans les données, attributs ni champs de réponse.
     function sansRegExp(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}
     var index={};defs.forEach(function(d){index[d.mot.toLocaleLowerCase('fr')]=d});
     var re=new RegExp('(^|[^\\p{L}\\p{N}])('+defs.map(function(d){return sansRegExp(d.mot)}).join('|')+')(?=$|[^\\p{L}\\p{N}])','giu');
-    racines.forEach(function(root){
+    if(defs.length) racines.forEach(function(root){
       var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),nodes=[],n;
       while((n=walker.nextNode()))if(n.nodeValue.trim()&&!n.parentElement.closest('button,textarea,input,select,script,style,.son,.source,.trou-choisi'))nodes.push(n);
       nodes.forEach(function(n){
@@ -96,7 +96,7 @@
       var original=ref==='situation'?racines[0].querySelector('.situation'):racines[1].querySelector('.doc[data-doc-ref="'+ref+'"]');
       if(!original)return;
       audio.arreter();retourSource=b;
-      var titre=ref==='situation'?'La situation de Manon':'Document '+ref+' — '+d.titre;
+      var titre=ref==='situation'?(version.situation_bd?'La situation de Manon':'La situation'):'Document '+ref+' — '+d.titre;
       sourceDialog.querySelector('h2').textContent=titre;
       var corps=sourceDialog.querySelector('.eval-source-corps');corps.replaceChildren();var copie=original.cloneNode(true);
       if(d&&copie.querySelector('h3'))copie.querySelector('h3').remove();
@@ -120,6 +120,7 @@
     });
     // Le ? visuel ne pollue pas la lecture globale, préparée avant l'enrichissement des mots.
     var notice=document.createElement('p');notice.className='eval-aide-notice';var texte='Un mot souligné avec un point d’interrogation ? Touche-le pour ouvrir son explication. Tu peux écouter l’explication, puis fermer la fenêtre. Un appui sur le bouton audio lit, un deuxième met en pause, un troisième reprend. Le bouton Arrêter l’audio arrête la lecture.';
+    if(!defs.length)texte='Touche un bouton audio pour écouter. Un deuxième appui met en pause et un troisième reprend. Tu peux aussi utiliser les boutons Pause / Reprendre et Arrêter. Touche une référence au document pour le revoir dans une fenêtre.';
     notice.textContent=texte;var b=bouton(texte,'l’aide sur les mots et l’audio');if(b)notice.insertBefore(b,notice.firstChild);racines[0].insertBefore(notice,racines[0].firstChild);
   }
   window.PSEEvalMots={installer:installer,fermer:function(){fermerActif()}};
