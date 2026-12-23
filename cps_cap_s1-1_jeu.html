@@ -4,7 +4,7 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS S1.1 — Dire sans blesser</title>
+<title>Dire sans blesser</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
@@ -68,7 +68,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
 </style>
 <link rel="stylesheet" href="assets/acces.css?v=5">
 <script src="assets/acces.js?v=5" defer></script>
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
 <script data-goatcounter="https://brahms.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -172,7 +172,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
  "observeTitre": "A observe et coche ce que B a fait"
 }</script></div>
 </template>
-<script src="assets/cps_moi.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
 <script>
 (function(){
   var scene=document.getElementById('scene');
@@ -180,9 +180,27 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
   function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
   function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
   function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
+  /* Lecture à voix haute : tout ce qui est affiché sur la carte (consigne, cas, choix proposés, retour). */
+  function lireScene(){
+    var parts=[];
+    scene.querySelectorAll('.hero h1,.hero p,.teach,.q,.txt,.bubble,.rel,.opt,.imgopt img,.chip > span,.msg,.recap li').forEach(function(e){
+      if(e.closest && e.closest('[data-cps-moi]')) return;
+      var t=(e.tagName==='IMG')?(e.getAttribute('alt')||''):e.textContent;
+      t=String(t).replace(/[✓✗]/g,'').replace(/\s+/g,' ').trim(); if(!t) return;
+      if(e.classList.contains('opt') || e.tagName==='IMG' || e.parentNode.classList.contains('chip')) t='Choix : '+t;
+      if(!/[.!?…:»]$/.test(t)) t+='.';
+      parts.push(t);
+    });
+    speak(parts.join(' '));
+  }
+  function sayBtn(){ return '<button class="say" type="button">Écouter</button>'; }
+  /* Retours : un signal net au début (« Oui. » ou « Pas tout à fait. »). */
+  function nu(t){ return String(t||'').replace(/<[^>]+>/g,'').trim(); }
+  function oui(t){ return /^(Oui|Bravo|Exact)/.test(nu(t)) ? t : 'Oui. '+t; }
+  function non(t){ return /^(Pas |Non|Attention)/.test(nu(t)) ? t : 'Pas tout à fait. '+t; }
   function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
 
-  var HERO={title:"Dire sans blesser", sub:"Compétence S1.1 · Santé publique France 2025"};
+  var HERO={title:"Dire sans blesser", sub:"Se faire comprendre sans casser la relation."};
   var STEPS=[
     { type:'intro', text:"Bien communiquer, c’est se faire comprendre <strong>sans casser la relation</strong>. Une même idée peut se dire d’une façon qui <strong>blesse</strong>, ou qui <strong>passe</strong>. Entraîne-toi à faire la différence." },
 
@@ -191,10 +209,10 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
       q:"Pour être entendu sans blesser, mieux vaut…",
       options:[
         {l:"dire calmement ce que je ressens et ce que je veux",ok:true},
-        {l:"insulter un peu, pour me faire respecter",ok:false},
+        {l:"parler fort pour qu’on me prenne au sérieux",ok:false},
         {l:"dire « tu fais toujours tout de travers »",ok:false}
       ],
-      wrong:"Pas tout à fait. L’insulte et le « toujours » braquent l’autre.",
+      wrong:"Pas tout à fait. Parler fort ou dire « toujours », ça braque l’autre.",
       good:"Oui. Tu dis ton ressenti et ta demande, sans attaquer l’autre." },
 
     { type:'sort',
@@ -205,7 +223,9 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
         {l:"« T’es vraiment nul, tu comprends jamais rien. »",v:'blesse',ex:"Ça blesse : un jugement et un « jamais ». L’autre se braque."},
         {l:"« Là, j’ai pas compris. Tu peux réexpliquer ? »",v:'passe',ex:"Ça passe : c’est clair, calme, sans attaque."},
         {l:"« Tu m’as coupé, ça m’énerve. J’aimerais finir. »",v:'passe',ex:"Ça passe : tu dis le fait, ton ressenti et ta demande."},
-        {l:"« C’est toujours toi qui décides, t’es égoïste ! »",v:'blesse',ex:"Ça blesse : un « toujours » et un jugement."}
+        {l:"« C’est toujours toi qui décides, t’es égoïste ! »",v:'blesse',ex:"Ça blesse : un « toujours » et un jugement."},
+        {l:"« Je trouve que t’es vraiment pénible. »",v:'blesse',ex:"Ça blesse : la phrase commence par « je », mais c’est un jugement sur la personne."},
+        {l:"« J’ai besoin de calme pour réviser. Tu peux baisser le son ? »",v:'passe',ex:"Ça passe : tu dis ton besoin et tu fais une demande claire."}
       ] },
 
     { type:'cases',
@@ -228,20 +248,22 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
 
     { type:'dialog',
       title:"La conversation",
-      intro:"Hugo devait t’attendre à la sortie, mais il est parti sans toi. Tu le retrouves. À chaque étape, choisis quoi dire. Observe la <strong>relation</strong>.",
+      visages:[{min:60,img:"assets/cps/v2/autres/s1-1j-malik-ouvert.jpg",alt:"Malik se gratte la nuque avec un sourire gêné. Il te regarde, ouvert à la discussion."},{min:0,img:"assets/cps/v2/autres/s1-1j-malik-braque.jpg",alt:"Malik croise les bras et regarde ailleurs, la bouche pincée. Il s’est fermé."}],
+        img:"assets/cps/v2/autres/s1-1j-malik-sortie-lycee.jpg", alt:"Devant le portail du lycée, Malik arrive, les mains dans les poches. Il te voit et a l’air un peu surpris.",
+      intro:"Malik devait t’attendre à la sortie, mais il est parti sans toi. Tu le retrouves. À chaque étape, choisis quoi dire. Observe la <strong>relation</strong>.",
       start:60,
       turns:[
-        { prompt:"Tu vas voir Hugo. Que dis-tu ?",
+        { prompt:"Tu vas voir Malik. Que dis-tu ?",
           choices:[
-            {l:"« Tu m’as planté ! T’es vraiment un mauvais pote ! »",delta:-30,reply:"Hugo se braque : « Oh ça va, lâche-moi. »"},
-            {l:"« J’ai attendu pour rien, ça m’a saoulé. Il s’est passé quoi ? »",delta:15,reply:"Hugo : « Désolé, j’avais zappé. J’aurais dû te prévenir. »"},
-            {l:"« …Non, rien, laisse tomber. »",delta:-5,reply:"Hugo : « Ah, ok. » Tu restes énervé, et il ne comprend pas."}
+            {l:"« Tu m’as planté ! T’es vraiment un mauvais pote ! »",delta:-30,reply:"Malik se braque : « Oh ça va, lâche-moi. »"},
+            {l:"« J’ai attendu pour rien, ça m’a saoulé. Il s’est passé quoi ? »",delta:15,reply:"Malik : « Désolé, j’avais zappé. J’aurais dû te prévenir. »"},
+            {l:"« …Non, rien, laisse tomber. »",delta:-5,reply:"Malik : « Ah, ok. » Tu restes en colère, et il ne comprend pas."}
           ] },
         { prompt:"La discussion continue. Que dis-tu ?",
           choices:[
-            {l:"« La prochaine fois, envoie-moi un message, ok ? »",delta:15,reply:"Hugo : « Ok, promis, je ferai attention. »"},
-            {l:"« De toute façon, on peut jamais compter sur toi. »",delta:-25,reply:"Hugo s’énerve : « Si c’est comme ça, tant pis ! »"},
-            {l:"« Bon, laisse, c’est pas grave… »",delta:-5,reply:"Hugo : « Ok. » Le malaise reste un peu."}
+            {l:"« La prochaine fois, envoie-moi un message, ok ? »",delta:15,reply:"Malik : « Ok, promis, je ferai attention. »"},
+            {l:"« De toute façon, on peut jamais compter sur toi. »",delta:-25,reply:"Malik s’énerve : « Si c’est comme ça, tant pis ! »"},
+            {l:"« Bon, laisse, c’est pas grave… »",delta:-5,reply:"Malik : « Ok. » Le malaise reste un peu."}
           ] }
       ],
       good:"Tu as dit les choses sans casser la relation. Le problème est posé, et l’amitié tient.",
@@ -269,20 +291,20 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
 
     if(s.type==='intro'){
-      scene.innerHTML='<div class="hero"><h1>'+HERO.title+'</h1><p>'+HERO.sub+'</p></div><div class="card">'+pic(s.img,s.alt)+'<p class="txt">'+s.text+'</p></div>';
-      var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
+      scene.innerHTML='<div class="hero"><h1>'+HERO.title+'</h1><p>'+HERO.sub+'</p></div><div class="card">'+sayBtn()+pic(s.img,s.alt)+'<p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=lireScene; var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
     }
 
     if(s.type==='notion'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div>'+pic(s.img,s.alt)+'<div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
       shuffle(s.options).forEach(function(o){
         var b=document.createElement('button'); b.className='opt'; b.innerHTML=o.l;
         b.onclick=function(){
           if(done)return;
-          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
-          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+s.wrong+' <strong>Réessaie.</strong></div>'; }
+          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(s.good)+'</div>'; fb.appendChild(continueBtn()); }
+          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(s.wrong)+' <strong>Réessaie.</strong></div>'; }
         };
         opts.appendChild(b);
       });
@@ -293,7 +315,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='sort'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="so"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#so');
       function drawItem(){
         var it=s.items[j];
@@ -306,7 +328,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             var ok=(b.getAttribute('data-v')===it.v);
             area.querySelectorAll('.opt').forEach(function(x){ x.disabled=true; if(x.getAttribute('data-v')===it.v) x.classList.add('ok'); });
             if(!ok) b.classList.add('no');
-            fb.innerHTML='<div class="msg '+(ok?'good':'bad')+'">'+(ok?'✓ ':'✗ ')+it.ex+'</div>';
+            fb.innerHTML='<div class="msg '+(ok?'good':'bad')+'">'+(ok?'✓ '+oui(it.ex):'✗ '+non(it.ex))+'</div>';
             var last=(j>=s.items.length-1);
             fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1); } else { j++; drawItem(); } }));
           };
@@ -319,7 +341,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='cases'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="cc"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#cc');
       function drawCase(){
         var it=s.items[j];
@@ -330,8 +352,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           var b=document.createElement('button'); b.className='opt'; b.innerHTML=o.l;
           b.onclick=function(){
             if(done)return;
-            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+o.fb+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawCase();} })); }
-            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+o.fb+' <strong>Réessaie.</strong></div>'; }
+            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(o.fb)+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawCase();} })); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(o.fb)+' <strong>Réessaie.</strong></div>'; }
           };
           opts.appendChild(b);
         });
@@ -344,7 +366,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='imagepick'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div id="ip"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+(s.items[j]?s.items[j].q:'')); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#ip');
       function drawPick(){
         var it=s.items[j];
@@ -355,8 +377,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           b.innerHTML='<img src="'+esc(o.img)+'" alt="'+esc(o.alt)+'" loading="lazy">';
           b.onclick=function(){
             if(done)return;
-            if(o.ok){ done=true; box.querySelectorAll('.imgopt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+it.ex+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawPick();} })); }
-            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+(o.fb||it.bad)+' <strong>Réessaie.</strong></div>'; }
+            if(o.ok){ done=true; box.querySelectorAll('.imgopt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(it.ex)+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawPick();} })); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(o.fb||it.bad)+' <strong>Réessaie.</strong></div>'; }
           };
           box.appendChild(b);
         });
@@ -369,7 +391,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='order'){
       var expect=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><ol class="slots"></ol><div class="pool"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var slots=scene.querySelector('.slots'), pool=scene.querySelector('.pool'), fb=scene.querySelector('.fb');
       s.steps.forEach(function(){ var li=document.createElement('li'); li.className='slot'; slots.appendChild(li); });
       shuffle(s.steps.map(function(st,k){ return {st:st,k:k}; })).forEach(function(o){
@@ -381,10 +403,10 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             b.disabled=true; b.classList.add('used');
             var li=slots.children[expect]; li.classList.add('full'); li.innerHTML=pic(o.st.img,o.st.alt)+'<span>'+o.st.l+'</span>';
             expect++;
-            if(expect>=s.steps.length){ fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
+            if(expect>=s.steps.length){ fb.innerHTML='<div class="msg good">✓ '+oui(s.good)+'</div>'; fb.appendChild(continueBtn()); }
             else fb.innerHTML='';
           } else {
-            fb.innerHTML='<div class="msg bad">'+s.wrong+'</div>';
+            fb.innerHTML='<div class="msg bad">'+non(s.wrong)+'</div>';
           }
         };
         pool.appendChild(b);
@@ -395,9 +417,9 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='dialog'){
       var t=0, rel=s.start;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="q">'+s.title+'</div>'+pic(s.img,s.alt)+'<p class="txt" style="font-weight:600;font-size:1rem">'+s.intro+'</p><div class="rel"></div><div id="dz"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.intro); };
+      scene.querySelector('.say').onclick=lireScene;
       var relEl=scene.querySelector('.rel'), dz=scene.querySelector('#dz');
-      function paintRel(){ var e= rel>=66?'Relation : bonne': (rel>=33?'Relation : tendue':'Relation : fragile'); relEl.textContent=e; }
+      function paintRel(){ var J=s.jauge||['Relation : bonne','Relation : tendue','Relation : fragile']; relEl.textContent= rel>=66?J[0]:(rel>=33?J[1]:J[2]); }
       function drawTurn(){
         paintRel();
         var tn=s.turns[t];
@@ -410,7 +432,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;});
             b.classList.add(c.delta>0?'ok':'no');
             rel=Math.max(0,Math.min(100,rel+c.delta)); paintRel();
-            fb.innerHTML='<div class="bubble"><span class="who">Réponse</span>'+c.reply+'</div>';
+            fb.innerHTML=(function(){ var v=(s.visages||[]).filter(function(x){ return rel>=x.min; })[0]; return v?pic(v.img,v.alt):''; })()+'<div class="bubble"><span class="who">Réponse</span>'+c.reply+'</div>';
             var nb=document.createElement('button'); nb.className='btn';
             if(t>=s.turns.length-1){ nb.textContent='Voir le résultat →'; nb.onclick=function(){ showEnd(); }; }
             else { nb.textContent='Continuer la discussion →'; nb.onclick=function(){ t++; drawTurn(); }; }
@@ -440,11 +462,12 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     }
 
     if(s.type==='bilan'){
-      var h='<div class="hero"><h1>'+s.title+'</h1><p>'+s.sub+'</p></div><div class="card"><p class="txt" style="font-size:1rem;font-weight:800;color:#6d28d9">Ce que tu as appris :</p><ul class="recap">';
+      var h='<div class="hero"><h1>'+s.title+'</h1><p>'+s.sub+'</p></div><div class="card">'+sayBtn()+'<p class="txt" style="font-size:1rem;font-weight:800;color:#6d28d9">Ce que tu as appris :</p><ul class="recap">';
       s.recap.forEach(function(r){ h+='<li>'+r+'</li>'; });
       h+='</ul></div>';
       scene.innerHTML=h;
       var c=scene.querySelector('.card');
+      c.querySelector('.say').onclick=lireScene;
       moiBloc('moi-fin', c);
       var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
       var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);

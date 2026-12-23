@@ -4,7 +4,7 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS C2.4 — Savoir demander de l'aide</title>
+<title>À qui demander de l'aide ?</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
@@ -56,7 +56,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 .jimgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 <link rel="stylesheet" href="assets/acces.css?v=5">
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <script src="assets/acces.js?v=5" defer></script>
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
@@ -65,27 +65,44 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 <body>
 <div class="wrap">
   <a class="back" href="index.html">← Accueil</a>
-  <div data-cps-moi="retour" data-code="C2.4" data-titre="Savoir demander de l’aide" data-fam="Penser et agir"></div>
+  <div data-cps-moi="retour" data-code="C2.4" data-titre="À qui demander de l’aide ?" data-fam="Penser et agir"></div>
   <div class="prog"><div class="label" id="proglabel"></div><div class="track"><i id="progbar"></i></div></div>
   <div id="scene"></div>
 </div>
-<script src="assets/cps_moi.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
 <script>
 (function(){
-  var MOI={code:"C2.4", titre:"Savoir demander de l’aide", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Poser une question quand je ne comprends pas", "Utiliser ma phrase de demande avec un adulte", "Enregistrer le 3114 et le 3018 dans mon téléphone"]}, duo:{"duree": "10 minutes", "situation": "En cours, tu ne comprends pas une consigne importante. Le professeur est occupé.", "roleA": "Tu fais ta demande d’aide : tu demandes un moment, tu dis la difficulté, tu dis ce que tu attends.", "roleB": "Tu joues le professeur. Tu écoutes, puis tu reformules la demande.", "observe": ["A attend un moment adapté", "A dit sa difficulté clairement", "A dit ce qu’il attend"]}};
+  var MOI={code:"C2.4", titre:"À qui demander de l’aide ?", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Poser une question quand je ne comprends pas", "Utiliser ma phrase de demande avec un adulte", "Enregistrer le 3114 et le 3018 dans mon téléphone"]}, duo:{"duree": "10 minutes", "situation": "En cours, tu ne comprends pas une consigne importante. Le professeur est occupé.", "roleA": "Tu fais ta demande d’aide : tu demandes un moment, tu dis la difficulté, tu dis ce que tu attends.", "roleB": "Tu joues le professeur. Tu écoutes, puis tu redis la demande avec tes mots.", "observeTitre": "B observe A, puis coche ce que A a fait", "observe": ["A attend un bon moment pour demander", "A dit sa difficulté clairement", "A dit ce qu’il ou elle attend"]}};
   var scene=document.getElementById('scene');
   var idx=0;
   function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
   function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
+
+  /* Écouter : lit tout ce qui est visible dans la carte (situation, question, réponses proposées, retour). */
+  function lireCarte(btn){
+    var card=btn && btn.closest ? btn.closest('.card') : null; if(!card) return '';
+    var out=[]; var w=document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
+    var n; while((n=w.nextNode())){
+      var p=n.parentElement; if(!p) continue;
+      if(p.closest('.say,.btn,.rev,script,style,[data-cps-moi],.moi-fin-bloc')) continue;
+      if(!p.getClientRects().length) continue;
+      var t=n.nodeValue.replace(/\s+/g,' ').trim(); if(!t || t==='✓' || t==='✗') continue;
+      t=t.replace(/^[✓✗]\s*/,'');
+      var opt=p.closest('.opt,.chip,.arg,.mitem,li');
+      if(opt && !/[.!?:…»]$/.test(t)) t+='.';
+      out.push(t);
+    }
+    return out.join(' ').replace(/\s+([.,])/g,'$1');
+  }
   function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
   function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
   function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
 
   var STEPS=[
-    { type:'intro', text:"Personne ne s’en sort seul sur tout. Demander de l’aide n’est <strong>pas une faiblesse</strong>. Encore faut-il savoir <strong>à qui</strong>, et <strong>comment</strong>." },
+    { type:'intro', text:"Personne ne réussit tout sans aide. Demander de l’aide n’est <strong>pas une faiblesse</strong>. Encore faut-il savoir <strong>à qui</strong>, et <strong>comment</strong>." },
 
     { type:'notion',
-      teach:"Quand tu es bloqué, demander de l’aide est une <strong>bonne idée</strong> : c’est souvent en demandant qu’on avance.",
+      teach:"Quand tu bloques, demander de l’aide est une <strong>bonne idée</strong> : c’est souvent en demandant qu’on avance.",
       q:"Demander de l’aide, c’est…",
       options:[
         {l:"une faiblesse à cacher",ok:false},
@@ -93,20 +110,20 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
         {l:"un bon moyen d’avancer",ok:true}
       ],
       wrong:"Pas tout à fait. Demander n’est ni une honte ni un dérangement.",
-      good:"Exactement. Bien demander, c’est te donner les moyens de réussir." },
+      good:"Oui. Bien demander, c’est te donner les moyens de réussir." },
 
     { type:'match',
       teach:"Selon le problème, on ne demande pas à la même personne. Relie chaque situation à la <strong>bonne personne</strong>.",
       q:"Clique une situation, puis la personne qui peut aider.",
       left:[
         {k:0,t:"On me harcèle au lycée ou en ligne"},
-        {k:1,t:"Je me suis blessé, je me sens mal"},
+        {k:1,t:"Je me suis fait mal, je ne me sens pas bien"},
         {k:2,t:"Je ne comprends pas le cours de maths"},
         {k:3,t:"Une dispute avec un camarade dure depuis des semaines"}
       ],
       right:[
         {k:2,t:"Le professeur de maths"},
-        {k:0,t:"Le CPE ou le 3018"},
+        {k:0,t:"Le ou la CPE, ou le 3018"},
         {k:3,t:"Le professeur principal"},
         {k:1,t:"L’infirmier ou l’infirmière scolaire"}
       ],
@@ -121,7 +138,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
           options:[
             {l:"« J’ai rien compris, c’est nul. »",good:false,fb:"Ce n’est ni poli ni clair : on ne sait pas ce qu’il te faut."},
             {l:"« Pardon, vous pouvez réexpliquer la consigne ? »",good:true,fb:"Oui : poli, clair, et tu dis ce qu’il te faut."},
-            {l:"Je ne dis rien et je reste bloqué.",good:false,fb:"Rester bloqué sans demander, c’est te priver d’aide."}
+            {l:"Je ne dis rien et j’attends la fin du cours.",good:false,fb:"Pas tout à fait : sans demander, tu te prives d’aide et tu perds du temps."}
           ] },
         { text:"Tu veux l’aide d’un camarade sur un exercice.",
           options:[
@@ -129,104 +146,103 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
             {l:"« Donne-moi tes réponses. »",good:false,fb:"Copier n’est pas demander de l’aide. Tu n’apprends rien."},
             {l:"« Tu m’expliques celui-là ? »",good:true,fb:"Oui : tu demandes à comprendre, simplement."}
           ] },
-        { text:"Tu bloques depuis vingt minutes. Une voix dit : « si je demande, on va me prendre pour un nul ».",
+        { text:"Tu bloques depuis vingt minutes. Une petite voix te dit : « si je demande, on va se moquer de moi ».",
           options:[
             {l:"Je demande quand même",good:true,fb:"Oui : cette pensée est un avis, pas un fait. Demander te fait avancer."},
-            {l:"Je reste bloqué pour ne pas avoir l’air bête",good:false,fb:"Tu perds du temps et l’aide dont tu as besoin."},
+            {l:"Je n’ose pas, pour ne pas avoir l’air bête",good:false,fb:"Tu perds du temps et l’aide dont tu as besoin."},
             {l:"Je copie discrètement sur le voisin",good:false,fb:"Tu n’apprends rien, et le problème reste entier."}
           ] }
       ] },
 
     { type:'cases',
-      teach:"Face à un danger, d’abord tu <strong>protèges</strong> : tu arrêtes la machine. Ensuite tu <strong>alertes</strong> les secours.",
+      teach:"Face à un danger, d’abord tu <strong>protèges</strong> : tu écartes le danger, sans te mettre en danger. Ensuite tu <strong>alertes</strong> les secours.",
       imgs:[
-        {src:"assets/cps/cognitif/urgence-arret-machine.jpg",alt:"Malik appuie sur le gros bouton rouge d’arrêt d’urgence d’une machine."},
+        {src:"assets/cps/v2/moi/c2-4-proteger-feu-casserole.jpg",alt:"Dans la cuisine, Malik coupe le gaz et pose un couvercle sur la casserole qui a pris feu, le bras tendu."},
         {src:"assets/cps/cognitif/urgence-appel-secours.jpg",alt:"Julie téléphone, calme. Elle lève une main pour faire signe."}
       ],
       q:"Que fais-tu ?",
       items:[
-        { text:"Sur ton lieu de stage, la main d’un collègue est coincée dans une machine qui tourne. Que fais-tu d’abord ?",
+        { text:"Dans ta rue, une dame âgée est tombée sur la route. Des voitures arrivent. Que fais-tu d’abord ?",
           options:[
-            {l:"J’appelle le 15 tout de suite",good:false,fb:"Alerter, oui, mais après. La machine tourne encore : tu protèges d’abord."},
-            {l:"J’appuie sur l’arrêt d’urgence",good:true,fb:"Oui : tu protèges d’abord. La machine s’arrête, le danger aussi."},
-            {l:"Je tire sa main pour la dégager",good:false,fb:"La machine tourne : tu risques d’être blessé aussi."}
+            {l:"J’appelle le 15 depuis le trottoir",good:false,fb:"Pas tout à fait : alerter, oui, mais après. Les voitures arrivent : tu protèges d’abord."},
+            {l:"Avec un passant, je fais signe aux voitures de s’arrêter",good:true,fb:"Oui : tu protèges d’abord. Les voitures s’arrêtent, le danger aussi."},
+            {l:"Je la relève vite pour la mettre sur le trottoir",good:false,fb:"Pas tout à fait : la relever peut aggraver une blessure. D’abord, arrête les voitures."}
           ] },
-        { text:"La machine est arrêtée. Sa main est toujours coincée. Que fais-tu maintenant ?",
+        { text:"Les voitures sont arrêtées. La dame a très mal à la hanche. Elle ne peut pas se lever. Que fais-tu maintenant ?",
           options:[
-            {l:"Je dégage sa main moi-même",good:false,fb:"Bouger la victime peut aggraver la blessure."},
-            {l:"J’attends le retour du responsable",good:false,fb:"Chaque minute compte : tu alertes tout de suite."},
-            {l:"J’appelle le 15, puis le responsable",good:true,fb:"Oui : tu as protégé, maintenant tu alertes."}
+            {l:"Je l’aide à se lever pour marcher",good:false,fb:"Pas tout à fait : la faire bouger peut aggraver la blessure."},
+            {l:"J’attends qu’un adulte passe",good:false,fb:"Pas tout à fait : chaque minute compte. Tu alertes tout de suite."},
+            {l:"J’appelle le 15 et je reste près d’elle",good:true,fb:"Oui : tu as protégé, maintenant tu alertes. Tu la rassures en attendant."}
           ] }
       ] },
-
     { type:'cases',
-      teach:"Les numéros d’urgence : <strong>15</strong> SAMU, <strong>18</strong> pompiers, <strong>17</strong> police, <strong>112</strong> dans toute l’Europe, <strong>114</strong> par SMS si tu ne peux pas parler, <strong>119</strong> enfance en danger, <strong>3018</strong> cyberharcèlement, <strong>3114</strong> prévention du suicide (gratuit, 24 h/24).",
+      teach:"Les 4 numéros d’urgence : <strong>15</strong> SAMU (santé), <strong>18</strong> pompiers (incendie, accident), <strong>17</strong> police (violence), <strong>112</strong> partout en Europe. Si quelqu’un va très mal : <strong>3114</strong>. Et aussi : <strong>114</strong> par SMS si tu ne peux pas parler, <strong>119</strong> enfance en danger, <strong>3018</strong> harcèlement sur internet.",
       q:"Quel numéro appelles-tu ?",
       items:[
         { text:"Un début d’incendie dans le local poubelles de ton immeuble.",
           options:[
             {l:"18",good:true,fb:"Oui : le 18, ce sont les pompiers."},
-            {l:"119",good:false,fb:"Le 119, c’est pour un enfant en danger."},
-            {l:"3018",good:false,fb:"Le 3018, c’est pour le cyberharcèlement."}
+            {l:"15",good:false,fb:"Pas tout à fait : le 15, c’est pour un problème de santé. Pour un incendie, c’est le 18."},
+            {l:"17",good:false,fb:"Pas tout à fait : le 17, c’est la police. Pour un incendie, c’est le 18."}
           ] },
         { text:"Une camarade s’effondre et ne répond plus.",
           options:[
-            {l:"17",good:false,fb:"Le 17, c’est la police. Ici, c’est un problème de santé."},
+            {l:"17",good:false,fb:"Pas tout à fait : le 17, c’est la police. Ici, c’est un problème de santé."},
             {l:"15",good:true,fb:"Oui : le 15, c’est le SAMU, pour les urgences de santé."},
-            {l:"3018",good:false,fb:"Le 3018, c’est pour le cyberharcèlement."}
+            {l:"114",good:false,fb:"Pas tout à fait : le 114 sert si tu ne peux pas parler. Ici, tu peux appeler."}
           ] },
         { text:"Une bagarre violente éclate devant le lycée.",
           options:[
-            {l:"119",good:false,fb:"Le 119, c’est pour un enfant en danger."},
-            {l:"15",good:false,fb:"Le 15, c’est pour la santé. Ici, il faut arrêter la violence."},
+            {l:"18",good:false,fb:"Pas tout à fait : le 18, c’est pour un incendie ou un accident."},
+            {l:"15",good:false,fb:"Pas tout à fait : le 15, c’est pour la santé. Ici, il faut arrêter la violence."},
             {l:"17",good:true,fb:"Oui : le 17, c’est la police, pour les violences."}
           ] },
         { text:"En voyage en Espagne, tu vois un accident de la route.",
           options:[
             {l:"112",good:true,fb:"Oui : le 112 marche dans toute l’Europe."},
-            {l:"114",good:false,fb:"Le 114, c’est par SMS, si tu ne peux pas parler."},
-            {l:"3018",good:false,fb:"Le 3018, c’est pour le cyberharcèlement."}
+            {l:"15",good:false,fb:"Pas tout à fait : le 15 marche en France. En Espagne, c’est le 112."},
+            {l:"18",good:false,fb:"Pas tout à fait : le 18 marche en France. En Espagne, c’est le 112."}
           ] },
         { text:"Tu dois alerter les secours, mais tu ne peux pas parler au téléphone.",
           options:[
-            {l:"112",good:false,fb:"Le 112 est un appel vocal. Ici, tu ne peux pas parler."},
+            {l:"112",good:false,fb:"Pas tout à fait : au 112, il faut parler. Ici, tu ne peux pas."},
             {l:"114",good:true,fb:"Oui : au 114, tu écris par SMS."},
-            {l:"18",good:false,fb:"Le 18 est un appel vocal. Ici, tu ne peux pas parler."}
+            {l:"18",good:false,fb:"Pas tout à fait : au 18, il faut parler. Ici, tu ne peux pas."}
           ] },
         { text:"Un enfant de ton immeuble est souvent frappé chez lui.",
           options:[
-            {l:"3018",good:false,fb:"Le 3018, c’est pour le cyberharcèlement."},
-            {l:"114",good:false,fb:"Le 114, c’est par SMS, si tu ne peux pas parler."},
-            {l:"119",good:true,fb:"Oui : le 119, c’est pour un enfant en danger."}
+            {l:"3114",good:false,fb:"Pas tout à fait : le 3114, c’est quand quelqu’un pense au suicide."},
+            {l:"114",good:false,fb:"Pas tout à fait : le 114, c’est par SMS, si tu ne peux pas parler."},
+            {l:"119",good:true,fb:"Oui : le 119, c’est pour un enfant en danger. Gratuit, jour et nuit."}
           ] },
         { text:"Des photos de toi circulent en ligne, avec des insultes.",
           options:[
-            {l:"3018",good:true,fb:"Oui : le 3018 aide en cas de cyberharcèlement. Gratuit et confidentiel."},
-            {l:"18",good:false,fb:"Le 18, ce sont les pompiers."},
-            {l:"119",good:false,fb:"Le 119, c’est pour un enfant en danger."}
+            {l:"3018",good:true,fb:"Oui : le 3018 aide en cas de harcèlement sur internet. Gratuit et confidentiel."},
+            {l:"3114",good:false,fb:"Pas tout à fait : le 3114, c’est quand quelqu’un pense au suicide."},
+            {l:"119",good:false,fb:"Pas tout à fait : le 119, c’est pour un enfant frappé ou maltraité. Pour des photos en ligne, c’est le 3018."}
           ] }
       ] },
-
-    { type:'moi', spec:{"tag": "Et moi ?", "title": "Ma demande d’aide", "intro": "Pense à une difficulté où une aide te serait utile. Tu n’as pas à la raconter.", "steps": [{"kind": "choix", "q": "À qui pourrais-tu demander ?", "carnet": "À qui je peux demander", "multi": true, "opts": ["Mon professeur principal", "Le ou la CPE", "L’infirmier ou l’infirmière scolaire", "Mon tuteur de stage", "Une personne de ma famille", "Un camarade de confiance"], "autre": true}, {"kind": "phrase", "q": "Construis ta phrase de demande.", "carnet": "Ma phrase pour demander de l’aide", "parts": [{"t": "Est-ce que je peux vous parler ? J’ai besoin d’aide pour"}, {"label": "Ma difficulté", "opts": ["comprendre une consigne", "m’organiser", "un souci en stage", "un souci avec un camarade"], "libre": true}, {"t": ". Je voudrais"}, {"label": "Ce que je demande", "opts": ["une explication", "un conseil", "un rendez-vous"], "libre": true}, {"t": "."}], "criteres": ["Je demande d’abord si la personne est disponible", "Je dis ma difficulté en une phrase", "Je dis ce que j’attends"]}], "fin": "Tu peux relire cette phrase avant d’aller voir la personne."} },
+    { type:'moi', spec:{"tag": "Et moi ?", "title": "Ma demande d’aide", "intro": "Pense à une difficulté où une aide te serait utile. Tu n’as pas à la raconter.", "steps": [{"kind": "choix", "q": "À qui pourrais-tu demander ?", "carnet": "À qui je peux demander", "multi": true, "opts": ["Mon professeur principal", "Le ou la CPE", "L’infirmier ou l’infirmière scolaire", "Mon tuteur ou ma tutrice de stage", "Une personne de ma famille", "Un camarade de confiance"], "autre": true}, {"kind": "phrase", "q": "Construis ta phrase de demande.", "carnet": "Ma phrase pour demander de l’aide", "parts": [{"t": "Est-ce que je peux vous parler ? J’ai besoin d’aide pour"}, {"label": "Ma difficulté", "opts": ["comprendre une consigne", "m’organiser", "un souci en stage", "un souci avec un camarade"], "libre": true}, {"t": ". Je voudrais"}, {"label": "Ce que je demande", "opts": ["une explication", "un conseil", "un rendez-vous"], "libre": true}, {"t": "."}], "criteres": ["Je demande d’abord si la personne est disponible", "Je dis ma difficulté en une phrase", "Je dis ce que j’attends"]}], "fin": "Tu peux relire cette phrase avant d’aller voir la personne."} },
 
     { type:'bilan',
       recap:[
         "Je choisis la <strong>bonne personne</strong> selon mon problème.",
         "Je fais une demande <strong>claire et polie</strong> : je dis ce dont j’ai besoin.",
-        "Face à un danger : je <strong>protège</strong>, puis j’<strong>alerte</strong> le bon numéro."
+        "Face à un danger : je <strong>protège</strong>, puis j’<strong>alerte</strong> le bon numéro (15, 18, 17, 112)."
       ] }
   ];
   function render(){
     var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
 
     if(s.type==='intro'){
-      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>Savoir demander de l’aide</h1><p>Compétence C2.4</p></div><div class="card"><p class="txt">'+s.text+'</p></div>';
+      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>À qui demander de l’aide ?</h1><p>Un petit jeu pour t’entraîner.</p></div><div class="card"><button class="say">Écouter</button><p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
     }
 
     if(s.type==='notion'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
       shuffle(s.options).forEach(function(o){
         var b=document.createElement('button'); b.className='opt'; b.textContent=o.l;
@@ -242,7 +258,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 
     if(s.type==='match'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q" style="font-size:1rem">'+s.q+'</div><div class="match"><div class="mcol" id="ml"><div class="mhead">Situation</div></div><div class="mcol" id="mr"><div class="mhead">Qui peut aider</div></div></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var ml=scene.querySelector('#ml'), mr=scene.querySelector('#mr'), fb=scene.querySelector('.fb');
       var selLeft=null, pairsLeft=0;
       shuffle(s.left).forEach(function(it){
@@ -277,7 +293,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     if(s.type==='cases'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div>'+(s.imgs?'<div class="jimgs">'+s.imgs.map(function(m){return '<img class="jimg" src="'+m.src+'" alt="'+m.alt+'">';}).join('')+'</div>':'')+'<div class="q">'+s.q+'</div><div id="cc"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var area=scene.querySelector('#cc');
       function drawCase(){
         var it=s.items[j];
@@ -306,12 +322,13 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     }
 
     if(s.type==='bilan'){
-      var h='<div class="hero"><span class="ic"></span><h1>Fin de l’activité</h1><p>Savoir à qui demander, et comment.</p></div><div class="card"><div class="badge">Je sais demander</div><p class="txt" style="font-size:1rem;font-weight:800;color:#1e40af">Ce que tu as appris :</p><ul class="recap">';
+      var h='<div class="hero"><span class="ic"></span><h1>Fin de l’activité</h1><p>Savoir à qui demander, et comment.</p></div><div class="card"><button class="say">Écouter</button><div class="badge">Je sais demander</div><p class="txt" style="font-size:1rem;font-weight:800;color:#1e40af">Ce que tu as appris :</p><ul class="recap">';
       s.recap.forEach(function(r){ h+='<li>'+r+'</li>'; });
       h+='</ul></div>';
       scene.innerHTML=h;
       var c=scene.querySelector('.card');
-      if(window.CPSMoi){ var fz=document.createElement('div'); c.appendChild(fz); CPSMoi.defi(fz, MOI.defi, MOI); CPSMoi.duo(fz, MOI.duo); }
+      c.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
+      if(window.CPSMoi){ var fz=document.createElement('div'); fz.className='moi-fin-bloc'; c.appendChild(fz); CPSMoi.defi(fz, MOI.defi, MOI); CPSMoi.duo(fz, MOI.duo); }
       var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
       var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);
       return;

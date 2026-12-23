@@ -22,7 +22,7 @@ function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floo
 /* La mention « repère d’annexe » concerne l’enseignant, pas l’élève :
    elle reste dans le code (commentaire ci-dessus), pas à l’écran. */
 function mentionCode(code){
-  return 'Compétence ' + code + ' · Santé publique France 2025';
+  return ''; /* plus rien du référentiel n'est affiché aux élèves */
 }
 function speak(txt){
   try{
@@ -32,6 +32,24 @@ function speak(txt){
     u.lang='fr-FR'; u.rate=0.95;
     window.speechSynthesis.speak(u);
   }catch(e){}
+}
+function lireAvecReponses(base, shown, mot){
+  var t=stripTags(String(base||'')).trim(); mot=mot||'Réponse';
+  if(shown && shown.length){ if(t && !/[.?!:]$/.test(t)) t+='.'; shown.forEach(function(e,k){ var x=stripTags(String(e.opt.l||'')).trim(); t+=' '+mot+' '+(k+1)+' : '+x+(/[.?!…»]$/.test(x)?'':'.'); }); }
+  return t;
+}
+/* assemble des morceaux de texte en une lecture (ponctuation entre chaque) */
+function joindre(){
+  var out=[];
+  for(var k=0;k<arguments.length;k++){ var x=stripTags(String(arguments[k]==null?'':arguments[k])).trim(); if(x) out.push(/[.?!:…]$/.test(x)?x:x+'.'); }
+  return out.join(' ');
+}
+/* un retour affiché + son bouton Écouter (lit ce qui est affiché) */
+function retourEcoute(parent, cls, html){
+  var b=el('div','cps-fb '+cls, html); parent.appendChild(b);
+  var t=stripTags(noEmoji(html)).replace(/^[\u2713\u2717✓✗]\s*/,'');
+  var c=el('div','cps-ctrls'); c.appendChild(listenBtn(function(){ return t; })); parent.appendChild(c);
+  return b;
 }
 function stripTags(s){ var d=document.createElement('div'); d.innerHTML=s; return d.textContent||''; }
 function stopSpeech(){ try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){} }
@@ -157,7 +175,6 @@ Ctrl.prototype.build=function(){
   var head=el('div','cps-head');
   head.appendChild(el('h1',null,this.cfg.title||''));
   if(this.cfg.subtitle) head.appendChild(el('p',null,this.cfg.subtitle));
-  if(this.cfg.code) head.appendChild(el('span','cps-pill', mentionCode(this.cfg.code)));
   wrap.appendChild(head);
 
   var steps=el('div','cps-steps');
@@ -172,7 +189,7 @@ Ctrl.prototype.build=function(){
   app.appendChild(wrap);
 
   var foot=el('div','cps-foot');
-  foot.innerHTML='Compétence <strong>'+(this.cfg.code||'')+'</strong> · Niveau '+(this.cfg.niveau||'CAP')+'<br>D’après Santé publique France, 2025';
+  foot.innerHTML='Niveau '+(this.cfg.niveau||'CAP');
   app.appendChild(foot);
 };
 Ctrl.prototype.setStep=function(k){
@@ -228,7 +245,7 @@ RENDER.gauge=function(stage, d, ctx){
   var count=el('span','cps-count',''); head.appendChild(count); card.appendChild(head);
   var bar=el('div','cps-bar','<i></i>'); card.appendChild(bar);
   if(d.title) card.appendChild(el('div','cps-title',d.title));
-  card.appendChild(el('div','cps-instr', d.instr||'Essaie une stratégie. Regarde l’effet sur ta jauge.'));
+  card.appendChild(el('div','cps-instr', d.instr||'Essaie une façon de faire. Regarde l’effet sur ta jauge.'));
   var box=el('div',null,''); card.appendChild(box);
   var fb=el('div',null,''); card.appendChild(fb);
   stage.appendChild(card);
@@ -240,10 +257,10 @@ RENDER.gauge=function(stage, d, ctx){
     bar.firstChild.style.width=Math.round(i/sits.length*100)+'%';
     clear(box); clear(fb);
     var prompt=el('div','cps-prompt'); prompt.appendChild(el('div','tx',s.context||'')); box.appendChild(prompt);
-    var ctr=el('div','cps-ctrls'); ctr.appendChild(listenBtn(function(){ return s.audio||s.context||''; })); box.appendChild(ctr);
+    var ctr=el('div','cps-ctrls'); ctr.appendChild(listenBtn(function(){ return lireAvecReponses(joindre(s.audio||s.context||'', q), (s.strategies||[]).map(function(st){ return {opt:{l:st.l}}; })); })); box.appendChild(ctr);
     var g=el('div','cps-gauge','<div class="cps-gauge-top"><span>'+(d.label||'Ton stress')+'</span><span class="cps-gauge-val"></span></div><div class="cps-gauge-track"><i></i></div>');
     box.appendChild(g); setG(g, cur);
-    var q = combine ? (s.question||'Combine des stratégies pour descendre à '+s.target+' sur 10 ou moins.')
+    var q = combine ? (s.question||'Essaie plusieurs gestes pour descendre à '+s.target+' sur 10 ou moins.')
                     : (s.question||'Qu’est-ce que tu essaies ?');
     box.appendChild(el('div','cps-q', q));
     var opts=el('div','cps-opts'); box.appendChild(opts);
@@ -263,17 +280,17 @@ RENDER.gauge=function(stage, d, ctx){
           setG(g, cur);
           clear(fb);
           var good=(st.effect||0) < 0;
-          fb.appendChild(el('div','cps-fb '+(good?'good':'bad'), (good?'✓ ':'✗ ')+(st.fb||'')));
+          retourEcoute(fb, good?'good':'bad', (good?'✓ ':'✗ ')+(st.fb||''));
           if(cur <= s.target){
             var bs=opts.querySelectorAll('.cps-opt'); for(var k=0;k<bs.length;k++) bs[k].disabled=true;
-            fb.appendChild(el('div','cps-fb good',(s.success||'Ta jauge est redescendue. Tu peux reprendre ton activité.')));
+            retourEcoute(fb, 'good', (s.success||'Ta jauge est redescendue. Tu peux reprendre ton activité.'));
             goNext();
           }
         } else {
           setG(g, st.to);
           var calm=(st.to < s.start);
           clear(fb);
-          fb.appendChild(el('div','cps-fb '+(calm?'good':'bad'), (calm?'✓ ':'✗ ')+(st.fb||'')));
+          retourEcoute(fb, calm?'good':'bad', (calm?'✓ ':'✗ ')+(st.fb||''));
           goNext();
         }
       };
@@ -307,10 +324,11 @@ RENDER.consequence=function(stage, d, ctx){
     if(it.img) prompt.appendChild(imgEl(it.img, it.alt||''));
     if(it.context){ var c=el('div','cps-context'); c.appendChild(el('strong',null,'Situation')); c.appendChild(el('span',null,it.context)); prompt.appendChild(c); }
     stageBox.appendChild(prompt);
-    var ctr=el('div','cps-ctrls'); ctr.appendChild(listenBtn(function(){ return it.audio||it.context||''; })); stageBox.appendChild(ctr);
+    var montres=shuffle((it.choices||[]).slice());
+    var ctr=el('div','cps-ctrls'); ctr.appendChild(listenBtn(function(){ return lireAvecReponses(joindre(it.audio||it.context||'', it.question||''), montres.map(function(ch){ return {opt:{l:ch.l}}; })); })); stageBox.appendChild(ctr);
     if(it.question) stageBox.appendChild(el('div','cps-q',it.question));
     var opts=el('div','cps-opts');
-    shuffle((it.choices||[]).slice()).forEach(function(ch){
+    montres.forEach(function(ch){
       var b=el('button','cps-opt',ch.l);
       b.onclick=function(){ pick(ch); };
       opts.appendChild(b);
@@ -324,7 +342,7 @@ RENDER.consequence=function(stage, d, ctx){
     if(ch.img && img){ img.src=ch.img; img.alt=ch.alt||''; }
     if(ch.good) earned++;
     clear(fb);
-    fb.appendChild(el('div','cps-fb '+(ch.good?'good':'bad'), (ch.good?'✓ ':'✗ ')+(ch.fb||'')));
+    retourEcoute(fb, ch.good?'good':'bad', (ch.good?'✓ ':'✗ ')+(ch.fb||''));
     var last=(i>=items.length-1);
     var nb=el('button','cps-next', last?'Continuer →':'Scène suivante →');
     nb.onclick=function(){ if(last){ ctx.addScore(earned, items.length); ctx.next(); } else { i++; draw(); } };
@@ -382,7 +400,12 @@ RENDER.cardpick=function(stage, d, ctx){
   var instr=el('div','cps-instr',''); card.appendChild(instr);
   var promptBox=el('div',null,''); card.appendChild(promptBox);
   var ctrls=el('div','cps-ctrls'); card.appendChild(ctrls);
-  var listen=listenBtn(function(){ var it=items[i]; return it ? (it.audio||it.text) : ''; });
+  var affiche=null; /* l'item réellement affiché (exemple compris) */
+  var listen=listenBtn(function(){
+    var it=affiche; if(!it) return '';
+    var sit=it.audio || joindre(it.context||'', it.text ? ((it.context ? (it.speaker ? it.speaker+' dit :' : (it.phraseLabel||'La personne dit :'))+' ' : '')+it.text) : '');
+    return lireAvecReponses(joindre(count.textContent==='Exemple'?'Exemple':'', it.instr||d.instr||'', sit), buildOptions.current);
+  });
   ctrls.appendChild(listen);
   var hint=el('button','cps-hint','Indice'); ctrls.appendChild(hint);
   var optBox=el('div',null,''); card.appendChild(optBox);
@@ -497,12 +520,13 @@ RENDER.cardpick=function(stage, d, ctx){
 
   function drawDemo(){
     var demo = demoItem || items[0];
+    affiche = demo;
     count.textContent='Exemple'; instr.innerHTML=noEmoji(demo.instr || d.instr || '');
     bar.firstChild.style.width='0%'; clear(fb); hint.style.display='none';
     buildPrompt(demo);
     promptBox.insertBefore(el('div','cps-demo','<strong>Exemple</strong> — on te montre comment faire.'), promptBox.firstChild);
     buildOptions(demo, {disabled:true, reveal:true});
-    fb.appendChild(el('div','cps-fb good', '✓ '+(demo.ex||'')));
+    retourEcoute(fb, 'good', '✓ '+(demo.ex||''));
     var nb=el('button','cps-next','À toi de jouer →');
     nb.onclick=function(){ hint.style.display=''; draw(); };
     fb.appendChild(nb);
@@ -510,6 +534,7 @@ RENDER.cardpick=function(stage, d, ctx){
 
   function draw(){
     var it=items[i];
+    affiche = it;
     count.textContent=(i+1)+' / '+items.length;
     bar.firstChild.style.width=Math.round(i/items.length*100)+'%';
     instr.innerHTML=noEmoji(it.instr || d.instr || '');
@@ -527,7 +552,7 @@ RENDER.cardpick=function(stage, d, ctx){
     if(shown.length>=3){
       for(var k=0;k<shown.length;k++){ if(!shown[k].opt.ok && btns[k] && !btns[k].disabled){ btns[k].classList.add('dim'); btns[k].disabled=true; break; } }
     }
-    clear(fb); fb.appendChild(el('div','cps-fb tip','Indice : '+(it.hint || d.hint || 'Relis bien la situation (tu peux l’écouter), puis choisis.')));
+    clear(fb); retourEcoute(fb, 'tip', 'Indice : '+(it.hint || d.hint || 'Relis bien la situation (tu peux l’écouter), puis choisis.'));
   };
 
   function pick(entry,btn){
@@ -540,7 +565,10 @@ RENDER.cardpick=function(stage, d, ctx){
     if(!good){ btn.classList.remove('dim'); btn.classList.add('no'); }
     hint.disabled=true;
     clear(fb);
-    fb.appendChild(el('div','cps-fb '+(good?'good':'bad'), (good?'✓ ':'✗ ')+(entry.opt.fb ? entry.opt.fb+' ' : '')+(it.ex||'')));
+    var fbCorps=((entry.opt.fb ? entry.opt.fb+' ' : '')+(it.ex||'')).trim();
+    var fbTxt=(/^(Oui|Pas tout à fait|Non)\b/.test(stripTags(fbCorps)) ? '' : (good?'Oui. ':'Pas tout à fait. '))+fbCorps;
+    fb.appendChild(el('div','cps-fb '+(good?'good':'bad'), (good?'✓ ':'✗ ')+fbTxt));
+    var fbc=el('div','cps-ctrls'); fbc.appendChild(listenBtn(function(){ return fbTxt; })); fb.appendChild(fbc);
     var last=(i>=items.length-1);
     var nb=el('button','cps-next','Continuer →');
     nb.onclick=function(){ if(last){ ctx.addScore(earned, items.length); bar.firstChild.style.width='100%'; ctx.next(); } else { i++; draw(); } };
@@ -557,7 +585,12 @@ RENDER.match=function(stage, d, ctx){
   var card=el('div','cps-card');
   if(d.title) card.appendChild(el('div','cps-title',d.title));
   card.appendChild(el('div','cps-instr', d.instr || 'Relie chaque élément de gauche à celui de droite.'));
-  if(d.audio) card.appendChild(listenBtn(function(){ return d.audio; }));
+  var lectureMatch=function(){
+    var g=pairs.map(function(p,k){ return {opt:{l:p.img?(p.alt||p.l||''):p.l}}; });
+    var r=rights.map(function(o){ return {opt:{l:o.r}}; });
+    return lireAvecReponses(lireAvecReponses(joindre(d.audio||d.instr||'Relie chaque élément de gauche à celui de droite.'), g, 'Gauche'), r, 'Droite');
+  };
+  card.appendChild(listenBtn(function(){ return lectureMatch(); }));
   var grid=el('div','cps-match');
   var colL=el('div','cps-col'), colR=el('div','cps-col');
   grid.appendChild(colL); grid.appendChild(colR);
@@ -567,6 +600,8 @@ RENDER.match=function(stage, d, ctx){
 
   var rights=shuffle(pairs.map(function(p,idx){ return {idx:idx, r:p.r}; }));
   var selL=null, doneCount=0;
+  /* score = paires réussies du premier coup ; les reprises servent à apprendre */
+  var rate={};
   pairs.forEach(function(p,idx){
     var c=el('div','cps-cell'); c.dataset.k=idx;
     if(p.img){ c.classList.add('has-img'); var im=el('img','cps-cell-img'); im.src=p.img; im.alt=p.alt||''; im.setAttribute('loading','lazy'); c.appendChild(im); }
@@ -592,16 +627,18 @@ RENDER.match=function(stage, d, ctx){
       if(pairs[idx].ex){ flash('✓ '+pairs[idx].ex,'good'); }
       if(doneCount>=pairs.length){ finish(); }
     }else{
+      rate[selL.idx]=true;
       c.classList.add('miss'); setTimeout(function(){ c.classList.remove('miss'); },350);
       flash('✗ Pas tout à fait, essaie une autre paire.','bad');
     }
   }
-  function flash(t,cl){ clear(fb); var b=el('div','cps-fb '+cl,t); fb.appendChild(b); }
+  function flash(t,cl){ clear(fb); retourEcoute(fb, cl, t); }
   function finish(){
     clear(fb);
-    fb.appendChild(el('div','cps-fb good','✓ Tout est relié correctement.'));
+    var justes=0; for(var k=0;k<pairs.length;k++) if(!rate[k]) justes++;
+    retourEcoute(fb, 'good', '✓ Tout est relié. Du premier coup : '+justes+' sur '+pairs.length+'.');
     var nb=el('button','cps-next','Continuer →');
-    nb.onclick=function(){ ctx.addScore(pairs.length, pairs.length); ctx.next(); };
+    nb.onclick=function(){ ctx.addScore(justes, pairs.length); ctx.next(); };
     fb.appendChild(nb);
   }
   /* lecture à la demande seulement (bouton Écouter) */
@@ -615,7 +652,12 @@ RENDER.order=function(stage, d, ctx){
   var card=el('div','cps-card');
   if(d.title) card.appendChild(el('div','cps-title',d.title));
   card.appendChild(el('div','cps-instr', d.instr || 'Remets les étapes dans le bon ordre.'));
-  if(d.audio) card.appendChild(listenBtn(function(){ return d.audio; }));
+  var ordreMontre=[];
+  card.appendChild(listenBtn(function(){
+    var placees=[]; for(var k=0;k<expect;k++) placees.push(steps[k]);
+    var base=joindre(d.audio||d.instr||'Remets les étapes dans le bon ordre.', placees.length?('Déjà placé : '+placees.join(', ')):'');
+    return lireAvecReponses(base, ordreMontre.filter(function(o){ return o.idx>=expect; }).map(function(o){ return {opt:{l:o.s||stepAlts[o.idx]||''}}; }), 'Étiquette');
+  }));
   var slots=el('div','cps-slots');
   steps.forEach(function(s,idx){
     var sl=el('div','cps-slot','<span class="rk">'+(idx+1)+'</span><span class="lab"></span>');
@@ -629,7 +671,8 @@ RENDER.order=function(stage, d, ctx){
   stage.appendChild(card);
 
   var expect=0; var pts=0; var slotErr=false;
-  shuffle(steps.map(function(s,idx){ return {idx:idx,s:s}; })).forEach(function(o){
+  ordreMontre=shuffle(steps.map(function(s,idx){ return {idx:idx,s:s}; }));
+  ordreMontre.forEach(function(o){
     var chip=el('button','cps-chip'+(stepImages[o.idx]?' has-img':''));
     if(stepImages[o.idx]){
       var im=el('img','cps-chip-img');
@@ -655,7 +698,7 @@ RENDER.order=function(stage, d, ctx){
       slotErr=false; expect++;
       clear(fb);
       if(expect>=steps.length){
-        fb.appendChild(el('div','cps-fb good','✓ Tout est dans le bon ordre.'));
+        retourEcoute(fb, 'good', '✓ Tout est dans le bon ordre. Du premier coup : '+pts+' sur '+steps.length+'.');
         var nb=el('button','cps-next','Continuer →');
         nb.onclick=function(){ ctx.addScore(pts, steps.length); ctx.next(); };
         fb.appendChild(nb);
@@ -664,7 +707,7 @@ RENDER.order=function(stage, d, ctx){
       slotErr=true;
       chip.classList.add('cps-miss'); chip.style.animation='cpsshake .3s';
       setTimeout(function(){ chip.style.animation=''; },350);
-      clear(fb); fb.appendChild(el('div','cps-fb bad','✗ Ce n’est pas la prochaine étape. Quelle est la suite logique ?'));
+      clear(fb); retourEcoute(fb, 'bad', '✗ Ce n’est pas la prochaine étape. Quelle est la suite logique ?');
     }
   }
   /* lecture à la demande seulement (bouton Écouter) */
@@ -683,7 +726,8 @@ RENDER.imagepick=function(stage, d, ctx){
   var instr=el('div','cps-instr',d.instr||'Choisis la bonne image.'); card.appendChild(instr);
   var prompt=el('div','cps-prompt'); card.appendChild(prompt);
   var ctrls=el('div','cps-ctrls'); card.appendChild(ctrls);
-  var listen=listenBtn(function(){ var it=items[i]; return it ? (it.audio||it.text||d.instr||'') : ''; });
+  var montrees=[]; /* options dans l'ordre affiché */
+  var listen=listenBtn(function(){ var it=items[i]; if(!it) return ''; return lireAvecReponses(joindre(d.instr||'', it.audio||it.text||''), montrees.map(function(o){ return {opt:{l:o.l||o.alt||''}}; }), 'Image'); });
   ctrls.appendChild(listen);
   var grid=el('div','cps-image-options'); card.appendChild(grid);
   var fb=el('div',null,''); card.appendChild(fb);
@@ -696,7 +740,8 @@ RENDER.imagepick=function(stage, d, ctx){
     prompt.innerHTML='';
     if(it.text) prompt.appendChild(el('div','tx',it.text));
     clear(grid); clear(fb);
-    shuffle(it.options||[]).forEach(function(opt){
+    montrees=shuffle(it.options||[]);
+    montrees.forEach(function(opt){
       var b=el('button','cps-image-opt');
       if(!opt.l) b.classList.add('no-label');
       if(opt.img){
@@ -725,7 +770,7 @@ RENDER.imagepick=function(stage, d, ctx){
     btn.classList.add(good?'ok':'no');
     clear(fb);
     var msg = good ? (opt.ex||items[i].ex||'') : (opt.bad||items[i].bad||'Pas celle-ci. Regarde la carte entourée en vert, puis continue.');
-    fb.appendChild(el('div','cps-fb '+(good?'good':'bad'), (good?'✓ ':'✗ ')+msg));
+    retourEcoute(fb, good?'good':'bad', (good?'✓ ':'✗ ')+msg);
     var last=(i>=items.length-1);
     var nb=el('button','cps-next','Continuer →');
     nb.onclick=function(){ if(last){ ctx.addScore(earned, items.length); bar.firstChild.style.width='100%'; ctx.next(); } else { i++; draw(); } };
@@ -742,7 +787,7 @@ RENDER.bodymap=function(stage, d, ctx){
   if(d.title) card.appendChild(el('div','cps-title',d.title));
   card.appendChild(el('div','cps-instr', d.instr||'Clique sur la bonne partie du corps.'));
   var ask=el('div','cps-bodymap-ask'); card.appendChild(ask);
-  var ctrls=el('div','cps-ctrls'); ctrls.appendChild(listenBtn(function(){ return items[i]?items[i].ask:''; })); card.appendChild(ctrls);
+  var ctrls=el('div','cps-ctrls'); ctrls.appendChild(listenBtn(function(){ return items[i]?joindre(d.instr||'Clique sur la bonne partie du corps.', items[i].ask):''; })); card.appendChild(ctrls);
   var wrap=el('div','cps-bodymap');
   var im=el('img','cps-bodymap-img'); im.src=d.image; im.alt=d.alt||'silhouette du corps'; im.setAttribute('loading','lazy'); wrap.appendChild(im);
   var hot=el('div','cps-bodymap-zones'); wrap.appendChild(hot);
@@ -767,7 +812,7 @@ RENDER.bodymap=function(stage, d, ctx){
     for(var k=0;k<bs.length;k++){ bs[k].disabled=true; if(zones[k] && zones[k].ans===it.ok) bs[k].classList.add('ok'); }
     if(!good) b.classList.add('no');
     clear(fb);
-    fb.appendChild(el('div','cps-fb '+(good?'good':'bad'), (good?'✓ ':'✗ ')+(it.ex||'')));
+    retourEcoute(fb, good?'good':'bad', (good?'✓ ':'✗ ')+(it.ex||''));
     var last=(i>=items.length-1);
     var nb=el('button','cps-next','Continuer →');
     nb.onclick=function(){ if(last){ ctx.addScore(earned, items.length); ctx.next(); } else { i++; draw(); } };
@@ -783,7 +828,7 @@ RENDER.grid=function(stage, d, ctx){
   var card=el('div','cps-card');
   if(d.title) card.appendChild(el('div','cps-title',d.title));
   card.appendChild(el('div','cps-instr', d.instr||''));
-  if(d.audio) card.appendChild(listenBtn(function(){ return d.audio; }));
+  if(d.audio||d.instr) card.appendChild(listenBtn(function(){ return d.audio||d.instr; }));
   var grid=el('div','cps-grid'), fb=el('div',null,'');
   faces.forEach(function(f){
     var tile=el('button','cps-gtile');
@@ -794,12 +839,12 @@ RENDER.grid=function(stage, d, ctx){
       if(f.ok){
         tile.classList.add('on'); got++; clear(fb);
         if(got>=need){
-          fb.appendChild(el('div','cps-fb good','✓ '+(d.success||'Tu as trouvé tous les visages.')));
+          retourEcoute(fb, 'good', '✓ '+(d.success||'Tu as trouvé tous les visages.'));
           var nb=el('button','cps-next','Continuer →'); nb.onclick=function(){ ctx.addScore(Math.max(0,need-miss),need); ctx.next(); }; fb.appendChild(nb);
         }
       } else {
         tile.classList.add('off'); miss++; setTimeout(function(){ tile.classList.remove('off'); },500);
-        clear(fb); fb.appendChild(el('div','cps-fb bad','✗ '+(d.miss||'Non, ce visage ne montre pas cette émotion.')));
+        clear(fb); retourEcoute(fb, 'bad', '✗ '+(d.miss||'Non, ce visage ne montre pas cette émotion.'));
       }
     };
     grid.appendChild(tile);
@@ -831,10 +876,10 @@ RENDER.scenario=function(stage, d, ctx){
     if(s.em) sc.appendChild(el('span','em',s.em));
     sc.appendChild(el('div','tx',s.text||''));
     body.appendChild(sc);
-    body.appendChild(listenBtn(function(){ return s.audio||s.text; }));
     var opts=el('div','cps-opts');
     shownChoices=s.choices.map(function(c,ci){ return {choice:c, idx:ci}; });
     if(d.shuffleChoices !== false) shownChoices=shuffle(shownChoices);
+    body.appendChild(listenBtn(function(){ return lireAvecReponses(s.audio||s.text, shownChoices.map(function(e){ return {opt:{l:e.choice.l}}; })); }));
     shownChoices.forEach(function(entry,ci){
       var c=entry.choice;
       var b=el('button','cps-opt',c.l);
@@ -851,7 +896,9 @@ RENDER.scenario=function(stage, d, ctx){
     for(var k=0;k<btns.length;k++){ btns[k].disabled=true; if(!shownChoices[k].choice.good) btns[k].classList.add('dim'); }
     btn.classList.remove('dim'); btn.classList.add(c.good?'ok':'no');
     var conseq=el('div','cps-conseq');
-        conseq.appendChild(el('div','cps-fb '+(c.good?'good':'bad'), c.fb||''));
+        var fbAff=c.fb||''; if(fbAff && !/^(Oui|Pas tout à fait|Non)\b/.test(stripTags(fbAff))) fbAff=(c.good?'Oui. ':'Pas tout à fait. ')+fbAff;
+        conseq.appendChild(el('div','cps-fb '+(c.good?'good':'bad'), fbAff));
+    if(c.fb){ var cc=el('div','cps-ctrls'); cc.appendChild(listenBtn(function(){ return fbAff; })); conseq.appendChild(cc); }
     body.appendChild(conseq);
     var last=(i>=scenes.length-1);
     var nb=el('button','cps-next','Continuer →');
@@ -927,7 +974,7 @@ EscapeCtrl.prototype.build=function(){
   wrap.appendChild(this.mapEl);
   this.stage=el('div','cps-stage'); wrap.appendChild(this.stage);
   app.appendChild(wrap);
-  var foot=el('div','cps-foot'); foot.innerHTML='Escape game · Niveau '+(this.cfg.niveau||'CAP')+'<br>D’après Santé publique France, 2025'; app.appendChild(foot);
+  var foot=el('div','cps-foot'); foot.innerHTML='Escape game · Niveau '+(this.cfg.niveau||'CAP'); app.appendChild(foot);
 };
 EscapeCtrl.prototype.updateMap=function(){
   var locks=this.mapEl.children;
@@ -1039,7 +1086,7 @@ FlashCtrl.prototype.build=function(){
   wrap.appendChild(this.badgeRow);
   this.stage=el('div','cps-stage'); wrap.appendChild(this.stage);
   app.appendChild(wrap);
-  var foot=el('div','cps-foot'); foot.innerHTML='Flashcards émotions — Compétences psychosociales · Santé publique France 2025 · Niveau CAP'; app.appendChild(foot);
+  var foot=el('div','cps-foot'); foot.innerHTML='Révise tes émotions · Niveau CAP'; app.appendChild(foot);
 };
 FlashCtrl.prototype.resetBadges=function(){ for(var k in this.badges) this.badges[k].classList.remove('on'); };
 FlashCtrl.prototype.showCover=function(){

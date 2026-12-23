@@ -4,7 +4,7 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS S1.2 — Vraiment écouter</title>
+<title>Vraiment écouter</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
@@ -67,7 +67,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
 </style>
 <link rel="stylesheet" href="assets/acces.css?v=5">
 <script src="assets/acces.js?v=5" defer></script>
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
 <script data-goatcounter="https://brahms.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -116,7 +116,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
    "opts": [
     "Qu’est-ce que tu aimerais apprendre ?",
     "Qu’est-ce qui t’aiderait ?",
-    "Tu veux en parler à ton tuteur ?"
+    "Tu veux en parler à ton tuteur ou ta tutrice de stage ?"
    ],
    "autre": true
   },
@@ -162,7 +162,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
  ]
 }</script></div>
 </template>
-<script src="assets/cps_moi.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
 <script>
 (function(){
   var scene=document.getElementById('scene');
@@ -170,9 +170,27 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
   function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
   function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
   function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
+  /* Lecture à voix haute : tout ce qui est affiché sur la carte (consigne, cas, choix proposés, retour). */
+  function lireScene(){
+    var parts=[];
+    scene.querySelectorAll('.hero h1,.hero p,.teach,.q,.txt,.bubble,.rel,.opt,.imgopt img,.chip > span,.msg,.recap li').forEach(function(e){
+      if(e.closest && e.closest('[data-cps-moi]')) return;
+      var t=(e.tagName==='IMG')?(e.getAttribute('alt')||''):e.textContent;
+      t=String(t).replace(/[✓✗]/g,'').replace(/\s+/g,' ').trim(); if(!t) return;
+      if(e.classList.contains('opt') || e.tagName==='IMG' || e.parentNode.classList.contains('chip')) t='Choix : '+t;
+      if(!/[.!?…:»]$/.test(t)) t+='.';
+      parts.push(t);
+    });
+    speak(parts.join(' '));
+  }
+  function sayBtn(){ return '<button class="say" type="button">Écouter</button>'; }
+  /* Retours : un signal net au début (« Oui. » ou « Pas tout à fait. »). */
+  function nu(t){ return String(t||'').replace(/<[^>]+>/g,'').trim(); }
+  function oui(t){ return /^(Oui|Bravo|Exact)/.test(nu(t)) ? t : 'Oui. '+t; }
+  function non(t){ return /^(Pas |Non|Attention)/.test(nu(t)) ? t : 'Pas tout à fait. '+t; }
   function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
 
-  var HERO={title:"Vraiment écouter", sub:"Compétence S1.2 · Santé publique France 2025"};
+  var HERO={title:"Vraiment écouter", sub:"Comprendre ce que l’autre dit et ressent."};
   var STEPS=[
     { type:'intro', text:"Écouter, ce n’est pas juste se taire en attendant son tour. C’est <strong>comprendre</strong> l’autre : ce qu’il dit, et ce qu’il ressent. Entraîne-toi." },
 
@@ -201,22 +219,22 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
 
     { type:'cases',
       teach:"Le <strong>visage</strong> donne une piste sur l’émotion. Le <strong>besoin</strong>, on ne le devine pas : on le <strong>demande</strong>.",
-      q:"Quelle émotion vois-tu, et quelle question poses-tu pour vérifier son besoin ?",
+      q:"Choisis la bonne réaction.",
       items:[
-        { img:"assets/cps/scenes/scene-noa-tristesse-pause.jpg", alt:"Noa est assis seul sur un banc. Plus loin, un groupe rit.",
-          text:"À la pause, Noa est seul sur ce banc.",
+        { img:"assets/cps/emotions/carte-lina-tristesse.jpg", alt:"Lina, le regard baissé, les sourcils relevés au milieu, la bouche qui tombe. Elle se tient le bras.",
+          text:"Lina vient de lire un message : son dossier pour un appartement est refusé.",
           options:[
-            {l:"Il a l’air triste. Je lui demande : « Tu veux de la compagnie, ou tu préfères être tranquille ? »",good:true,fb:"Oui : tu nommes ce que tu vois, puis tu lui laisses dire ce dont il a besoin."},
-            {l:"Il a l’air triste. Je lui fais signe qu’il peut venir avec nous, sans insister.",good:true,fb:"C’est défendable : tu respectes son rythme. Il sait qu’il peut venir quand il veut."},
-            {l:"Il a l’air content. Je le laisse, il est bien tout seul.",good:false,fb:"Regarde son visage et sa posture : il ne va pas bien."},
-            {l:"Il a l’air en colère. Je lui dis : « Calme-toi. »",good:false,fb:"Regarde son visage : rien n’est crispé. Il a l’air abattu."}
+            {l:"Elle a l’air triste. Je lui demande : « Tu veux en parler, ou tu préfères qu’on sorte prendre l’air ? »",good:true,fb:"Oui : tu nommes ce que tu vois, puis tu lui laisses dire ce dont elle a besoin."},
+            {l:"Elle a l’air triste. Je lui dis : « T’en trouveras un autre, c’est pas grave. »",good:false,fb:"Tu as bien vu sa tristesse. Mais tu décides que ce n’est rien, sans lui demander ce qu’elle veut."},
+            {l:"Elle a l’air fatiguée. Je lui dis : « Va dormir, ça ira mieux demain. »",good:false,fb:"Regard baissé, bouche qui tombe : c’est plutôt de la tristesse. Et tu décides à sa place."},
+            {l:"Elle a l’air gênée. Je fais comme si je n’avais rien vu.",good:false,fb:"Regarde sa bouche et ses yeux : elle est triste. Et faire semblant de rien la laisse seule."}
           ] },
         { img:"assets/cps/emotions/carte-noa-colere.jpg", alt:"Noa, les sourcils froncés, la mâchoire serrée.",
           text:"Chez lui, Noa n’arrive pas à monter un meuble.",
           options:[
             {l:"Il a l’air en colère. Je lui demande : « Tu veux une pause, ou un coup de main ? »",good:true,fb:"Oui : sourcils froncés, mâchoire serrée. Ta question lui laisse dire ce qui l’aiderait."},
-            {l:"Il a l’air surpris. Je lui explique tout de suite ce qui arrive.",good:false,fb:"Regarde ses sourcils : ils sont froncés, pas relevés. Et tu ne lui demandes pas ce qu’il veut."},
-            {l:"Il a l’air d’avoir peur. Je lui dis : « T’inquiète, ça va aller. »",good:false,fb:"Ses yeux ne sont pas grands ouverts. Regarde sa mâchoire serrée."}
+            {l:"Il a l’air dégoûté. Je lui dis : « Laisse tomber ce meuble. »",good:false,fb:"Le dégoût plisse le nez. Ici, les sourcils sont froncés et la mâchoire serrée : c’est la colère."},
+            {l:"Il a l’air en colère. Je lui dis : « Calme-toi, c’est qu’un meuble. »",good:false,fb:"Tu as bien vu sa colère. Mais « calme-toi » ne l’aide pas : demande-lui ce qu’il veut."}
           ] }
       ] },
 
@@ -228,6 +246,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           options:[
             {l:"« Tu stresses parce que tu te sens pas prêt, c’est ça ? »",good:true,fb:"Oui : tu redis son ressenti et tu vérifies. Il se sent compris."},
             {l:"« Bah t’avais qu’à réviser avant, c’est tout. »",good:false,fb:"C’est un jugement : il se ferme aussitôt."},
+            {l:"« T’as encore traîné sur ton téléphone, c’est ça ? »",good:false,fb:"Ça finit par « c’est ça ? », mais c’est un reproche. Il se sent jugé."},
             {l:"« Moi aussi, j’ai plein de trucs à faire, tu sais. »",good:false,fb:"Tu ramènes tout à toi : il ne se sent pas écouté."}
           ] },
         { who:"Ta sœur te dit…", text:"« Personne ne m’écoute jamais à la maison. »",
@@ -260,20 +279,20 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
 
     if(s.type==='intro'){
-      scene.innerHTML='<div class="hero"><h1>'+HERO.title+'</h1><p>'+HERO.sub+'</p></div><div class="card">'+pic(s.img,s.alt)+'<p class="txt">'+s.text+'</p></div>';
-      var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
+      scene.innerHTML='<div class="hero"><h1>'+HERO.title+'</h1><p>'+HERO.sub+'</p></div><div class="card">'+sayBtn()+pic(s.img,s.alt)+'<p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=lireScene; var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
     }
 
     if(s.type==='notion'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div>'+pic(s.img,s.alt)+'<div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
       shuffle(s.options).forEach(function(o){
         var b=document.createElement('button'); b.className='opt'; b.innerHTML=o.l;
         b.onclick=function(){
           if(done)return;
-          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
-          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+s.wrong+' <strong>Réessaie.</strong></div>'; }
+          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(s.good)+'</div>'; fb.appendChild(continueBtn()); }
+          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(s.wrong)+' <strong>Réessaie.</strong></div>'; }
         };
         opts.appendChild(b);
       });
@@ -284,7 +303,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='sort'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="so"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#so');
       function drawItem(){
         var it=s.items[j];
@@ -297,7 +316,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             var ok=(b.getAttribute('data-v')===it.v);
             area.querySelectorAll('.opt').forEach(function(x){ x.disabled=true; if(x.getAttribute('data-v')===it.v) x.classList.add('ok'); });
             if(!ok) b.classList.add('no');
-            fb.innerHTML='<div class="msg '+(ok?'good':'bad')+'">'+(ok?'✓ ':'✗ ')+it.ex+'</div>';
+            fb.innerHTML='<div class="msg '+(ok?'good':'bad')+'">'+(ok?'✓ '+oui(it.ex):'✗ '+non(it.ex))+'</div>';
             var last=(j>=s.items.length-1);
             fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1); } else { j++; drawItem(); } }));
           };
@@ -310,7 +329,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='cases'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="cc"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#cc');
       function drawCase(){
         var it=s.items[j];
@@ -321,8 +340,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           var b=document.createElement('button'); b.className='opt'; b.innerHTML=o.l;
           b.onclick=function(){
             if(done)return;
-            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+o.fb+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawCase();} })); }
-            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+o.fb+' <strong>Réessaie.</strong></div>'; }
+            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(o.fb)+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawCase();} })); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(o.fb)+' <strong>Réessaie.</strong></div>'; }
           };
           opts.appendChild(b);
         });
@@ -335,7 +354,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='imagepick'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div id="ip"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+(s.items[j]?s.items[j].q:'')); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#ip');
       function drawPick(){
         var it=s.items[j];
@@ -346,8 +365,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           b.innerHTML='<img src="'+esc(o.img)+'" alt="'+esc(o.alt)+'" loading="lazy">';
           b.onclick=function(){
             if(done)return;
-            if(o.ok){ done=true; box.querySelectorAll('.imgopt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+it.ex+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawPick();} })); }
-            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+(o.fb||it.bad)+' <strong>Réessaie.</strong></div>'; }
+            if(o.ok){ done=true; box.querySelectorAll('.imgopt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(it.ex)+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawPick();} })); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(o.fb||it.bad)+' <strong>Réessaie.</strong></div>'; }
           };
           box.appendChild(b);
         });
@@ -360,7 +379,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='order'){
       var expect=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><ol class="slots"></ol><div class="pool"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var slots=scene.querySelector('.slots'), pool=scene.querySelector('.pool'), fb=scene.querySelector('.fb');
       s.steps.forEach(function(){ var li=document.createElement('li'); li.className='slot'; slots.appendChild(li); });
       shuffle(s.steps.map(function(st,k){ return {st:st,k:k}; })).forEach(function(o){
@@ -372,10 +391,10 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             b.disabled=true; b.classList.add('used');
             var li=slots.children[expect]; li.classList.add('full'); li.innerHTML=pic(o.st.img,o.st.alt)+'<span>'+o.st.l+'</span>';
             expect++;
-            if(expect>=s.steps.length){ fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
+            if(expect>=s.steps.length){ fb.innerHTML='<div class="msg good">✓ '+oui(s.good)+'</div>'; fb.appendChild(continueBtn()); }
             else fb.innerHTML='';
           } else {
-            fb.innerHTML='<div class="msg bad">'+s.wrong+'</div>';
+            fb.innerHTML='<div class="msg bad">'+non(s.wrong)+'</div>';
           }
         };
         pool.appendChild(b);
@@ -386,9 +405,9 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='dialog'){
       var t=0, rel=s.start;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="q">'+s.title+'</div>'+pic(s.img,s.alt)+'<p class="txt" style="font-weight:600;font-size:1rem">'+s.intro+'</p><div class="rel"></div><div id="dz"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.intro); };
+      scene.querySelector('.say').onclick=lireScene;
       var relEl=scene.querySelector('.rel'), dz=scene.querySelector('#dz');
-      function paintRel(){ var e= rel>=66?'Relation : bonne': (rel>=33?'Relation : tendue':'Relation : fragile'); relEl.textContent=e; }
+      function paintRel(){ var J=s.jauge||['Relation : bonne','Relation : tendue','Relation : fragile']; relEl.textContent= rel>=66?J[0]:(rel>=33?J[1]:J[2]); }
       function drawTurn(){
         paintRel();
         var tn=s.turns[t];
@@ -431,11 +450,12 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     }
 
     if(s.type==='bilan'){
-      var h='<div class="hero"><h1>'+s.title+'</h1><p>'+s.sub+'</p></div><div class="card"><p class="txt" style="font-size:1rem;font-weight:800;color:#6d28d9">Ce que tu as appris :</p><ul class="recap">';
+      var h='<div class="hero"><h1>'+s.title+'</h1><p>'+s.sub+'</p></div><div class="card">'+sayBtn()+'<p class="txt" style="font-size:1rem;font-weight:800;color:#6d28d9">Ce que tu as appris :</p><ul class="recap">';
       s.recap.forEach(function(r){ h+='<li>'+r+'</li>'; });
       h+='</ul></div>';
       scene.innerHTML=h;
       var c=scene.querySelector('.card');
+      c.querySelector('.say').onclick=lireScene;
       moiBloc('moi-fin', c);
       var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
       var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);

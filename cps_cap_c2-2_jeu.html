@@ -4,7 +4,7 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS C2.2 — La vague de l'envie</title>
+<title>La vague de l'envie</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
@@ -57,7 +57,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 .jimgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 <link rel="stylesheet" href="assets/acces.css?v=5">
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <script src="assets/acces.js?v=5" defer></script>
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
@@ -70,14 +70,31 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
   <div class="prog"><div class="label" id="proglabel"></div><div class="track"><i id="progbar"></i></div></div>
   <div id="scene"></div>
 </div>
-<script src="assets/cps_moi.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
 <script>
 (function(){
-  var MOI={code:"C2.2", titre:"La vague de l’envie", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Compter jusqu’à dix avant de répondre", "Attendre d’être calme pour envoyer un message", "Attendre le soir avant un achat"]}, duo:{"duree": "10 minutes", "situation": "En stage, ton tuteur te reprend devant tes collègues. L’envie de répondre tout de suite monte.", "roleA": "Tu joues le stagiaire. Tu laisses passer la vague, puis tu réponds calmement.", "roleB": "Tu joues le tuteur. Tu fais une remarque courte et polie, puis tu observes.", "observe": ["A attend avant de répondre", "A garde une voix posée", "A répond sur le travail demandé"]}};
+  var MOI={code:"C2.2", titre:"La vague de l’envie", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Compter jusqu’à dix avant de répondre", "Attendre d’être calme pour envoyer un message", "Attendre le soir avant un achat"]}, duo:{"duree": "10 minutes", "situation": "En stage, ton tuteur ou ta tutrice de stage te fait une remarque devant les autres. L’envie de répondre tout de suite monte.", "roleA": "Tu joues la personne en stage. Tu laisses passer la vague, puis tu réponds calmement.", "roleB": "Tu joues le tuteur ou la tutrice. Tu fais une remarque courte et polie, puis tu observes.", "observe": ["A attend avant de répondre", "A garde une voix posée", "A répond sur le travail demandé"]}};
   var scene=document.getElementById('scene');
   var idx=0;
   function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
   function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
+
+  /* Écouter : lit tout ce qui est visible dans la carte (situation, question, réponses proposées, retour). */
+  function lireCarte(btn){
+    var card=btn && btn.closest ? btn.closest('.card') : null; if(!card) return '';
+    var out=[]; var w=document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
+    var n; while((n=w.nextNode())){
+      var p=n.parentElement; if(!p) continue;
+      if(p.closest('.say,.btn,.rev,script,style,[data-cps-moi]')) continue;
+      if(!p.getClientRects().length) continue;
+      var t=n.nodeValue.replace(/\s+/g,' ').trim(); if(!t || t==='✓' || t==='✗') continue;
+      t=t.replace(/^[✓✗]\s*/,'');
+      var opt=p.closest('.opt,.chip,.arg,li,button');
+      if(opt && !/[.!?:…»]$/.test(t)) t+='.';
+      out.push(t);
+    }
+    return out.join(' ').replace(/\s+([.,])/g,'$1');
+  }
   function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
   function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
   function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
@@ -94,12 +111,12 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
         {l:"un objectif préparé à l’avance",ok:false}
       ],
       wrong:"Pas tout à fait. Une impulsion arrive d’un coup, sans réfléchir.",
-      good:"Exactement. C’est une envie brutale d’agir immédiatement." },
+      good:"Oui. C’est une envie soudaine d’agir tout de suite." },
 
     { type:'wave',
       title:"La vague de l’envie",
-      img:"assets/cps/scenes/scene-lina-colere-cuisine.jpg",
-      alt:"Dans une salle de cours pratique, le travail de Lina est tombé par terre. Lina est debout devant. Noa s’éloigne.",
+      img:"assets/cps/v2/autres/scene-lina-colere-classe.jpg",
+      alt:"Dans une salle de classe, le travail de Lina est tombé par terre. Lina est en colère. Noa, à côté, s’excuse.",
       intro:"Noa a fait tomber le travail de Lina. L’envie de crier est <strong>très forte</strong>. Que fait Lina ?",
       start:90, step:30,
       regret:"Elle a agi au plus haut de la vague : c’est là qu’on dit ce qu’on regrette. Essaie plutôt d’attendre.",
@@ -112,7 +129,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
         "<b>1. Stop</b> : je ne fais rien tout de suite.",
         "<b>2. Je respire</b> ou je compte jusqu’à 10.",
         "<b>3. Je m’éloigne</b> un instant, si je peux.",
-        "<b>4. Je décide</b> une fois redevenu calme."
+        "<b>4. Je décide</b> une fois le calme revenu."
       ],
       cta:"Je m’entraîne →" },
 
@@ -140,7 +157,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
           ] }
       ] },
 
-    { type:'moi', spec:{"tag": "Et moi ?", "title": "Une fois où j’ai agi trop vite", "intro": "Pense à un moment où tu as agi trop vite. Tu n’as pas à le raconter.", "steps": [{"kind": "choix", "q": "Où était-ce ?", "carnet": "Lieu de la situation", "opts": ["En cours", "En stage ou au travail", "À la maison", "Pendant une pause", "Sur mon téléphone", "En dehors du lycée"]}, {"kind": "choix", "q": "Qu’as-tu fait trop vite ?", "carnet": "Ce que j’ai fait trop vite", "opts": ["J’ai répondu sèchement", "J’ai envoyé un message", "Je suis parti", "J’ai acheté quelque chose", "J’ai laissé tomber mon travail"], "autre": true}, {"kind": "echelle", "q": "L’envie était forte à combien ?", "carnet": "Force de l’envie", "bas": "Très faible", "haut": "Très forte"}, {"kind": "choix", "q": "Qu’aurais-tu pu faire pour laisser passer la vague ?", "carnet": "Ce que j’aurais pu faire", "multi": true, "opts": ["M’arrêter quelques secondes", "Respirer ou compter jusqu’à dix", "M’éloigner un moment", "Attendre le soir pour décider"], "autre": true}], "fin": "La prochaine fois, tu sais déjà quel geste essayer."} },
+    { type:'moi', spec:{"tag": "Et moi ?", "title": "Une fois où j’ai agi trop vite", "intro": "Pense à un moment où tu as agi trop vite. Tu n’as pas à le raconter.", "steps": [{"kind": "choix", "q": "Où était-ce ?", "carnet": "Lieu de la situation", "opts": ["En cours", "En stage", "À la maison", "Pendant une pause", "Sur mon téléphone", "En dehors du lycée"]}, {"kind": "choix", "q": "Qu’as-tu fait trop vite ?", "carnet": "Ce que j’ai fait trop vite", "opts": ["J’ai répondu sèchement", "J’ai envoyé un message", "J’ai quitté la pièce", "J’ai acheté quelque chose", "J’ai laissé tomber mon travail"], "autre": true}, {"kind": "echelle", "q": "L’envie était forte à combien ?", "carnet": "Force de l’envie", "bas": "Très faible", "haut": "Très forte"}, {"kind": "choix", "q": "Qu’aurais-tu pu faire pour laisser passer la vague ?", "carnet": "Ce que j’aurais pu faire", "multi": true, "opts": ["M’arrêter quelques secondes", "Respirer ou compter jusqu’à dix", "M’éloigner un moment", "Attendre le soir pour décider"], "autre": true}], "fin": "La prochaine fois, tu sais déjà quel geste essayer."} },
 
     { type:'bilan',
       recap:[
@@ -153,13 +170,14 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
 
     if(s.type==='intro'){
-      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>La vague de l’envie</h1><p>Compétence C2.2</p></div><div class="card"><p class="txt">'+s.text+'</p></div>';
+      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>La vague de l’envie</h1><p>Un petit jeu pour t’entraîner.</p></div><div class="card"><button class="say">Écouter</button><p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
     }
 
     if(s.type==='notion'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
       shuffle(s.options).forEach(function(o){
         var b=document.createElement('button'); b.className='opt'; b.textContent=o.l;
@@ -175,7 +193,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 
     if(s.type==='wave'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="q">'+s.title+'</div>'+(s.img?'<img class="jimg" src="'+s.img+'" alt="'+(s.alt||'')+'">':'')+'<p class="txt" style="font-weight:600;font-size:1rem">'+s.intro+'</p><div class="wavelevel"></div><div class="wavebar"><i></i></div><div class="waveact"><button class="wait">J’attends, je respire</button><button class="act">J’agis maintenant</button></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.intro); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var bar=scene.querySelector('.wavebar > i'), lvlTxt=scene.querySelector('.wavelevel'), fb=scene.querySelector('.fb');
       var waitBtn=scene.querySelector('.wait'), actBtn=scene.querySelector('.act');
       var lvl=s.start;
@@ -200,7 +218,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
       s.steps.forEach(function(x){ h+='<li>'+x+'</li>'; });
       h+='</ul></div>';
       scene.innerHTML=h;
-      scene.querySelector('.say').onclick=function(){ speak(s.intro+' '+s.steps.join('. ')); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var b=document.createElement('button'); b.className='btn'; b.textContent=s.cta; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b);
       return;
     }
@@ -208,7 +226,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     if(s.type==='cases'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="cc"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var area=scene.querySelector('#cc');
       function drawCase(){
         var it=s.items[j];
@@ -242,6 +260,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
       h+='</ul></div>';
       scene.innerHTML=h;
       var c=scene.querySelector('.card');
+      var sb=document.createElement('button'); sb.className='say'; sb.textContent='Écouter'; sb.onclick=function(){ speak('Ce que tu as appris : '+s.recap.join('. ')); }; c.insertBefore(sb, c.firstChild);
       if(window.CPSMoi){ var fz=document.createElement('div'); c.appendChild(fz); CPSMoi.defi(fz, MOI.defi, MOI); CPSMoi.duo(fz, MOI.duo); }
       var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
       var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);

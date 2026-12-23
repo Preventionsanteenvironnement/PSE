@@ -42,30 +42,62 @@ function listen(getText){
   return b;
 }
 
+/* Lecture de ce qui est affiché dans une étape : intitulés, puis choix numérotés. */
+function point(x){ x=(x||'').replace(/\s+/g,' ').trim(); return x?(/[.?!:…]$/.test(x)?x:x+'.'):''; }
+function lireEtape(node){
+  var out=[], n=0;
+  var sel='.moi-info-tx,.moi-slot-lab,.moi-apercu,.moi-aide,.moi-emo span,.moi-chip,.moi-ech-lab,.moi-crit span';
+  var list=node.querySelectorAll(sel);
+  for(var k=0;k<list.length;k++){
+    var e=list[k], t=(e.textContent||'').trim(); if(!t) continue;
+    if(e.classList.contains('moi-chip') || e.parentNode.classList.contains('moi-emo')){ n++; out.push('Choix '+n+' : '+point(t)); }
+    else if(e.classList.contains('moi-ech-lab')){ var sp=e.querySelectorAll('span'); out.push(point('De '+(sp[0]?sp[0].textContent:'')+' à '+(sp[1]?sp[1].textContent:''))); }
+    else { if(e.classList.contains('moi-slot-lab')) n=0; out.push(point(t)); }
+  }
+  return out.join(' ');
+}
+
 /* ---------- le carnet (sur l'appareil seulement) ---------- */
 var KEY='cps_carnet_v1', SHARED='cps_carnet_partage';
-var memoire=null;           /* appareil partagé : on garde le temps de la page */
+var memoire=null;
+/* Par défaut, l'appareil est considéré comme PARTAGÉ (ordinateurs du lycée) :
+   le carnet est gardé seulement tant que le navigateur reste ouvert (sessionStorage),
+   puis il disparaît. L'élève qui travaille sur SON appareil peut choisir de le garder
+   (localStorage, réglage « 0 »). */
 function vide(){ return {v:1, entries:[], defis:{}}; }
-function partage(){ try{ return localStorage.getItem(SHARED)==='1'; }catch(e){ return true; } }
+function partage(){ try{ return localStorage.getItem(SHARED)!=='0'; }catch(e){ return true; } }
+function stock(){ try{ return partage()?window.sessionStorage:window.localStorage; }catch(e){ return null; } }
 function lire(){
-  if(partage()) return memoire||(memoire=vide());
-  try{ var c=JSON.parse(localStorage.getItem(KEY)); if(c && c.entries) return c; }catch(e){}
-  return vide();
+  try{ var st=stock(); var c=st&&JSON.parse(st.getItem(KEY)); if(c && c.entries) return c; }catch(e){}
+  return memoire||(memoire=vide());
 }
 function ecrire(c){
-  if(partage()){ memoire=c; return; }
-  try{ localStorage.setItem(KEY, JSON.stringify(c)); }catch(e){ memoire=c; }
+  memoire=c;
+  try{ var st=stock(); if(st) st.setItem(KEY, JSON.stringify(c)); }catch(e){}
 }
 function cle(o){ o=o||{}; return (o.code||'')+'|'+(o.titre||''); }
 var Carnet={
   lire:lire,
   partage:partage,
+  /* Changer de mode garde le carnet : on le lit dans le mode actuel,
+     on l'écrit dans le nouveau, puis on efface seulement l'ancienne copie.
+     En cas d'échec, la mémoire garde le carnet tant que la page est ouverte. */
   setPartage:function(on){
+    var c=lire(), ok=false;
     try{
-      if(on){ localStorage.setItem(SHARED,'1'); localStorage.removeItem(KEY); }
-      else localStorage.removeItem(SHARED);
+      if(on){
+        sessionStorage.setItem(KEY, JSON.stringify(c));
+        localStorage.removeItem(SHARED);
+        ok=true;
+        localStorage.removeItem(KEY);
+      } else {
+        localStorage.setItem(KEY, JSON.stringify(c));
+        localStorage.setItem(SHARED,'0');
+        ok=true;
+        sessionStorage.removeItem(KEY);
+      }
     }catch(e){}
-    memoire=null;
+    memoire=ok?null:c;
   },
   noter:function(o,label,valeur){
     if(valeur==null || valeur==='') return;
@@ -77,7 +109,7 @@ var Carnet={
   /* clé = code + titre : deux pages au même code gardent chacune leur essai */
   defi:function(o){ return lire().defis[cle(o)]||null; },
   setDefi:function(o,d){ var c=lire(); d.code=o.code||''; c.defis[cle(o)]=d; ecrire(c); },
-  effacer:function(){ memoire=null; try{ localStorage.removeItem(KEY); }catch(e){} }
+  effacer:function(){ memoire=null; try{ localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); }catch(e){} }
 };
 
 /* ---------- repères communs ---------- */
@@ -106,6 +138,7 @@ function chips(list, multi, onChange){
     };
     box.appendChild(b);
   });
+  box._reset=function(){ sel=[]; };
   return box;
 }
 
@@ -193,7 +226,7 @@ STEP.texte=function(s, change){
   ta.placeholder=s.aide||''; ta.setAttribute('aria-label', txt(s.q||'Ta réponse'));
   ta.oninput=change;
   if(s.etiquettes && s.etiquettes.length){
-    w.appendChild(el('p','moi-aide','Tu peux toucher des mots pour les ajouter.'));
+    w.appendChild(el('p','moi-aide','Tu peux cliquer sur des mots pour les ajouter.'));
     var et=el('div','moi-chips');
     s.etiquettes.forEach(function(m){
       var b=el('button','moi-chip moi-mot',esc(m)); b.type='button';
@@ -229,7 +262,12 @@ STEP.phrase=function(s, change){
       libre=el('input','moi-input'); libre.type='text'; libre.maxLength=100;
       libre.placeholder=p.libre&&p.libre!==true?p.libre:'Ou écris avec tes mots';
       libre.setAttribute('aria-label',txt(p.label||'Ta réponse'));
-      libre.oninput=function(){ if(libre.value.trim()){ sl.v=libre.value.trim(); var bs=c.querySelectorAll('.moi-chip'); for(var k=0;k<bs.length;k++) bs[k].classList.remove('sel'); } maj(); };
+      libre.oninput=function(){
+        sl.v=libre.value.trim();
+        var bs=c.querySelectorAll('.moi-chip'); for(var k=0;k<bs.length;k++){ bs[k].classList.remove('sel'); bs[k].setAttribute('aria-pressed','false'); }
+        if(c._reset) c._reset();
+        maj();
+      };
       bloc.appendChild(libre);
     }
     w.appendChild(bloc);
@@ -279,10 +317,10 @@ function sequence(box, spec, opts){
     var s=steps[i]; clear(zone);
     count.textContent=(i+1)+' / '+steps.length;
     var q=el('div','moi-q',s.q||'');
-    var ctr=el('div','moi-ctrls'); ctr.appendChild(listen(function(){ return (s.audio||s.q||'')+' '+(s.html||''); }));
+    var st=null;
+    var ctr=el('div','moi-ctrls'); ctr.appendChild(listen(function(){ return point(txt(s.audio||s.q||''))+' '+(st?lireEtape(st.node):''); }));
     zone.appendChild(q); zone.appendChild(ctr);
     var ok=el('button','moi-btn','Valider'); ok.type='button';
-    var st=null;
     st=STEP[s.kind||'choix'](s, function(){ if(st) ok.disabled=!st.valeur(); });
     zone.appendChild(st.node);
     if(s.criteres && s.criteres.length) zone.appendChild(criteres(s.criteres));
@@ -355,7 +393,7 @@ function choixSoi(box, items, opts){
 }
 
 /* ---------- mon essai de la semaine ---------- */
-var MOMENTS=['En cours','Pendant une pause','En stage ou au travail','À la maison','Avec des amis','Dans un lieu public'];
+var MOMENTS=['En cours','Pendant une pause','En stage','À la maison','Avec des amis','Dans un lieu public'];
 function defi(box, spec, opts){
   opts=opts||{};
   var w=el('div','moi-defi');
@@ -391,7 +429,7 @@ function retour(box, opts){
   var w=el('div','moi-card moi-retour');
   w.appendChild(el('span','moi-tag','Retour sur ton essai'));
   w.appendChild(el('div','moi-q','Le '+dateFr(d.date)+', tu avais choisi d’essayer : « '+esc(d.strat)+' » ('+esc((d.moment||'').toLowerCase())+'). Tu as essayé ?'));
-  w.appendChild(listen(function(){ return w.querySelector('.moi-q').textContent; }));
+  w.appendChild(listen(function(){ var q=w.querySelector('.moi-q'); return point(q?q.textContent:'')+' '+lireEtape(w); }));
   var res='', note=null;
   w.appendChild(chips(['Oui, cela m’a aidé','Oui, mais cela n’a pas aidé','Pas encore','Je préfère ne pas répondre'], false, function(v){ res=v[0]||''; ok.disabled=!res; }));
   w.appendChild(el('div','moi-slot-lab','Ce qui a aidé ou gêné (facultatif)'));
@@ -405,8 +443,9 @@ function retour(box, opts){
     Carnet.noter(opts,'Retour sur mon essai', res+(note.value.trim()?' — '+note.value.trim():''));
     clear(w);
     w.appendChild(el('div','moi-q','Merci. C’est noté dans ton carnet.'));
-    var p=el('p','moi-intro', res.indexOf('pas aidé')>=0 ? 'Une stratégie ne marche pas pour tout le monde ni à chaque fois. Tu pourras en essayer une autre à la fin de l’activité.' : (res==='Pas encore' ? 'Tu peux garder cet essai, ou en choisir un autre à la fin de l’activité.' : 'Une stratégie qui t’aide est une ressource : tu peux la réutiliser.'));
+    var p=el('p','moi-intro', res.indexOf('pas aidé')>=0 ? 'Une façon de faire ne marche pas pour tout le monde ni à chaque fois. Tu pourras en essayer une autre à la fin de l’activité.' : (res==='Pas encore' ? 'Tu peux garder cet essai, ou en choisir un autre à la fin de l’activité.' : 'Une façon de faire qui t’aide est une aide que tu peux réutiliser.'));
     w.appendChild(p);
+    w.appendChild(listen(function(){ return 'Merci. C’est noté dans ton carnet. '+p.textContent; }));
     if(opts.next){ var n=el('button','moi-btn','Commencer l’activité →'); n.type='button'; n.onclick=opts.next; w.appendChild(n); }
   };
   bar.appendChild(ok);
@@ -419,6 +458,7 @@ function retour(box, opts){
 }
 
 /* ---------- carte « En classe, à deux » ---------- */
+var duoN=0;
 function duo(box, spec){
   var w=el('div','moi-duo');
   w.appendChild(el('div','moi-duo-head','<span>En classe, à deux</span><small>avec ton professeur · '+esc(spec.duree||'10 minutes')+'</small>'));
@@ -436,9 +476,10 @@ function duo(box, spec){
     var t=el('table','moi-grille');
     t.innerHTML='<thead><tr><th>Ce que j’observe</th><th>Oui</th><th>En partie</th><th>Non</th></tr></thead>';
     var tb=el('tbody');
+    var gid='obs'+(++duoN)+'_'+Math.random().toString(36).slice(2,6);
     spec.observe.forEach(function(o,k){
       var tr=el('tr'); tr.appendChild(el('td',null,o));
-      ['Oui','En partie','Non'].forEach(function(v){ var td=el('td'); var r=el('input'); r.type='radio'; r.name='obs'+k+'_'+Math.random().toString(36).slice(2,6); r.setAttribute('aria-label',txt(o)+' : '+v); td.appendChild(r); tr.appendChild(td); });
+      ['Oui','En partie','Non'].forEach(function(v){ var td=el('td'); var r=el('input'); r.type='radio'; r.name=gid+'_'+k; r.setAttribute('aria-label',txt(o)+' : '+v); td.appendChild(r); tr.appendChild(td); });
       tb.appendChild(tr);
     });
     t.appendChild(tb); w.appendChild(t);

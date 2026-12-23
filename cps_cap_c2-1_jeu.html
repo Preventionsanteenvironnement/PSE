@@ -4,7 +4,7 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS C2.1 — L'escalier vers mon objectif</title>
+<title>L'escalier vers mon objectif</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
@@ -50,7 +50,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 .jimgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 <link rel="stylesheet" href="assets/acces.css?v=5">
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <script src="assets/acces.js?v=5" defer></script>
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
@@ -63,20 +63,37 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
   <div class="prog"><div class="label" id="proglabel"></div><div class="track"><i id="progbar"></i></div></div>
   <div id="scene"></div>
 </div>
-<script src="assets/cps_moi.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
 <script>
 (function(){
-  var MOI={code:"C2.1", titre:"L’escalier vers mon objectif", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Faire la première marche de mon escalier", "Écrire mon objectif avec une date", "Cocher chaque étape faite"]}, duo:{"duree": "10 minutes", "situation": "En classe. Chacun prend l’objectif noté dans « Et moi ? », ou en invente un.", "roleA": "Présente ton objectif et tes trois premières étapes.", "roleB": "Écoute. Dis si chaque étape est une action simple. Propose une étape plus petite si besoin.", "observe": ["A dit exactement ce qu’il veut faire", "Les étapes de A sont dans l’ordre", "B propose une amélioration concrète"]}};
+  var MOI={code:"C2.1", titre:"L’escalier vers mon objectif", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Faire la première marche de mon escalier", "Écrire mon objectif avec une date", "Cocher chaque étape faite"]}, duo:{"duree": "10 minutes", "situation": "En classe. Chacun prend l’objectif noté dans « Et moi ? », ou en invente un.", "roleA": "Présente ton objectif et tes trois premières étapes.", "roleB": "Écoute. Dis si chaque étape est une action simple. Propose une étape plus petite si besoin.", "observeTitre": "On coche ensemble ce qui a été fait", "observe": ["A dit exactement quoi faire", "Les étapes de A sont dans l’ordre", "B propose une étape plus petite ou plus claire"]}};
   var scene=document.getElementById('scene');
   var idx=0;
   function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
   function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
+
+  /* Écouter : lit tout ce qui est visible dans la carte (situation, question, réponses proposées, retour). */
+  function lireCarte(btn){
+    var card=btn && btn.closest ? btn.closest('.card') : null; if(!card) return '';
+    var out=[]; var w=document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
+    var n; while((n=w.nextNode())){
+      var p=n.parentElement; if(!p) continue;
+      if(p.closest('.say,.btn,.rev,script,style,[data-cps-moi]')) continue;
+      if(!p.getClientRects().length) continue;
+      var t=n.nodeValue.replace(/\s+/g,' ').trim(); if(!t || t==='✓' || t==='✗') continue;
+      t=t.replace(/^[✓✗]\s*/,'');
+      var opt=p.closest('.opt,.chip,.arg,li,button');
+      if(opt && !/[.!?:…»]$/.test(t)) t+='.';
+      out.push(t);
+    }
+    return out.join(' ').replace(/\s+([.,])/g,'$1');
+  }
   function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
   function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
   function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
 
   var STEPS=[
-    { type:'intro', text:"Avoir un objectif, c’est bien. L’atteindre, c’est mieux. Le secret : le <strong>découper en étapes</strong> et ne pas lâcher au premier obstacle." },
+    { type:'intro', img:"assets/cps/v2/moi/c2-1-escalier-etapes-malik.jpg", alt:"Malik monte un escalier de cinq marches. Sur chaque marche, un objet montre une étape. En haut, un drapeau.", text:"Avoir un objectif, c’est bien. L’atteindre, c’est mieux. Le secret : le <strong>découper en étapes</strong> et ne pas lâcher au premier obstacle." },
 
     { type:'notion',
       teach:"Un grand objectif fait peur. Découpé en <strong>petites étapes</strong>, il devient faisable : on avance pas à pas.",
@@ -87,17 +104,17 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
         {l:"attendre d’avoir envie un jour",ok:false}
       ],
       wrong:"Pas tout à fait. Tout d’un coup, c’est décourageant. Attendre l’envie, c’est ne jamais commencer.",
-      good:"Exactement. Tu découpes en étapes et tu avances pas à pas." },
+      good:"Oui. Tu découpes en étapes et tu avances pas à pas." },
 
     { type:'order',
-      intro:"Voici un objectif. Remets les étapes <strong>dans l’ordre</strong> : clique sur la première, puis la suivante…",
-      goal:"Objectif : présenter un exposé en classe",
+      intro:"Voici l’histoire de Yanis. Remets-la <strong>dans l’ordre</strong> : clique sur ce qui se passe en premier, puis sur la suite…",
+      goal:"Yanis doit présenter un exposé en classe le 12 mars.",
       steps:[
-        {l:"M’entraîner à voix haute",pos:4},
-        {l:"Choisir mon sujet",pos:1},
-        {l:"Présenter le jour J",pos:5},
-        {l:"Chercher les informations",pos:2},
-        {l:"Préparer mes notes",pos:3}
+        {l:"Le soir du 10 mars, Yanis répète son exposé devant sa sœur.",pos:4},
+        {l:"Yanis choisit son sujet : le sommeil et les écrans.",pos:1},
+        {l:"Le 12 mars, Yanis présente son exposé à la classe.",pos:5},
+        {l:"Au CDI, Yanis lit deux articles sur le sommeil.",pos:2},
+        {l:"Yanis écrit ses idées sur cinq petites fiches.",pos:3}
       ],
       hint:"Pas encore : cherche l’étape qui vient maintenant.",
       done:"Étape après étape, l’objectif devient atteignable." },
@@ -109,14 +126,15 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
         { text:"Tu cherches des informations, mais tu ne trouves presque rien.",
           options:[
             {l:"J’abandonne l’exposé",good:false,fb:"Abandonner au premier obstacle, c’est renoncer trop tôt."},
-            {l:"Je demande au prof où chercher",good:true,fb:"Oui : un obstacle se contourne avec de l’aide."},
-            {l:"Je recopie n’importe quoi",good:false,fb:"Bâcler ne te fait pas avancer vers l’objectif."}
+            {l:"Je demande au professeur où chercher",good:true,fb:"Oui : un obstacle se contourne avec de l’aide."},
+            {l:"Je recopie un seul site sans vérifier",good:false,fb:"Recopier sans vérifier, c’est risqué : l’information peut être fausse."}
           ] },
         { text:"À deux jours du jour J, le stress monte.",
+          img:"assets/cps/v2/moi/c2-1j-stress-jour-j-julie.jpg", alt:"Dans sa chambre, Julie, inquiète, se tient la tête devant ses fiches. Sur le calendrier, le jour J est entouré en rouge.",
           options:[
             {l:"Je m’entraîne, une partie à la fois",good:true,fb:"Oui : tu découpes encore, et t’entraîner fait baisser le stress."},
             {l:"Je n’y pense plus, on verra",good:false,fb:"Éviter laisse le stress entier et la préparation incomplète."},
-            {l:"Je prévois d’être absent ce jour-là",good:false,fb:"Fuir repousse le problème sans le régler."}
+            {l:"Je prévois de ne pas venir ce jour-là",good:false,fb:"Fuir repousse le problème sans le régler."}
           ] }
       ] },
 
@@ -145,13 +163,14 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
 
     if(s.type==='intro'){
-      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>L’escalier vers mon objectif</h1><p>Compétence C2.1</p></div><div class="card"><p class="txt">'+s.text+'</p></div>';
+      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>L’escalier vers mon objectif</h1><p>Un petit jeu pour t’entraîner.</p></div><div class="card"><button class="say">Écouter</button>'+(s.img?'<img class="jimg" src="'+s.img+'" alt="'+(s.alt||'')+'" loading="lazy">':'')+'<p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
     }
 
     if(s.type==='notion'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
       shuffle(s.options).forEach(function(o){
         var b=document.createElement('button'); b.className='opt'; b.textContent=o.l;
@@ -167,7 +186,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 
     if(s.type==='order'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="goal">'+s.goal+'</div><p class="txt" style="font-weight:600;font-size:1rem">'+s.intro+'</p><div class="opts" id="ord"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.goal+'. '+s.intro); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var ord=scene.querySelector('#ord'), fb=scene.querySelector('.fb'), expected=1;
       shuffle(s.steps).forEach(function(st){
         var b=document.createElement('button'); b.className='opt'; b.textContent=st.l;
@@ -188,7 +207,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     if(s.type==='cases'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="cc"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var area=scene.querySelector('#cc');
       function drawCase(){
         var it=s.items[j];
@@ -222,6 +241,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
       h+='</ul></div>';
       scene.innerHTML=h;
       var c=scene.querySelector('.card');
+      var sb=document.createElement('button'); sb.className='say'; sb.textContent='Écouter'; sb.onclick=function(){ speak('Ce que tu as appris : '+s.recap.join('. ')); }; c.insertBefore(sb, c.firstChild);
       if(window.CPSMoi){ var fz=document.createElement('div'); c.appendChild(fz); CPSMoi.defi(fz, MOI.defi, MOI); CPSMoi.duo(fz, MOI.duo); }
       var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
       var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);

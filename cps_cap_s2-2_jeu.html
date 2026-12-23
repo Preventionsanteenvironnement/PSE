@@ -4,7 +4,7 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS S2.2 — Désamorcer une dispute</title>
+<title>Désamorcer une dispute</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
@@ -65,7 +65,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
 </style>
 <link rel="stylesheet" href="assets/acces.css?v=5">
 <script src="assets/acces.js?v=5" defer></script>
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
 <script data-goatcounter="https://brahms.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -90,7 +90,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
    "opts": [
     "Le partage du matériel ou de la place",
     "Le travail à faire",
-    "Une parole qui m’a blessé",
+    "Une parole qui m’a fait mal",
     "Un retard ou un oubli",
     "Une décision du groupe"
    ],
@@ -107,7 +107,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     {
      "label": "Mon besoin",
      "opts": [
-      "d’être écouté",
+      "qu’on m’écoute",
       "de place pour travailler",
       "qu’on respecte mon tour",
       "qu’on me prévienne",
@@ -127,7 +127,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
    "kind": "texte",
    "q": "Écris une solution qui convient aux deux.",
    "carnet": "Une solution qui convient aux deux",
-   "aide": "Par exemple : on partage l’espace, chacun une moitié.",
+   "aide": "Par exemple : on partage la table, chacun une moitié.",
    "etiquettes": [
     "chacun son tour",
     "on partage",
@@ -173,7 +173,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
  "observeTitre": "Après le jeu, cochez ensemble ce qui a été fait"
 }</script></div>
 </template>
-<script src="assets/cps_moi.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
 <script>
 (function(){
   var scene=document.getElementById('scene');
@@ -181,51 +181,70 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
   function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
   function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
   function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
+  /* Lecture à voix haute : tout ce qui est affiché sur la carte (consigne, cas, choix proposés, retour). */
+  function lireScene(){
+    var parts=[];
+    scene.querySelectorAll('.hero h1,.hero p,.teach,.q,.txt,.bubble,.rel,.opt,.imgopt img,.chip > span,.msg,.recap li').forEach(function(e){
+      if(e.closest && e.closest('[data-cps-moi]')) return;
+      var t=(e.tagName==='IMG')?(e.getAttribute('alt')||''):e.textContent;
+      t=String(t).replace(/[✓✗]/g,'').replace(/\s+/g,' ').trim(); if(!t) return;
+      if(e.classList.contains('opt') || e.tagName==='IMG' || e.parentNode.classList.contains('chip')) t='Choix : '+t;
+      if(!/[.!?…:»]$/.test(t)) t+='.';
+      parts.push(t);
+    });
+    speak(parts.join(' '));
+  }
+  function sayBtn(){ return '<button class="say" type="button">Écouter</button>'; }
+  /* Retours : un signal net au début (« Oui. » ou « Pas tout à fait. »). */
+  function nu(t){ return String(t||'').replace(/<[^>]+>/g,'').trim(); }
+  function oui(t){ return /^(Oui|Bravo|Exact)/.test(nu(t)) ? t : 'Oui. '+t; }
+  function non(t){ return /^(Pas |Non|Attention)/.test(nu(t)) ? t : 'Pas tout à fait. '+t; }
   function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
 
-  var HERO={title:"Désamorcer une dispute", sub:"Compétence S2.2 · Santé publique France 2025"};
+  var HERO={title:"Désamorcer une dispute", sub:"Régler un désaccord sans casser la relation."};
   var STEPS=[
     { type:'intro', text:"Une dispute, ça arrive. Le but n’est pas de <strong>gagner</strong> contre l’autre. C’est de <strong>régler le problème sans casser la relation</strong>. Entraîne-toi." },
 
     { type:'order',
       teach:"Pour sortir d’un conflit : <strong>se calmer</strong>, <strong>écouter</strong>, <strong>dire son besoin</strong>, <strong>trouver un accord</strong>.",
-      q:"Touche les images dans le bon ordre.",
+      q:"Clique sur les images dans le bon ordre.",
       steps:[
-        {l:"Je me calme",img:"assets/cps/social/conflit-1-se-calmer.jpg",alt:"Lina s’écarte de l’espace de travail qu’elle partage avec Noa. Elle respire."},
-        {l:"J’écoute l’autre",img:"assets/cps/social/conflit-2-ecouter.jpg",alt:"Lina regarde Noa, qui parle en faisant des gestes."},
-        {l:"Je dis mon besoin",img:"assets/cps/social/conflit-3-dire-besoin.jpg",alt:"Lina parle calmement à Noa, une main sur la poitrine."},
-        {l:"On trouve un accord",img:"assets/cps/social/conflit-4-accord.jpg",alt:"Lina et Noa travaillent côte à côte dans le même espace de travail."}
+        {l:"Je me calme",img:"assets/cps/v2/autres/conflit-1-se-calmer.jpg",alt:"Dans la cuisine de leur colocation, Lina s’écarte de la table qu’elle partage avec Noa. Elle respire."},
+        {l:"J’écoute l’autre",img:"assets/cps/v2/autres/conflit-2-ecouter.jpg",alt:"Dans la cuisine de leur colocation, Lina regarde Noa, qui parle en faisant des gestes."},
+        {l:"Je dis mon besoin",img:"assets/cps/v2/autres/conflit-3-dire-besoin.jpg",alt:"Dans la cuisine de leur colocation, Lina parle calmement à Noa, une main sur la poitrine."},
+        {l:"On trouve un accord",img:"assets/cps/v2/autres/conflit-4-accord.jpg",alt:"Lina et Noa travaillent côte à côte à la table de leur colocation, chacun sur sa moitié."}
       ],
       wrong:"Pas encore. Que fait-on d’abord, avant de parler ?",
       good:"Oui : se calmer, écouter, dire son besoin, puis trouver un accord." },
 
     { type:'sort',
-      teach:"Pendant une dispute, certaines réactions <strong>calment</strong>, d’autres <strong>enveniment</strong>. Fais le tri.",
-      q:"Ça calme, ou ça envenime ?",
-      bins:[{v:'calme',l:'Ça calme'},{v:'envenime',l:'Ça envenime'}],
+      teach:"Pendant une dispute, certaines réactions <strong>calment</strong>, d’autres <strong>aggravent</strong>. Fais le tri.",
+      q:"Ça calme, ou ça aggrave ?",
+      bins:[{v:'calme',l:'Ça calme'},{v:'aggrave',l:'Ça aggrave'}],
       items:[
-        {l:"Tu cries encore plus fort qu’elle.",v:'envenime',ex:"Ça envenime : quand le ton monte, la dispute monte aussi."},
+        {l:"Tu cries encore plus fort qu’elle.",v:'aggrave',ex:"Ça aggrave : quand le ton monte, la dispute monte aussi."},
         {l:"Tu respires et tu baisses la voix.",v:'calme',ex:"Ça calme : un ton posé fait redescendre la tension."},
         {l:"Tu dis : « On n’est pas d’accord. On en parle calmement ? »",v:'calme',ex:"Ça calme : tu proposes de discuter au lieu de t’affronter."},
-        {l:"Tu ressors toutes les vieilles histoires.",v:'envenime',ex:"Ça envenime : on s’éloigne du problème et la dispute grossit."}
+        {l:"Tu ressors toutes les vieilles histoires.",v:'aggrave',ex:"Ça aggrave : on s’éloigne du problème et la dispute grossit."},
+        {l:"Tu dis : « Calme-toi ! »",v:'aggrave',ex:"Ça aggrave, même si tu veux bien faire : l’autre se sent jugé. Dis plutôt : « Je vois que tu es en colère. »"}
       ] },
 
     { type:'cases',
-      teach:"Parfois, <strong>un seul</strong> est contrarié. Je l’aide d’abord à se calmer, et je l’écoute.",
+      teach:"Parfois, <strong>un seul</strong> est contrarié, à cause de toi. Je reconnais ce que j’ai fait, puis je <strong>répare</strong>.",
       q:"Que fais-tu ?",
       items:[
-        { img:"assets/cps/scenes/scene-lina-colere-cuisine.jpg", alt:"Dans une salle de cours pratique, Lina regarde son travail tombé au sol. Noa s’éloigne.",
-          text:"Tu es Noa. Tu as fait tomber le travail de Lina sans faire exprès.",
+        { who:"Ta meilleure amie t’écrit…", text:"« Merci de m’avoir oubliée pour mon anniversaire… »",
           options:[
-            {l:"Tu reviens : « Pardon, c’est moi. T’es furieuse, je comprends. »",good:true,fb:"Oui : tu reconnais ce qu’elle vit. Elle peut se calmer, puis vous ramassez ensemble."},
-            {l:"Tu t’éloignes vite, sans rien dire, pour éviter qu’elle crie.",good:false,fb:"Lina reste seule avec sa colère. Elle risque de t’en vouloir."},
-            {l:"« Oh ça va, c’est pas grave, t’en refais un ! »",good:false,fb:"Tu dis que ce n’est rien : Lina s’énerve encore plus."}
+            {l:"« Tu as raison, j’ai oublié. Pardon. On se fait un resto samedi pour fêter ça ? »",good:true,fb:"Oui : tu reconnais ton oubli, sans te défendre, et tu proposes de réparer."},
+            {l:"« T’abuses, c’est qu’un anniversaire ! »",good:false,fb:"Tu dis que ce n’est rien. Elle se sent encore moins importante."},
+            {l:"« Pardon, mais toi aussi, tu as oublié le mien l’an dernier. »",good:false,fb:"Ton pardon est gâché par le reproche. Elle se sent attaquée."},
+            {l:"Tu lui envoies juste un cœur, sans un mot.",good:false,fb:"C’est gentil, mais elle ne sait pas si tu as compris. Dis-lui que tu as oublié."}
           ] },
-        { who:"Malik revient de l’entraînement…", text:"« L’entraîneur m’a crié dessus devant toute l’équipe ! J’en ai marre ! »",
+        { who:"Ta colocataire te dit, en colère…", text:"« Encore mon lait ! Il n’y en a plus pour mon petit-déjeuner ! »",
           options:[
-            {l:"« Calme-toi ! C’est pas si grave, arrête ton cinéma. »",good:false,fb:"« Calme-toi » et « c’est pas grave » l’énervent souvent plus."},
-            {l:"« Devant toute l’équipe ? T’as dû avoir la honte. Raconte. »",good:true,fb:"Oui : tu redis ce qu’il vit, puis tu l’écoutes. Il redescend."},
-            {l:"« L’entraîneur est nul ! Viens, on va lui dire ses quatre vérités ! »",good:false,fb:"Tu ajoutes de l’huile sur le feu : le conflit grossit."}
+            {l:"« Calme-toi, c’est qu’un peu de lait. »",good:false,fb:"« Calme-toi » et « c’est qu’un peu » l’énervent encore plus."},
+            {l:"« Pardon… » Et la semaine suivante, tu recommences.",good:false,fb:"Un pardon sans changement ne répare pas. Elle ne te croit plus."},
+            {l:"« Pardon, c’est moi. Je t’en rachète ce soir. On met nos noms sur nos bouteilles ? »",good:true,fb:"Oui : tu reconnais, tu répares, et tu proposes un accord pour la suite."}
           ] }
       ] },
 
@@ -238,6 +257,12 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             {l:"« On le partage : toi ce matin, moi cet après-midi ? »",good:true,fb:"Accord : chacun a son tour. La relation tient."},
             {l:"Tu le prends de force, tant pis pour lui.",good:false,fb:"Tu gagnes, il perd : la rancune s’installe."},
             {l:"Tu laisses tomber et tu rumines dans ton coin.",good:false,fb:"Tu perds et tu gardes ta colère : personne n’y gagne."}
+          ] },
+        { text:"En colocation, tu veux écouter de la musique le soir. Ton colocataire veut dormir tôt.",
+          options:[
+            {l:"« Je paie aussi le loyer, je fais ce que je veux. »",good:false,fb:"Tu gagnes, il perd : il dormira mal et t’en voudra."},
+            {l:"« Bon, je n’écoute plus jamais de musique. »",good:false,fb:"Tu cèdes tout. Tu vas finir par lui en vouloir."},
+            {l:"« Après 22 h, je mets mon casque. Ça te va ? »",good:true,fb:"Accord : tu gardes ta musique, il garde son sommeil."}
           ] },
         { text:"En groupe, ton idée et celle de Julie s’opposent.",
           options:[
@@ -253,9 +278,16 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
       items:[
         { text:"Pendant la dispute, tu as dit des mots qui ont blessé.",
           options:[
-            {l:"« Désolé pour tout à l’heure, je suis allé trop loin. »",good:true,fb:"Oui : t’excuser répare la relation."},
+            {l:"« Pardon pour tout à l’heure. Mes mots sont allés trop loin. »",good:true,fb:"Oui : t’excuser répare la relation."},
+            {l:"« Pardon si tu l’as mal pris. »",good:false,fb:"Tu t’excuses de sa réaction, pas de tes mots. Ce n’est pas une vraie excuse."},
             {l:"Tu fais comme si rien ne s’était passé.",good:false,fb:"Le non-dit laisse une gêne qui dure."},
             {l:"Tu attends qu’il s’excuse le premier.",good:false,fb:"Si chacun attend, personne ne fait le premier pas."}
+          ] },
+        { text:"Tu as crié sur ton petit frère, alors qu’il n’y était pour rien.",
+          options:[
+            {l:"Tu lui offres un bonbon, sans rien dire.",good:false,fb:"Le geste est gentil, mais il ne sait pas pourquoi tu as crié. Dis-le aussi."},
+            {l:"« Pardon, je t’ai crié dessus pour rien. Ce n’était pas contre toi. »",good:true,fb:"Oui : tu reconnais ce que tu as fait. Il comprend que ce n’était pas sa faute."},
+            {l:"« Pardon, mais tu m’énervais aussi. »",good:false,fb:"Le « mais » annule ton pardon : tu le rends encore responsable."}
           ] }
       ] },
 
@@ -265,7 +297,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
       recap:[
         "Je me <strong>calme d’abord</strong> : on ne règle rien en criant.",
         "Si l’autre est contrarié, je l’aide à se calmer et je l’<strong>écoute</strong>.",
-        "Je dis mon besoin, puis on cherche un <strong>accord</strong>. Je <strong>répare</strong> si je suis allé trop loin."
+        "Je dis mon besoin, puis on cherche un <strong>accord</strong>. Je <strong>répare</strong> si mes mots sont allés trop loin."
       ] }
   ];
 
@@ -281,20 +313,20 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
 
     if(s.type==='intro'){
-      scene.innerHTML='<div class="hero"><h1>'+HERO.title+'</h1><p>'+HERO.sub+'</p></div><div class="card">'+pic(s.img,s.alt)+'<p class="txt">'+s.text+'</p></div>';
-      var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
+      scene.innerHTML='<div class="hero"><h1>'+HERO.title+'</h1><p>'+HERO.sub+'</p></div><div class="card">'+sayBtn()+pic(s.img,s.alt)+'<p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=lireScene; var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
     }
 
     if(s.type==='notion'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div>'+pic(s.img,s.alt)+'<div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
       shuffle(s.options).forEach(function(o){
         var b=document.createElement('button'); b.className='opt'; b.innerHTML=o.l;
         b.onclick=function(){
           if(done)return;
-          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
-          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+s.wrong+' <strong>Réessaie.</strong></div>'; }
+          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(s.good)+'</div>'; fb.appendChild(continueBtn()); }
+          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(s.wrong)+' <strong>Réessaie.</strong></div>'; }
         };
         opts.appendChild(b);
       });
@@ -305,7 +337,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='sort'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="so"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#so');
       function drawItem(){
         var it=s.items[j];
@@ -318,7 +350,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             var ok=(b.getAttribute('data-v')===it.v);
             area.querySelectorAll('.opt').forEach(function(x){ x.disabled=true; if(x.getAttribute('data-v')===it.v) x.classList.add('ok'); });
             if(!ok) b.classList.add('no');
-            fb.innerHTML='<div class="msg '+(ok?'good':'bad')+'">'+(ok?'✓ ':'✗ ')+it.ex+'</div>';
+            fb.innerHTML='<div class="msg '+(ok?'good':'bad')+'">'+(ok?'✓ '+oui(it.ex):'✗ '+non(it.ex))+'</div>';
             var last=(j>=s.items.length-1);
             fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1); } else { j++; drawItem(); } }));
           };
@@ -331,7 +363,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='cases'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="cc"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#cc');
       function drawCase(){
         var it=s.items[j];
@@ -342,8 +374,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           var b=document.createElement('button'); b.className='opt'; b.innerHTML=o.l;
           b.onclick=function(){
             if(done)return;
-            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+o.fb+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawCase();} })); }
-            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+o.fb+' <strong>Réessaie.</strong></div>'; }
+            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(o.fb)+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawCase();} })); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(o.fb)+' <strong>Réessaie.</strong></div>'; }
           };
           opts.appendChild(b);
         });
@@ -356,7 +388,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='imagepick'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div id="ip"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+(s.items[j]?s.items[j].q:'')); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#ip');
       function drawPick(){
         var it=s.items[j];
@@ -367,8 +399,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           b.innerHTML='<img src="'+esc(o.img)+'" alt="'+esc(o.alt)+'" loading="lazy">';
           b.onclick=function(){
             if(done)return;
-            if(o.ok){ done=true; box.querySelectorAll('.imgopt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+it.ex+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawPick();} })); }
-            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+(o.fb||it.bad)+' <strong>Réessaie.</strong></div>'; }
+            if(o.ok){ done=true; box.querySelectorAll('.imgopt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(it.ex)+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawPick();} })); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(o.fb||it.bad)+' <strong>Réessaie.</strong></div>'; }
           };
           box.appendChild(b);
         });
@@ -381,7 +413,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='order'){
       var expect=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><ol class="slots"></ol><div class="pool"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var slots=scene.querySelector('.slots'), pool=scene.querySelector('.pool'), fb=scene.querySelector('.fb');
       s.steps.forEach(function(){ var li=document.createElement('li'); li.className='slot'; slots.appendChild(li); });
       shuffle(s.steps.map(function(st,k){ return {st:st,k:k}; })).forEach(function(o){
@@ -393,10 +425,10 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             b.disabled=true; b.classList.add('used');
             var li=slots.children[expect]; li.classList.add('full'); li.innerHTML=pic(o.st.img,o.st.alt)+'<span>'+o.st.l+'</span>';
             expect++;
-            if(expect>=s.steps.length){ fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
+            if(expect>=s.steps.length){ fb.innerHTML='<div class="msg good">✓ '+oui(s.good)+'</div>'; fb.appendChild(continueBtn()); }
             else fb.innerHTML='';
           } else {
-            fb.innerHTML='<div class="msg bad">'+s.wrong+'</div>';
+            fb.innerHTML='<div class="msg bad">'+non(s.wrong)+'</div>';
           }
         };
         pool.appendChild(b);
@@ -407,9 +439,9 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='dialog'){
       var t=0, rel=s.start;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="q">'+s.title+'</div>'+pic(s.img,s.alt)+'<p class="txt" style="font-weight:600;font-size:1rem">'+s.intro+'</p><div class="rel"></div><div id="dz"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.intro); };
+      scene.querySelector('.say').onclick=lireScene;
       var relEl=scene.querySelector('.rel'), dz=scene.querySelector('#dz');
-      function paintRel(){ var e= rel>=66?'Relation : bonne': (rel>=33?'Relation : tendue':'Relation : fragile'); relEl.textContent=e; }
+      function paintRel(){ var J=s.jauge||['Relation : bonne','Relation : tendue','Relation : fragile']; relEl.textContent= rel>=66?J[0]:(rel>=33?J[1]:J[2]); }
       function drawTurn(){
         paintRel();
         var tn=s.turns[t];
@@ -452,11 +484,12 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     }
 
     if(s.type==='bilan'){
-      var h='<div class="hero"><h1>'+s.title+'</h1><p>'+s.sub+'</p></div><div class="card"><p class="txt" style="font-size:1rem;font-weight:800;color:#6d28d9">Ce que tu as appris :</p><ul class="recap">';
+      var h='<div class="hero"><h1>'+s.title+'</h1><p>'+s.sub+'</p></div><div class="card">'+sayBtn()+'<p class="txt" style="font-size:1rem;font-weight:800;color:#6d28d9">Ce que tu as appris :</p><ul class="recap">';
       s.recap.forEach(function(r){ h+='<li>'+r+'</li>'; });
       h+='</ul></div>';
       scene.innerHTML=h;
       var c=scene.querySelector('.card');
+      c.querySelector('.say').onclick=lireScene;
       moiBloc('moi-fin', c);
       var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
       var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);

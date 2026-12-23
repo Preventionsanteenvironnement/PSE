@@ -4,41 +4,38 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS E1.2 — Quelle émotion dans la situation ?</title>
-<link rel="stylesheet" href="assets/cps_kit.css?v=20261107">
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<title>Quelle émotion dans la situation ?</title>
+<link rel="stylesheet" href="assets/cps_kit.css?v=20261223">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
 <script data-goatcounter="https://brahms.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-<div id="pse-retour" style="background:#16385c;color:#fff;font-family:Arial,sans-serif;font-size:13px;padding:7px 14px;line-height:1.4"><a href="index.html" style="color:#ffd166;text-decoration:none;font-weight:700">Accueil PSE</a> <span style="opacity:.6">›</span> CPS CAP — Mes émotions</div>
+<div id="pse-retour" style="background:#16385c;color:#fff;font-family:Arial,sans-serif;font-size:13px;padding:7px 14px;line-height:1.4"><a href="index.html" style="color:#ffd166;text-decoration:none;font-weight:700">Accueil PSE</a> <span style="opacity:.6">›</span> Mes émotions</div>
 
 <div id="cps-app"></div>
-<script src="assets/cps_moi.js?v=20261107"></script>
-<script src="assets/cps_kit.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
+<script src="assets/cps_kit.js?v=20261223"></script>
 <script>
 var IMG = "assets/emotions/e1-2/";
 var I = function(name){ return IMG + name; };
 var SC = "assets/cps/scenes/";
 /* Les 6 scènes : le texte alternatif décrit la scène, sans nommer l'émotion. */
 var SCENES = {
-  "joie":{"img":SC+"scene-malik-joie-panier.jpg","alt":"Dans une salle de cours pratique, Malik montre le travail qu’il vient de terminer. Derrière lui, Mme Roche lève le pouce.","text":"Malik vient de terminer un travail difficile. Mme Roche, sa professeure, le félicite."},
-  "colere":{"img":SC+"scene-lina-colere-cuisine.jpg","alt":"Dans une salle de cours pratique, Lina est penchée sur la table, devant son assiette renversée. Noa s’éloigne de dos.","text":"Le travail de Lina est tombé par terre. Noa, qui l’a fait tomber, s’éloigne sans rien dire."},
+  "joie":{"img":"assets/cps/v2/emotions/scene-malik-joie-reussite.jpg","alt":"Malik montre le travail qu’il vient de terminer. Derrière lui, Mme Roche lève le pouce.","text":"Malik vient de terminer un travail difficile. Mme Roche, sa professeure, le félicite."},
+  "colere":{"img":"assets/cps/v2/emotions/scene-lina-colere-self.jpg","alt":"Au self, Lina se penche vers son plateau renversé. Noa s’éloigne de dos.","text":"Au self, Noa bouscule Lina : son plateau tombe par terre. Noa s’éloigne sans rien dire."},
   "peur":{"img":SC+"scene-ines-peur-oral.jpg","alt":"Julie est debout devant la classe, une feuille serrée dans les mains. Les camarades la regardent.","text":"Julie doit présenter son travail devant toute la classe. C’est son tour."},
   "tristesse":{"img":SC+"scene-noa-tristesse-pause.jpg","alt":"Dans la cour, Noa est assis seul sur un banc, tête basse. Au fond, un groupe discute ensemble.","text":"À la pause, Noa est seul sur un banc. Les autres rient ensemble, sans lui."},
-  "surprise":{"img":SC+"scene-malik-surprise-fete.jpg","alt":"Malik ouvre une porte. Lina, Julie et Noa l’attendent avec un gâteau et des ballons.","text":"Malik ouvre la porte de la salle. Ses amis l’attendent avec un gâteau. Il ne savait rien."},
-  "degout":{"img":SC+"scene-lina-degout-frigo.jpg","alt":"Devant un réfrigérateur, Lina tient à bout de bras une boîte d’aliment couverte de moisissure.","text":"Lina ouvre une boîte oubliée dans un réfrigérateur. L’aliment est couvert de moisissure."}
+  "surprise":{"img":"assets/cps/v2/emotions/scene-malik-surprise-fete.jpg","alt":"Malik ouvre une porte. Lina, Julie et Noa l’attendent avec un gâteau et des ballons.","text":"Malik ouvre la porte de la salle. Ses amis l’attendent avec un gâteau. Il ne savait rien."},
+  "degout":{"img":"assets/cps/v2/emotions/scene-lina-degout-frigo.jpg","alt":"Devant un réfrigérateur, Lina tient à bout de bras une boîte d’aliment couverte de moisissure.","text":"Lina ouvre une boîte oubliée dans un réfrigérateur. L’aliment est couvert de moisissure."}
 };
-var OPTS = function(bonne){
-  return [
-    {"l":"Joie","ok":bonne==="joie"},
-    {"l":"Tristesse","ok":bonne==="tristesse"},
-    {"l":"Colère","ok":bonne==="colere"},
-    {"l":"Peur","ok":bonne==="peur"},
-    {"l":"Surprise","ok":bonne==="surprise"},
-    {"l":"Dégoût","ok":bonne==="degout"}
-  ];
+/* Choix de réponses : la bonne + des émotions VOISINES, plausibles dans la scène (jamais l'émotion opposée). */
+var NOMS = {"joie":"Joie","tristesse":"Tristesse","colere":"Colère","peur":"Peur","surprise":"Surprise","degout":"Dégoût"};
+var VOISINES = {"joie":["surprise","peur"],"tristesse":["colere","peur"],"colere":["tristesse","degout"],"peur":["surprise","tristesse"],"surprise":["joie","peur"],"degout":["colere","peur","surprise"]};
+var OPTS = function(bonne, autres){
+  autres = autres || VOISINES[bonne];
+  return [bonne].concat(autres).map(function(k){ return {"l":NOMS[k],"ok":k===bonne}; });
 };
 var VALENCE = function(bonne){
   return [
@@ -84,29 +81,29 @@ CPS.init({
       "instr":"Lis la situation et regarde la scène. Choisis l’émotion la plus probable.",
       "demo":QUIZ("joie","Son travail est réussi et reconnu. Grand sourire, travail montré fièrement : c’est la joie.",""),
       "items":[
-        QUIZ("colere","Son travail est gâché par un autre. Sourcils froncés, poings sur la table : c’est la colère.","Regarde les mains de Lina."),
+        QUIZ("colere","Son repas est gâché par un autre, sans excuse. Sourcils froncés, poings serrés : c’est la colère.","Regarde les mains de Lina."),
         QUIZ("peur","Un moment important arrive devant tout le groupe. Visage crispé, feuille serrée : c’est la peur.","Regarde comment Julie tient sa feuille."),
         QUIZ("tristesse","Noa est mis à l’écart. Tête basse, épaules tombantes : c’est la tristesse.","Regarde la distance entre Noa et le groupe."),
         QUIZ("surprise","Quelque chose d’inattendu arrive. Yeux ronds, bouche ouverte : au premier instant, c’est la surprise.","Malik savait-il qu’il y aurait une fête ?"),
         QUIZ("degout","L’aliment est abîmé. Nez plissé, bras tendu pour éloigner la boîte : c’est le dégoût.","Regarde le bras qui éloigne la boîte."),
-        {"text":"Julie a rendez-vous à la banque pour ouvrir son premier compte, seule. C’est la première fois. Ses mains deviennent moites.","audio":"Julie a rendez-vous à la banque pour ouvrir son premier compte, seule. C’est la première fois. Ses mains deviennent moites. Quelle émotion est la plus probable ?","opts":OPTS("peur"),"ex":"Un moment nouveau et important arrive. Les mains moites signalent la peur.","hint":"Relis ce qui arrive à ses mains."}
+        {"text":"Julie a rendez-vous à la banque pour ouvrir son premier compte, seule. C’est la première fois. Ses mains deviennent moites.","audio":"Julie a rendez-vous à la banque pour ouvrir son premier compte, seule. C’est la première fois. Ses mains deviennent moites. Quelle émotion est la plus probable ?","opts":OPTS("peur",["joie","surprise"]),"ex":"Un moment nouveau et important arrive. Les mains moites signalent la peur.","hint":"Relis ce qui arrive à ses mains."}
       ]
     },
     {
       "temps":"entraine","type":"imagepick","tag":"Trouver la scène",
-      "instr":"Lis la consigne. Touche la scène qui correspond.",
+      "instr":"Lis la consigne. Clique sur la scène qui correspond.",
       "items":[
         {"text":"Trouve la scène où la personne a surtout peur.","audio":"Trouve la scène où la personne a surtout peur.",
          "options":CHOIX("peur",["surprise","colere","tristesse"],"Oui : Julie va parler devant tout le groupe. Son visage est crispé."),
          "bad":"Pas celle-ci. Cherche un moment important qui arrive et un visage crispé."},
         {"text":"Trouve la scène où quelque chose repousse la personne.","audio":"Trouve la scène où quelque chose repousse la personne.",
-         "options":CHOIX("degout",["peur","joie","colere"],"Oui : Lina éloigne la boîte moisie. Le dégoût protège le corps."),
+         "options":CHOIX("degout",["colere","peur","surprise"],"Oui : Lina éloigne la boîte moisie. Le dégoût protège le corps."),
          "bad":"Pas celle-ci. Cherche une personne qui éloigne quelque chose de sale."},
         {"text":"Trouve la scène où la personne est surtout triste.","audio":"Trouve la scène où la personne est surtout triste.",
-         "options":CHOIX("tristesse",["colere","surprise","degout"],"Oui : Noa est seul, tête basse, loin du groupe."),
+         "options":CHOIX("tristesse",["colere","peur","degout"],"Oui : Noa est seul, tête basse, loin du groupe."),
          "bad":"Pas celle-ci. Cherche une personne seule, tête basse, à l’écart."},
         {"text":"Trouve la scène où quelque chose d’inattendu arrive.","audio":"Trouve la scène où quelque chose d’inattendu arrive.",
-         "options":CHOIX("surprise",["joie","peur","tristesse"],"Oui : Malik découvre une fête qu’il n’attendait pas. Yeux ronds, bouche ouverte."),
+         "options":CHOIX("surprise",["joie","peur"],"Oui : Malik découvre une fête qu’il n’attendait pas. Yeux ronds, bouche ouverte."),
          "bad":"Pas celle-ci. Cherche une personne qui découvre quelque chose sans s’y attendre."}
       ]
     },
@@ -115,8 +112,8 @@ CPS.init({
       "instr":"Lis la situation. Choisis : plutôt agréable, plutôt désagréable, ou à vérifier.",
       "items":[
         {"img":SCENES.joie.img,"alt":SCENES.joie.alt,"text":SCENES.joie.text,"audio":SCENES.joie.text+" Pour Malik, est-ce plutôt agréable, plutôt désagréable, ou à vérifier ?","opts":VALENCE("agreable"),"ex":"Son travail est réussi et reconnu : c’est plutôt agréable."},
-        {"img":SCENES.colere.img,"alt":SCENES.colere.alt,"text":SCENES.colere.text,"audio":SCENES.colere.text+" Pour Lina, est-ce plutôt agréable, plutôt désagréable, ou à vérifier ?","opts":VALENCE("desagreable"),"ex":"Son travail est gâché et personne ne s’excuse : c’est plutôt désagréable."},
-        {"img":I("nuance-surprise-pas-peur.jpg"),"alt":"En classe, un élève assis lève les yeux vers une feuille tendue par sa professeure","text":"Mme Roche, leur professeure, annonce : « Demain, l’emploi du temps change. » Elle n’a pas encore dit comment.","audio":"Madame Roche, leur professeure, annonce : demain, l’emploi du temps change. Elle n’a pas encore dit comment. Est-ce plutôt agréable, plutôt désagréable, ou à vérifier ?","opts":VALENCE("verifier"),"ex":"On ne sait pas encore ce qui change. La surprise peut devenir agréable ou désagréable : il faut vérifier."},
+        {"img":SCENES.colere.img,"alt":SCENES.colere.alt,"text":SCENES.colere.text,"audio":SCENES.colere.text+" Pour Lina, est-ce plutôt agréable, plutôt désagréable, ou à vérifier ?","opts":VALENCE("desagreable"),"ex":"Son repas est par terre et personne ne s’excuse : c’est plutôt désagréable."},
+        {"img":"assets/cps/v2/emotions/e1-2-annonce-emploi-du-temps.jpg","alt":"Mme Roche montre à la classe la grille de l’emploi du temps ; Malik et Lina lèvent les yeux, sourcils hauts","text":"Mme Roche, leur professeure, annonce : « Demain, l’emploi du temps change. » Elle n’a pas encore dit comment.","audio":"Madame Roche, leur professeure, annonce : demain, l’emploi du temps change. Elle n’a pas encore dit comment. Est-ce plutôt agréable, plutôt désagréable, ou à vérifier ?","opts":VALENCE("verifier"),"ex":"On ne sait pas encore ce qui change. La surprise peut devenir agréable ou désagréable : il faut vérifier."},
         {"img":SCENES.degout.img,"alt":SCENES.degout.alt,"text":SCENES.degout.text,"audio":SCENES.degout.text+" Pour Lina, est-ce plutôt agréable, plutôt désagréable, ou à vérifier ?","opts":VALENCE("desagreable"),"ex":"Un aliment abîmé repousse le corps : c’est plutôt désagréable."},
         {"img":"assets/cps/emotions/carte-ines-joie.jpg","alt":"Julie, grand sourire, les deux mains ouvertes vers le haut","text":"Julie apprend qu’elle a obtenu le logement qu’elle voulait.","audio":"Julie apprend qu’elle a obtenu le logement qu’elle voulait. Est-ce plutôt agréable, plutôt désagréable, ou à vérifier ?","opts":VALENCE("agreable"),"ex":"Ce qu’elle espérait arrive : c’est plutôt agréable."},
         {"img":SCENES.tristesse.img,"alt":SCENES.tristesse.alt,"text":SCENES.tristesse.text,"audio":SCENES.tristesse.text+" Pour Noa, est-ce plutôt agréable, plutôt désagréable, ou à vérifier ?","opts":VALENCE("desagreable"),"ex":"Noa est mis à l’écart : c’est plutôt désagréable."}
@@ -124,24 +121,25 @@ CPS.init({
     },
     {
       "temps":"situation","type":"match","title":"Relie la scène à l’indice principal",
-      "instr":"Touche une scène à gauche, puis l’indice qui aide le plus à comprendre.",
+      "instr":"Clique sur une scène à gauche, puis sur l’indice qui aide le plus à comprendre.",
       "audio":"Relie chaque scène à l’indice principal qui aide à comprendre l’émotion.",
       "pairs":[
         {"img":SCENES.peur.img,"alt":SCENES.peur.alt,"r":"Un moment important + visage crispé","ex":"Passer devant le groupe peut déclencher la peur."},
         {"img":SCENES.tristesse.img,"alt":SCENES.tristesse.alt,"r":"Seul, à l’écart du groupe","ex":"Être mis à l’écart aide à comprendre la tristesse."},
         {"img":SCENES.degout.img,"alt":SCENES.degout.alt,"r":"Aliment abîmé qu’on éloigne","ex":"Le dégoût protège de ce qui est sale ou abîmé."},
         {"img":SCENES.surprise.img,"alt":SCENES.surprise.alt,"r":"Événement inattendu","ex":"La surprise commence par quelque chose d’imprévu."},
-        {"img":SCENES.colere.img,"alt":SCENES.colere.alt,"r":"Travail gâché par un autre","ex":"Une limite franchie peut déclencher la colère."},
+        {"img":SCENES.colere.img,"alt":SCENES.colere.alt,"r":"Plateau renversé par un autre","ex":"Une limite franchie peut déclencher la colère."},
         {"img":SCENES.joie.img,"alt":SCENES.joie.alt,"r":"Travail réussi et reconnu","ex":"Une réussite reconnue déclenche la joie."}
       ]
     },
     {
-      "temps":"situation","type":"order","title":"Mission enquête : le travail de Lina",
-      "instr":"Le travail de Lina est tombé par terre. Remets les étapes dans l’ordre pour comprendre son émotion.",
-      "audio":"Le travail de Lina est tombé par terre. Remets les étapes dans l’ordre pour comprendre son émotion, sans conclure trop vite.",
+      "temps":"situation","type":"order","title":"Mission enquête : le plateau de Lina",
+      "instr":"Le plateau de Lina est tombé par terre. Remets les étapes dans l’ordre pour comprendre son émotion.",
+      "audio":"Le plateau de Lina est tombé par terre. Remets les étapes dans l’ordre pour comprendre son émotion, sans conclure trop vite.",
       "steps":[
-        "Le déclencheur : son travail est tombé par terre",
-        "Ce qu'elle ressent : poings serrés, colère",
+        "Le déclencheur : son plateau tombe par terre",
+        "Son corps : poings serrés, sourcils froncés",
+        "Son émotion : la colère",
         "Le besoin touché : être respectée",
         "Ce qu'elle fait : en parler calmement à Mme Roche"
       ],
@@ -149,11 +147,13 @@ CPS.init({
         SCENES.colere.img,
         "assets/cps/emotions/carte-lina-colere.jpg",
         "",
+        "",
         "assets/cps/regulation/regul-parler-confiance.jpg"
       ],
       "stepAlts":[
-        "Lina devant son assiette renversée, Noa s’éloigne",
+        "Lina devant son plateau renversé, Noa s’éloigne",
         "Lina, sourcils froncés, poings serrés le long du corps",
+        "",
         "",
         "Lina parle à Mme Roche, assises face à face, Mme Roche écoute"
       ]
@@ -162,8 +162,8 @@ CPS.init({
       "temps":"situation","type":"moi","tag":"Et moi ?","title":"Une situation à moi",
       "intro":"Cette fois, c’est toi. Choisis une situation déjà vécue, ou qui pourrait t’arriver. Tu n’as pas à la raconter.",
       "steps":[
-        {"kind":"choix","q":"Quelle situation est la plus proche de toi ?","carnet":"Ma situation","autre":true,"opts":["Mon travail est réussi et reconnu","Quelqu’un gâche mon travail","Je dois parler devant le groupe","Je suis seul à la pause","Quelque chose d’inattendu arrive","Je trouve un aliment abîmé"]},
-        {"kind":"info","q":"Écoute la consigne. Fais-la lentement.","html":"Pose tes pieds à plat sur le sol.<br>Remarque ta respiration, sans la changer.<br>Repense à cette situation.<br>Descends doucement de la tête jusqu’aux pieds.<br>Remarque ce qui est serré, chaud, lourd ou léger."},
+        {"kind":"choix","q":"Quelle situation est la plus proche de toi ?","carnet":"Ma situation","autre":true,"opts":["Mon travail est réussi et reconnu","Quelqu’un gâche mon travail","Je dois parler devant le groupe","Personne ne me parle à la pause","Quelque chose d’inattendu arrive","Je trouve un aliment abîmé"]},
+        {"kind":"info","q":"Fais-le doucement.","html":"Souffle lentement une fois.<br>Repense à cette situation comme à un petit film.<br>Arrête le film au moment le plus fort.<br>Que se passe-t-il dans ton corps à ce moment-là ? Serré, chaud, lourd, léger ?"},
         {"kind":"corps","q":"Où sens-tu quelque chose dans ton corps ?","carnet":"Où je le sens"},
         {"kind":"emotion","q":"Quelle émotion ressens-tu ?","carnet":"Mon émotion"},
         {"kind":"echelle","q":"Sur la réglette, elle est forte à combien ?","carnet":"Force de mon émotion","bas":"Très faible","haut":"Très forte"},
@@ -176,11 +176,11 @@ CPS.init({
       "keep":[
         {"ic":"","html":"Une <strong>situation</strong> peut déclencher une émotion."},
         {"ic":"","html":"Pour identifier l’émotion, on observe <strong>visage, corps, gestes et contexte</strong>."},
-        {"ic":"","html":"La question du <strong>besoin</strong> aide : respect, sécurité, lien, réussite, hygiène, calme."},
+        {"ic":"","html":"La question du <strong>besoin</strong> aide : respect, sécurité, lien avec les autres, réussite, calme."},
         {"ic":"","html":"On explique avec des indices : <strong>je pense que...</strong> parce que..."}
       ],
       "self":[
-        {"q":"Les situations qui me font le plus réagir :","carnet":"Situations qui me font réagir","multi":true,"opts":["Parler devant les autres","Une injustice","Être mis à l’écart","Un changement imprévu","Une réussite","Une critique"]},
+        {"q":"Les situations qui me font le plus réagir :","carnet":"Situations qui me font réagir","multi":true,"opts":["Parler devant les autres","Une injustice","La mise à l’écart","Un changement imprévu","Une réussite","Une critique"]},
         {"q":"Pour comprendre ce que je ressens, je regarde d’abord :","carnet":"Ce que je regarde d’abord","opts":["Ce qui vient de se passer","Mon corps","Ce qui compte pour moi","Je ne sais pas encore"]}
       ],
       "defi":{

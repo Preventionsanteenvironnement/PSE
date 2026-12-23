@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="assets/audio-pause.js?v=2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeu : la vague de l’envie</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
+.wrap{max-width:640px;margin:0 auto;padding:14px}
+.back{display:inline-block;color:#1d4ed8;text-decoration:none;font-weight:800;font-size:1rem;margin-bottom:10px}
+.back:hover{text-decoration:underline}
+.prog{position:sticky;top:0;z-index:5;background:#f4f7fc;padding:6px 0 10px}
+.prog .label{font-size:.78rem;font-weight:800;color:#1e40af;margin-bottom:4px;text-align:center}
+.prog .track{height:10px;background:#dbeafe;border-radius:20px;overflow:hidden}
+.prog .track > i{display:block;height:100%;width:0;background:linear-gradient(90deg,#1d4ed8,#3b82f6);border-radius:20px;transition:width .4s ease}
+.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 3px 14px rgba(0,0,0,.06);animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.hero{background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border-radius:20px;padding:26px 20px;text-align:center;margin-bottom:6px}
+.hero .ic{font-size:3rem;display:block;margin-bottom:6px}
+.hero h1{font-size:1.5rem;font-weight:900}
+.hero p{opacity:.95;font-size:.96rem;margin-top:6px}
+.txt{font-size:1.12rem;font-weight:600;line-height:1.5;margin:6px 0 12px}
+.teach{background:#eff6ff;border-left:6px solid #1d4ed8;border-radius:0 12px 12px 0;padding:12px 14px;font-size:1.04rem;margin-bottom:12px}
+.steps3{list-style:none;margin:8px 0}
+.steps3 li{background:#eff6ff;border-radius:12px;padding:11px 13px;margin-bottom:8px;font-size:1.03rem;font-weight:600}
+.steps3 b{color:#1e40af}
+.q{font-size:1.12rem;font-weight:800;color:#1e40af;margin:6px 0 12px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{display:block;width:100%;text-align:left;padding:15px 16px;border-radius:14px;border:2px solid #bfdbfe;background:#fff;cursor:pointer;font-family:inherit;font-size:1.05rem;font-weight:700;color:#1e293b;transition:.15s}
+.opt:hover:not(:disabled){border-color:#1d4ed8;background:#eff6ff}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:#22c55e;background:#dcfce7;color:#166534}
+.opt.no{border-color:#fca5a5;background:#fee2e2;color:#991b1b}
+.wavelevel{font-weight:900;text-align:center;font-size:1.15rem;margin-top:6px}
+.wavebar{height:28px;background:#e2e8f0;border-radius:20px;overflow:hidden;margin:8px 0 14px}
+.wavebar > i{display:block;height:100%;width:90%;border-radius:20px;transition:width .5s ease, background .5s ease;background:#ef4444}
+.waveact{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.waveact button{border:2px solid #bfdbfe;background:#fff;border-radius:14px;padding:13px;font-weight:800;cursor:pointer;font-family:inherit;font-size:1rem;color:#1e293b}
+.waveact button.wait{border-color:#86efac;background:#f0fdf4;color:#166534}
+.waveact button.act{border-color:#fed7aa;background:#fff7ed;color:#9a3412}
+.fb{margin-top:14px}
+.msg{border-radius:14px;padding:13px 15px;font-weight:700;font-size:1rem;animation:fade .3s}
+.msg.good{background:#dcfce7;border:2px solid #86efac;color:#166534}
+.msg.bad{background:#fff7ed;border:2px solid #fed7aa;color:#9a3412}
+.msg.win{background:#dbeafe;border:2px solid #93c5fd;color:#1e40af}
+.btn{display:block;width:100%;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border:none;border-radius:14px;padding:15px;font-size:1.1rem;font-weight:800;cursor:pointer;font-family:inherit;margin-top:12px;text-align:center;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn.soft{background:#e0e7ff;color:#3730a3}
+.say{float:right;background:#eff6ff;color:#1d4ed8;border:none;border-radius:10px;padding:6px 11px;font-size:.95rem;font-weight:800;cursor:pointer}
+.recap{list-style:none;margin:10px 0 0}
+.recap li{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 13px;margin-bottom:8px;font-size:.98rem}
+.badge{text-align:center;font-size:1.1rem;font-weight:900;color:#1e40af;margin:10px 0}
+@media(max-width:600px){.wrap{padding:10px}.card{padding:16px}.txt{font-size:1.05rem}.hero h1{font-size:1.3rem}}
+.jimg{display:block;width:100%;max-height:320px;object-fit:contain;border-radius:14px;margin:6px 0 10px;background:#fff}
+.jimgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.niveau{display:inline-block;float:right;background:#1e3a8a;color:#fff;font-weight:800;font-size:.8rem;border-radius:999px;padding:4px 12px;margin-top:2px}
+</style>
+<link rel="stylesheet" href="assets/acces.css?v=5">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
+<script src="assets/acces.js?v=5" defer></script>
+<!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
+<script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
+<script data-goatcounter="https://brahms.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← Accueil</a>
+  <div class="niveau">Bac Pro</div>
+  <div data-cps-moi="retour" data-code="C2.2" data-titre="Je laisse passer la vague" data-fam="Penser et agir"></div>
+  <div class="prog"><div class="label" id="proglabel"></div><div class="track"><i id="progbar"></i></div></div>
+  <div id="scene"></div>
+</div>
+<script src="assets/cps_moi.js?v=20261223"></script>
+<script>
+(function(){
+  var MOI={code:"C2.2", titre:"Je laisse passer la vague", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Laisser un achat en ligne dans le panier jusqu’au lendemain", "Ne pas envoyer un message écrit en colère avant d’être calme", "Me demander : « Dans une semaine, serai-je content ou contente de ce choix ? »"]}, duo:{"duree": "10 minutes", "situation": "A reçoit un message vexant d’un colocataire : « Tu ne ranges jamais rien, c’est insupportable. »", "roleA": "Tu as envie de répondre tout de suite. Dis à voix haute ce que tu ferais pour laisser passer la vague, puis ta réponse calme.", "roleB": "Tu observes. Puis tu demandes : « Qu’est-ce qui t’a aidé à attendre ? »", "observe": ["A ne répond pas tout de suite", "A nomme un geste pour attendre", "A répond sans attaquer"]}};
+  var scene=document.getElementById('scene');
+  var idx=0;
+  function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+  function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
+
+  /* Écouter : lit tout ce qui est visible dans la carte (situation, question, réponses proposées, retour). */
+  function lireCarte(btn){
+    var card=btn && btn.closest ? btn.closest('.card') : null; if(!card) return '';
+    var out=[]; var w=document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
+    var n; while((n=w.nextNode())){
+      var p=n.parentElement; if(!p) continue;
+      if(p.closest('.say,.btn,.rev,script,style,[data-cps-moi]')) continue;
+      if(!p.getClientRects().length) continue;
+      var t=n.nodeValue.replace(/\s+/g,' ').trim(); if(!t || t==='✓' || t==='✗') continue;
+      t=t.replace(/^[✓✗]\s*/,'');
+      var opt=p.closest('.opt,.chip,.arg,li,button');
+      if(opt && !/[.!?:…»]$/.test(t)) t+='.';
+      out.push(t);
+    }
+    return out.join(' ').replace(/\s+([.,])/g,'$1');
+  }
+  function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
+  function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
+  function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
+
+  var STEPS=[
+ {
+  "type": "intro",
+  "img": "assets/cps/v2/bacpro/jeu-vague-intro-noa-nuit.jpg",
+  "alt": "Tard le soir, Noa est assis sur son lit, le visage éclairé par son téléphone ; son pouce hésite au-dessus de l’écran. La chambre est sombre.",
+  "text": "Un achat en un clic, un message envoyé sous le coup de la colère, un pari « pour voir »… Une envie monte d’un coup : c’est une <strong>impulsion</strong>. Si tu <strong>attends un peu</strong>, la vague redescend, et c’est toi qui décides."
+ },
+ {
+  "type": "notion",
+  "teach": "Une <strong>impulsion</strong>, c’est une envie soudaine d’agir <strong>tout de suite</strong>. Elle fait passer le plaisir du moment avant ce qui compte pour plus tard.",
+  "q": "Ce qui marque une impulsion, c’est qu’elle…",
+  "options": [
+   {
+    "l": "pousse à agir tout de suite, sans penser à la suite",
+    "ok": true
+   },
+   {
+    "l": "vient toujours d’une mauvaise intention",
+    "ok": false
+   },
+   {
+    "l": "disparaît seulement si on lui obéit",
+    "ok": false
+   }
+  ],
+  "wrong": "Pas tout à fait. Une impulsion n’est pas « mauvaise », et elle redescend même si on ne lui obéit pas.",
+  "good": "Oui. Elle pousse à agir vite. En attendant, on reprend la main."
+ },
+ {
+  "type": "wave",
+  "title": "Vague 1 : le panier",
+  "img": "assets/cps/v2/bacpro/jeu-vague-noa-panier.jpg",
+  "alt": "Dans sa chambre, tard le soir, Noa regarde sur son téléphone une veste dans un panier d’achat ; un compte à rebours clignote. À côté de lui, son relevé de compte ouvert sur le lit.",
+  "intro": "23 h. Noa voit une veste à 120 €. « Plus que 2 heures de promo ! » Son budget du mois est serré. L’envie de payer est <strong>très forte</strong>.",
+  "wait": "Je laisse le panier jusqu’à demain",
+  "act": "Je paie tout de suite",
+  "start": 90,
+  "step": 30,
+  "regret": "Noa a payé au plus haut de la vague. Le lendemain, il lui manque 120 € pour finir le mois. Essaie plutôt d’attendre.",
+  "lower": "La vague redescend… le compte à rebours fait moins peur.",
+  "done": "L’envie est retombée. Le matin, Noa regarde son budget et <strong>décide calmement</strong>. Une « promo qui finit bientôt » sert à presser l’acheteur."
+ },
+ {
+  "type": "wave",
+  "title": "Vague 2 : le message",
+  "img": "assets/cps/v2/bacpro/jeu-vague-lina-message.jpg",
+  "alt": "Dans la cuisine de la colocation, devant un évier plein de vaisselle sale, Lina tape un message sur son téléphone, la mâchoire serrée, les sourcils froncés.",
+  "intro": "Lina rentre fatiguée. L’évier de la colocation déborde, encore. Elle tape : « Vous êtes vraiment des égoïstes… » L’envie d’envoyer est <strong>très forte</strong>.",
+  "wait": "Je pose le téléphone et je respire",
+  "act": "J’envoie le message",
+  "start": 90,
+  "step": 30,
+  "regret": "Le message est parti. Ses colocataires se vexent, et la vaisselle n’est toujours pas faite. Essaie plutôt d’attendre.",
+  "lower": "La colère baisse… le message attend dans le brouillon.",
+  "done": "La colère est retombée. Lina efface son brouillon et propose plutôt : « On peut parler du ménage ce soir ? »"
+ },
+ {
+  "type": "method",
+  "title": "Pour laisser passer la vague",
+  "img": "assets/cps/v2/bacpro/jeu-vague-methode-pause.jpg",
+  "alt": "Malik pose son téléphone écran contre la table, se lève et ouvre la fenêtre de sa chambre ; il respire profondément, les épaules relâchées.",
+  "intro": "Quand l’envie monte, ces gestes aident à reprendre la main :",
+  "steps": [
+   "<b>1. Stop</b> : je ne décide rien tout de suite.",
+   "<b>2. Je nomme l’envie</b> : « C’est une impulsion, elle va redescendre. »",
+   "<b>3. Je mets de la distance</b> : je pose le téléphone, je ferme l’application, je sors de la pièce.",
+   "<b>4. Je me demande</b> : « Dans une semaine, serai-je content ou contente de ce choix ? »",
+   "<b>5. Je décide</b> une fois le calme revenu."
+  ],
+  "cta": "Je m’entraîne →"
+ },
+ {
+  "type": "cases",
+  "teach": "À toi. Repère le choix qui laisse <strong>passer la vague</strong> avant d’agir.",
+  "q": "Que faire ?",
+  "items": [
+   {
+    "img": "assets/cps/v2/bacpro/jeu-vague-malik-veille-entretien.jpg",
+    "alt": "Le soir, Malik, dans sa chambre, a sa tenue pour le lendemain posée sur une chaise et une convocation sur le bureau. Il regarde son téléphone qui sonne : ses amis l’appellent.",
+    "text": "Malik a un entretien pour un job d’été demain à 9 h. À 22 h, ses amis l’appellent : « Soirée improvisée, viens ! »",
+    "options": [
+     {
+      "l": "Il y va juste une heure : il saura rentrer tôt.",
+      "good": false,
+      "fb": "Pas tout à fait : « juste une heure » dure souvent plus. Et il sera fatigué à 9 h."
+     },
+     {
+      "l": "Il dit non pour ce soir, et propose de les voir samedi.",
+      "good": true,
+      "fb": "Oui. Il garde ses amis et son entretien. Il a pensé à demain, pas seulement à ce soir."
+     },
+     {
+      "l": "Il y va : il est meilleur quand il n’a pas trop préparé.",
+      "good": false,
+      "fb": "Pas tout à fait : c’est l’impulsion qui trouve une bonne raison. Le sommeil compte pour un entretien."
+     }
+    ]
+   },
+   {
+    "img": "assets/cps/v2/bacpro/jeu-vague-julie-pari.jpg",
+    "alt": "Sur le canapé, Julie regarde un match de foot à la télévision ; sur son téléphone, une publicité de pari colorée avec des pièces dorées. Elle hésite.",
+    "text": "Pendant un match, Julie voit une publicité : « 100 € offerts pour ton premier pari ! »",
+    "options": [
+     {
+      "l": "Elle parie seulement les 100 € offerts : elle ne risque rien.",
+      "good": false,
+      "fb": "Pas tout à fait : l’offre oblige souvent à miser son propre argent. C’est fait pour donner envie de rejouer."
+     },
+     {
+      "l": "Elle parie un petit montant : elle connaît bien le foot.",
+      "good": false,
+      "fb": "Pas tout à fait : connaître le foot ne fait pas gagner. Les paris sont calculés pour que le site gagne."
+     },
+     {
+      "l": "Elle ferme la publicité : le « cadeau » sert à la faire jouer.",
+      "good": true,
+      "fb": "Oui. Elle repère l’intérêt du site, et ne laisse pas l’envie du moment décider."
+     }
+    ]
+   },
+   {
+    "img": "assets/cps/v2/bacpro/jeu-vague-noa-paiement-4-fois.jpg",
+    "alt": "Dans un magasin d’électronique, Noa tient une boîte de console de jeux ; près de la caisse, une affiche avec un grand chiffre 4 et des flèches. Lina, à côté, lui montre son téléphone ouvert sur une calculatrice.",
+    "text": "Noa veut une console à 400 €. Le vendeur propose : « Payez en 4 fois sans frais ! »",
+    "options": [
+     {
+      "l": "En 4 fois, c’est moins cher : il l’achète.",
+      "good": false,
+      "fb": "Pas tout à fait : le prix reste 400 €. Il est seulement découpé."
+     },
+     {
+      "l": "Il vérifie qu’il pourra payer 100 € pendant 4 mois, après ses dépenses fixes.",
+      "good": true,
+      "fb": "Oui. Il regarde son budget sur 4 mois, pas seulement ce mois-ci."
+     },
+     {
+      "l": "Il l’achète, et il verra le mois prochain.",
+      "good": false,
+      "fb": "Pas tout à fait : « je verrai » laisse l’envie décider. Les mensualités, elles, arriveront."
+     }
+    ]
+   },
+   {
+    "img": "assets/cps/v2/bacpro/jeu-vague-lina-veille-examen.jpg",
+    "alt": "Tard le soir, Lina est allongée dans son lit, le visage éclairé par son téléphone ; sur le bureau, ses fiches de révision rangées et un réveil.",
+    "text": "Veille d’examen, 23 h 30. Lina fait défiler des vidéos. Elle se dit : « Encore une. »",
+    "options": [
+     {
+      "l": "Elle regarde encore cinq minutes, puis elle dort.",
+      "good": false,
+      "fb": "Pas tout à fait : l’application est faite pour qu’on regarde « encore une ». Les cinq minutes s’allongent."
+     },
+     {
+      "l": "Elle garde le téléphone près d’elle, en silencieux.",
+      "good": false,
+      "fb": "Pas tout à fait : à portée de main, l’envie revient vite."
+     },
+     {
+      "l": "Elle pose le téléphone hors de sa chambre et règle son réveil.",
+      "good": true,
+      "fb": "Oui. Elle met de la distance avec la tentation. C’est plus facile que de compter sur sa volonté."
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "type": "moi",
+  "spec": {
+   "tag": "Et moi ?",
+   "title": "Ma vague à moi",
+   "intro": "Pense à une envie qui t’emporte parfois. Tu n’as pas à la raconter.",
+   "steps": [
+    {
+     "kind": "choix",
+     "q": "L’envie qui m’emporte le plus souvent :",
+     "carnet": "Mon impulsion",
+     "opts": [
+      "Acheter en ligne",
+      "Répondre à un message sous la colère",
+      "Faire défiler des vidéos",
+      "Sortir au lieu de me reposer",
+      "Manger sans faim"
+     ],
+     "autre": true
+    },
+    {
+     "kind": "choix",
+     "q": "Le geste que je vais essayer :",
+     "carnet": "Mon geste pour attendre",
+     "opts": [
+      "Attendre le lendemain",
+      "Poser le téléphone loin de moi",
+      "Sortir de la pièce et respirer",
+      "Me demander ce que j’en penserai dans une semaine"
+     ],
+     "autre": true
+    }
+   ],
+   "fin": "La prochaine vague, tu sais déjà quel geste essayer."
+  }
+ },
+ {
+  "type": "bilan",
+  "recap": [
+   "Une <strong>impulsion</strong> pousse à agir tout de suite, pour le plaisir du moment.",
+   "Si j’<strong>attends</strong>, la vague redescend : c’est moi qui décide.",
+   "Je mets de la <strong>distance</strong> : je pose le téléphone, je laisse le panier, je sors de la pièce.",
+   "Je me demande : <strong>dans une semaine, serai-je content ou contente de ce choix ?</strong>"
+  ]
+ }
+];
+  function render(){
+    var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
+
+    if(s.type==='intro'){
+      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>La vague de l’envie</h1><p>Un jeu pour reprendre la main sur tes impulsions.</p></div><div class="card"><button class="say">Écouter</button>'+(s.img?'<img class="jimg" src="'+s.img+'" alt="'+(s.alt||'')+'" loading="lazy">':'')+'<p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
+      var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
+    }
+
+    if(s.type==='notion'){
+      scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
+      var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
+      shuffle(s.options).forEach(function(o){
+        var b=document.createElement('button'); b.className='opt'; b.textContent=o.l;
+        b.onclick=function(){
+          if(done)return;
+          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
+          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+s.wrong+' <strong>Réessaie.</strong></div>'; }
+        };
+        opts.appendChild(b);
+      });
+      return;
+    }
+
+    if(s.type==='wave'){
+      scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="q">'+s.title+'</div>'+(s.img?'<img class="jimg" src="'+s.img+'" alt="'+(s.alt||'')+'">':'')+'<p class="txt" style="font-weight:600;font-size:1rem">'+s.intro+'</p><div class="wavelevel"></div><div class="wavebar"><i></i></div><div class="waveact"><button class="wait">'+(s.wait||'J’attends, je respire')+'</button><button class="act">'+(s.act||'J’agis maintenant')+'</button></div><div class="fb"></div></div>';
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
+      var bar=scene.querySelector('.wavebar > i'), lvlTxt=scene.querySelector('.wavelevel'), fb=scene.querySelector('.fb');
+      var waitBtn=scene.querySelector('.wait'), actBtn=scene.querySelector('.act');
+      var lvl=s.start;
+      function colour(n){ return n>60?'#ef4444':(n>30?'#f59e0b':'#22c55e'); }
+      function word(n){ return n>60?'Envie : FORTE':(n>30?'Envie : moyenne':'Envie : faible'); }
+      function paint(){ bar.style.width=lvl+'%'; bar.style.background=colour(lvl); lvlTxt.textContent=word(lvl); }
+      paint();
+      waitBtn.onclick=function(){
+        lvl=Math.max(0,lvl-s.step); paint();
+        if(lvl<=10){ fb.innerHTML='<div class="msg win">'+s.done+'</div>'; fb.appendChild(continueBtn()); waitBtn.disabled=true; actBtn.disabled=true; }
+        else { fb.innerHTML='<div class="msg good">'+s.lower+'</div>'; }
+      };
+      actBtn.onclick=function(){
+        fb.innerHTML='<div class="msg bad">'+s.regret+'</div>';
+        lvl=s.start; paint();
+      };
+      return;
+    }
+
+    if(s.type==='method'){
+      var h='<div class="card"><button class="say">Écouter</button><div class="q">'+s.title+'</div>'+(s.img?'<img class="jimg" src="'+s.img+'" alt="'+(s.alt||'')+'" loading="lazy">':'')+'<p class="txt" style="font-weight:600;font-size:1rem">'+s.intro+'</p><ul class="steps3">';
+      s.steps.forEach(function(x){ h+='<li>'+x+'</li>'; });
+      h+='</ul></div>';
+      scene.innerHTML=h;
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
+      var b=document.createElement('button'); b.className='btn'; b.textContent=s.cta; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b);
+      return;
+    }
+
+    if(s.type==='cases'){
+      var j=0;
+      scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="cc"></div></div>';
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
+      var area=scene.querySelector('#cc');
+      function drawCase(){
+        var it=s.items[j];
+        area.innerHTML=(it.img?'<img class="jimg" src="'+it.img+'" alt="'+(it.alt||'')+'" loading="lazy">':'')+'<p class="txt">'+it.text+'</p><div class="opts"></div><div class="fb"></div>';
+        var opts=area.querySelector('.opts'), fb=area.querySelector('.fb'), done=false;
+        shuffle(it.options).forEach(function(o){
+          var b=document.createElement('button'); b.className='opt'; b.textContent=o.l;
+          b.onclick=function(){
+            if(done)return;
+            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+o.fb+'</div>'; var nb=document.createElement('button'); nb.className='btn'; nb.textContent=(j>=s.items.length-1)?'Continuer →':'Suivant →'; nb.onclick=function(){ if(j>=s.items.length-1){ go(idx+1);} else {j++; drawCase();} }; fb.appendChild(nb); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+o.fb+' <strong>Réessaie.</strong></div>'; }
+          };
+          opts.appendChild(b);
+        });
+      }
+      drawCase();
+      return;
+    }
+
+    if(s.type==='moi'){
+      scene.innerHTML='<div class="moi-zone"></div>';
+      var mz=scene.querySelector('.moi-zone');
+      if(window.CPSMoi){ CPSMoi.sequence(mz, s.spec, {code:MOI.code, titre:MOI.titre, fam:MOI.fam, next:function(){ go(idx+1); }, nextLabel:'Continuer →'}); }
+      else { var mb=document.createElement('button'); mb.className='btn'; mb.textContent='Continuer →'; mb.onclick=function(){ go(idx+1); }; mz.appendChild(mb); }
+      return;
+    }
+
+    if(s.type==='bilan'){
+      var h='<div class="hero"><span class="ic"></span><h1>Fin du jeu</h1><p>Laisser passer la vague avant d’agir.</p></div><div class="card"><div class="badge">C’est moi qui décide</div><p class="txt" style="font-size:1rem;font-weight:800;color:#1e40af">Ce que tu as appris :</p><ul class="recap">';
+      s.recap.forEach(function(r){ h+='<li>'+r+'</li>'; });
+      h+='</ul></div>';
+      scene.innerHTML=h;
+      var c=scene.querySelector('.card');
+      var sb=document.createElement('button'); sb.className='say'; sb.textContent='Écouter'; sb.onclick=function(){ speak('Ce que tu as appris : '+s.recap.join('. ')); }; c.insertBefore(sb, c.firstChild);
+      if(window.CPSMoi){ var fz=document.createElement('div'); c.appendChild(fz); CPSMoi.defi(fz, MOI.defi, MOI); CPSMoi.duo(fz, MOI.duo); }
+      var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
+      var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);
+      return;
+    }
+  }
+  render();
+})();
+</script>
+</body>
+</html>

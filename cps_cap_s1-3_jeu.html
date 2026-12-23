@@ -4,7 +4,7 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS S1.3 — Créer du lien</title>
+<title>Créer du lien</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
@@ -65,7 +65,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
 </style>
 <link rel="stylesheet" href="assets/acces.css?v=5">
 <script src="assets/acces.js?v=5" defer></script>
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
 <script data-goatcounter="https://brahms.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -90,8 +90,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
    "opts": [
     "Un camarade",
     "Un professeur",
-    "Mon tuteur de stage",
-    "Un collègue de stage",
+    "Mon tuteur ou ma tutrice de stage",
+    "Une personne de mon lieu de stage",
     "Un proche",
     "Une autre personne"
    ]
@@ -113,15 +113,12 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
      "libre": "Ou écris son prénom"
     },
     {
-     "t": "pour"
-    },
-    {
      "label": "Le geste précis",
      "opts": [
-      "m’avoir expliqué la consigne",
-      "m’avoir prêté ton matériel",
-      "m’avoir attendu à la sortie",
-      "m’avoir aidé à ranger"
+      "de m’avoir expliqué la consigne",
+      "de m’avoir prêté le matériel",
+      "d’avoir attendu avec moi à la sortie",
+      "d’avoir rangé avec moi"
      ]
     },
     {
@@ -130,8 +127,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     {
      "label": "Ce que cela m’a apporté",
      "opts": [
-      "rassuré",
-      "aidé à finir à l’heure",
+      "fait du bien",
+      "permis de finir à l’heure",
       "fait gagner du temps",
       "permis de comprendre"
      ]
@@ -174,7 +171,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
 }</script></div>
 <div data-cps-moi="duo"><script type="application/json">{
  "duree": "10 minutes",
- "situation": "Le professeur prépare des cartes : « Une chose que j’ai aimé apprendre », « Un geste d’aide que j’ai reçu », « Une qualité utile au travail ».",
+ "situation": "Le professeur prépare des cartes : « Une chose que j’ai aimé apprendre », « Un geste d’aide que j’ai reçu », « Une qualité que j’aime chez quelqu’un ».",
  "roleA": "Tire une carte. Réponds en deux ou trois phrases.",
  "roleB": "Écoute, puis pose une question pour en savoir plus. Termine par un merci précis.",
  "observeTitre": "A observe et coche ce que B a fait",
@@ -185,7 +182,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
  ]
 }</script></div>
 </template>
-<script src="assets/cps_moi.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
 <script>
 (function(){
   var scene=document.getElementById('scene');
@@ -193,9 +190,27 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
   function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
   function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
   function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
+  /* Lecture à voix haute : tout ce qui est affiché sur la carte (consigne, cas, choix proposés, retour). */
+  function lireScene(){
+    var parts=[];
+    scene.querySelectorAll('.hero h1,.hero p,.teach,.q,.txt,.bubble,.rel,.opt,.imgopt img,.chip > span,.msg,.recap li').forEach(function(e){
+      if(e.closest && e.closest('[data-cps-moi]')) return;
+      var t=(e.tagName==='IMG')?(e.getAttribute('alt')||''):e.textContent;
+      t=String(t).replace(/[✓✗]/g,'').replace(/\s+/g,' ').trim(); if(!t) return;
+      if(e.classList.contains('opt') || e.tagName==='IMG' || e.parentNode.classList.contains('chip')) t='Choix : '+t;
+      if(!/[.!?…:»]$/.test(t)) t+='.';
+      parts.push(t);
+    });
+    speak(parts.join(' '));
+  }
+  function sayBtn(){ return '<button class="say" type="button">Écouter</button>'; }
+  /* Retours : un signal net au début (« Oui. » ou « Pas tout à fait. »). */
+  function nu(t){ return String(t||'').replace(/<[^>]+>/g,'').trim(); }
+  function oui(t){ return /^(Oui|Bravo|Exact)/.test(nu(t)) ? t : 'Oui. '+t; }
+  function non(t){ return /^(Pas |Non|Attention)/.test(nu(t)) ? t : 'Pas tout à fait. '+t; }
   function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
 
-  var HERO={title:"Créer du lien", sub:"Compétence S1.3 · Santé publique France 2025"};
+  var HERO={title:"Créer du lien", sub:"Aider, coopérer, dire merci pour de vrai."};
   var STEPS=[
     { type:'intro', text:"De petits gestes rapprochent les gens : <strong>aider</strong>, <strong>partager</strong>, <strong>réconforter</strong>, <strong>coopérer</strong>. Et un <strong>merci précis</strong> touche vraiment. Entraîne-toi." },
 
@@ -205,9 +220,10 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
       options:[
         {l:"un merci où je dis le geste et ce qu’il m’a apporté",ok:true},
         {l:"un « merci » lancé vite, sans regarder la personne",ok:false},
+        {l:"un merci très long, avec beaucoup de mots gentils",ok:false},
         {l:"ne rien dire, parce que l’autre a bien compris",ok:false}
       ],
-      wrong:"Pas tout à fait. Un merci vague ou absent ne montre pas grand-chose.",
+      wrong:"Pas tout à fait. Ce qui compte, c’est de dire le geste et ce qu’il t’a apporté.",
       good:"Oui. En disant le geste, tu montres que tu l’as remarqué." },
 
     { type:'cases',
@@ -215,28 +231,34 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
       q:"Quel merci touche le plus ?",
       items:[
         { text:"Un camarade a pris le temps de t’expliquer un exercice.",
+          img:"assets/cps/v2/autres/s1-3j-explication-exercice.jpg", alt:"En classe, Malik explique un exercice à Lina en montrant sa feuille. Lina vient de comprendre, son visage s’éclaire.",
           options:[
-            {l:"« Merci pour l’explication, là j’ai compris. »",good:true,fb:"Oui : tu dis le geste et ce qu’il t’a apporté."},
+            {l:"« Là, j’ai compris grâce à toi. Merci pour l’explication ! »",good:true,fb:"Oui : tu dis le geste et ce qu’il t’a apporté."},
+            {l:"« Merci pour l’explication… t’as pris ton temps, hein ! »",good:false,fb:"Tu nommes le geste, mais la pique gâche le merci."},
             {l:"« Mouais, merci, c’était pas si dur. »",good:false,fb:"Tu rabaisses son aide : il ne se sent pas remercié."},
             {l:"Tu reprends ton cahier sans rien dire.",good:false,fb:"Sans merci, son geste passe inaperçu."}
           ] },
         { text:"Dans le train, ta voisine t’a prêté son chargeur : ton téléphone était vide.",
+          img:"assets/cps/v2/autres/s1-3j-train-chargeur.jpg", alt:"Dans le train, une voisine tend son chargeur à Lina, dont le téléphone est éteint. Lina sourit, soulagée.",
           options:[
             {l:"« Bon, c’est normal entre nous, de toute façon. »",good:false,fb:"Tu fais comme si son geste ne comptait pas."},
             {l:"« Merci pour le chargeur, sans ça je ne pouvais prévenir personne. »",good:true,fb:"Oui : tu nommes son geste et son effet. Ça crée du lien."},
-            {l:"Tu lui rends le chargeur sans un mot.",good:false,fb:"Un objet prêté mérite au moins un merci."}
+            {l:"Tu lui rends le chargeur sans un mot.",good:false,fb:"Un objet prêté mérite au moins un merci."},
+            {l:"« Merci pour le chargeur. Il charge lentement, mais bon. »",good:false,fb:"Tu nommes le geste, mais tu critiques ce qu’elle t’a prêté. Elle regrette de t’avoir aidé."}
           ] }
       ] },
 
     { type:'sort',
-      teach:"Ces gestes <strong>aident</strong>, <strong>partagent</strong>, <strong>réconfortent</strong>, <strong>coopèrent</strong>… ou <strong>ne créent pas de lien</strong>. Fais le tri.",
-      q:"Ce geste crée du lien, ou non ?",
-      bins:[{v:'oui',l:'Crée du lien'},{v:'non',l:'Ne crée pas de lien'}],
+      teach:"Attention : certains gestes ont l’air gentils, mais ils <strong>n’aident pas vraiment</strong>. Fais le tri.",
+      q:"Ce geste aide vraiment, ou c’est une fausse bonne idée ?",
+      bins:[{v:'oui',l:'Aide vraiment'},{v:'non',l:'Fausse bonne idée'}],
       items:[
-        {l:"Dire bonjour au nouveau stagiaire, avec un sourire.",v:'oui',ex:"Crée du lien : un petit geste simple qui ouvre la relation."},
-        {l:"Se moquer de quelqu’un devant les autres.",v:'non',ex:"Ne crée pas de lien : l’humiliation casse la confiance."},
-        {l:"Proposer ton aide à quelqu’un qui galère.",v:'oui',ex:"Crée du lien : c’est aider."},
-        {l:"Ignorer quelqu’un qui te parle.",v:'non',ex:"Ne crée pas de lien : la personne se sent rejetée."}
+        {l:"Un camarade galère sur un exercice. Tu lui donnes tes réponses à recopier.",v:'non',ex:"Fausse bonne idée : il a la réponse, mais il n’apprend rien. Explique-lui plutôt."},
+        {l:"Dire bonjour au nouveau stagiaire, avec un sourire.",v:'oui',ex:"Aide vraiment : un petit geste simple qui ouvre la relation."},
+        {l:"Une amie te confie un secret. Tu le racontes à d’autres, pour qu’ils la soutiennent.",v:'non',ex:"Fausse bonne idée : elle t’a fait confiance. Partager son secret sans son accord casse le lien."},
+        {l:"Ton voisin porte un meuble lourd. Tu le lui prends des mains, sans demander.",v:'non',ex:"Fausse bonne idée : tu veux aider, mais tu décides à sa place. Demande d’abord : « Je t’aide ? »"},
+        {l:"Un camarade a l’air triste. Tu lui demandes s’il veut en parler, sans insister.",v:'oui',ex:"Aide vraiment : tu lui montres que tu es là, et tu le laisses choisir."},
+        {l:"Tu partages en ligne la photo d’un ami endormi en cours, « pour rire ».",v:'non',ex:"Fausse bonne idée : ce n’est pas partager, c’est se moquer. Ça casse la confiance."}
       ] },
 
     { type:'cases',
@@ -244,6 +266,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
       q:"Quelle attitude coopère ?",
       items:[
         { text:"En travail de groupe, un camarade n’ose pas donner son idée.",
+          img:"assets/cps/v2/autres/s1-3j-idee-julie.jpg", alt:"En travail de groupe, Julie n’ose pas parler. Noa se tourne vers elle, la main ouverte, pour l’inviter à donner son idée.",
           options:[
             {l:"« Et toi, t’en penses quoi ? Vas-y, on t’écoute. »",good:true,fb:"Oui : tu laisses une place à chacun. C’est coopérer."},
             {l:"Tu décides tout seul, pour aller plus vite.",good:false,fb:"Décider seul, ce n’est pas coopérer : les autres décrochent."},
@@ -279,20 +302,20 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
 
     if(s.type==='intro'){
-      scene.innerHTML='<div class="hero"><h1>'+HERO.title+'</h1><p>'+HERO.sub+'</p></div><div class="card">'+pic(s.img,s.alt)+'<p class="txt">'+s.text+'</p></div>';
-      var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
+      scene.innerHTML='<div class="hero"><h1>'+HERO.title+'</h1><p>'+HERO.sub+'</p></div><div class="card">'+sayBtn()+pic(s.img,s.alt)+'<p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=lireScene; var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
     }
 
     if(s.type==='notion'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div>'+pic(s.img,s.alt)+'<div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
       shuffle(s.options).forEach(function(o){
         var b=document.createElement('button'); b.className='opt'; b.innerHTML=o.l;
         b.onclick=function(){
           if(done)return;
-          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
-          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+s.wrong+' <strong>Réessaie.</strong></div>'; }
+          if(o.ok){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(s.good)+'</div>'; fb.appendChild(continueBtn()); }
+          else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(s.wrong)+' <strong>Réessaie.</strong></div>'; }
         };
         opts.appendChild(b);
       });
@@ -303,7 +326,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='sort'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="so"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#so');
       function drawItem(){
         var it=s.items[j];
@@ -316,7 +339,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             var ok=(b.getAttribute('data-v')===it.v);
             area.querySelectorAll('.opt').forEach(function(x){ x.disabled=true; if(x.getAttribute('data-v')===it.v) x.classList.add('ok'); });
             if(!ok) b.classList.add('no');
-            fb.innerHTML='<div class="msg '+(ok?'good':'bad')+'">'+(ok?'✓ ':'✗ ')+it.ex+'</div>';
+            fb.innerHTML='<div class="msg '+(ok?'good':'bad')+'">'+(ok?'✓ '+oui(it.ex):'✗ '+non(it.ex))+'</div>';
             var last=(j>=s.items.length-1);
             fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1); } else { j++; drawItem(); } }));
           };
@@ -329,7 +352,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='cases'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="cc"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#cc');
       function drawCase(){
         var it=s.items[j];
@@ -340,8 +363,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           var b=document.createElement('button'); b.className='opt'; b.innerHTML=o.l;
           b.onclick=function(){
             if(done)return;
-            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+o.fb+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawCase();} })); }
-            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+o.fb+' <strong>Réessaie.</strong></div>'; }
+            if(o.good){ done=true; opts.querySelectorAll('.opt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(o.fb)+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawCase();} })); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(o.fb)+' <strong>Réessaie.</strong></div>'; }
           };
           opts.appendChild(b);
         });
@@ -354,7 +377,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='imagepick'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div id="ip"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+(s.items[j]?s.items[j].q:'')); };
+      scene.querySelector('.say').onclick=lireScene;
       var area=scene.querySelector('#ip');
       function drawPick(){
         var it=s.items[j];
@@ -365,8 +388,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
           b.innerHTML='<img src="'+esc(o.img)+'" alt="'+esc(o.alt)+'" loading="lazy">';
           b.onclick=function(){
             if(done)return;
-            if(o.ok){ done=true; box.querySelectorAll('.imgopt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+it.ex+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawPick();} })); }
-            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+(o.fb||it.bad)+' <strong>Réessaie.</strong></div>'; }
+            if(o.ok){ done=true; box.querySelectorAll('.imgopt').forEach(function(x){x.disabled=true;}); b.classList.add('ok'); fb.innerHTML='<div class="msg good">✓ '+oui(it.ex)+'</div>'; var last=(j>=s.items.length-1); fb.appendChild(nextBtn(last,function(){ if(last){ go(idx+1);} else {j++; drawPick();} })); }
+            else { b.classList.add('no'); b.disabled=true; fb.innerHTML='<div class="msg bad">'+non(o.fb||it.bad)+' <strong>Réessaie.</strong></div>'; }
           };
           box.appendChild(b);
         });
@@ -379,7 +402,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='order'){
       var expect=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><ol class="slots"></ol><div class="pool"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=lireScene;
       var slots=scene.querySelector('.slots'), pool=scene.querySelector('.pool'), fb=scene.querySelector('.fb');
       s.steps.forEach(function(){ var li=document.createElement('li'); li.className='slot'; slots.appendChild(li); });
       shuffle(s.steps.map(function(st,k){ return {st:st,k:k}; })).forEach(function(o){
@@ -391,10 +414,10 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
             b.disabled=true; b.classList.add('used');
             var li=slots.children[expect]; li.classList.add('full'); li.innerHTML=pic(o.st.img,o.st.alt)+'<span>'+o.st.l+'</span>';
             expect++;
-            if(expect>=s.steps.length){ fb.innerHTML='<div class="msg good">✓ '+s.good+'</div>'; fb.appendChild(continueBtn()); }
+            if(expect>=s.steps.length){ fb.innerHTML='<div class="msg good">✓ '+oui(s.good)+'</div>'; fb.appendChild(continueBtn()); }
             else fb.innerHTML='';
           } else {
-            fb.innerHTML='<div class="msg bad">'+s.wrong+'</div>';
+            fb.innerHTML='<div class="msg bad">'+non(s.wrong)+'</div>';
           }
         };
         pool.appendChild(b);
@@ -405,9 +428,9 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     if(s.type==='dialog'){
       var t=0, rel=s.start;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="q">'+s.title+'</div>'+pic(s.img,s.alt)+'<p class="txt" style="font-weight:600;font-size:1rem">'+s.intro+'</p><div class="rel"></div><div id="dz"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.intro); };
+      scene.querySelector('.say').onclick=lireScene;
       var relEl=scene.querySelector('.rel'), dz=scene.querySelector('#dz');
-      function paintRel(){ var e= rel>=66?'Relation : bonne': (rel>=33?'Relation : tendue':'Relation : fragile'); relEl.textContent=e; }
+      function paintRel(){ var J=s.jauge||['Relation : bonne','Relation : tendue','Relation : fragile']; relEl.textContent= rel>=66?J[0]:(rel>=33?J[1]:J[2]); }
       function drawTurn(){
         paintRel();
         var tn=s.turns[t];
@@ -450,11 +473,12 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f7f5fc;
     }
 
     if(s.type==='bilan'){
-      var h='<div class="hero"><h1>'+s.title+'</h1><p>'+s.sub+'</p></div><div class="card"><p class="txt" style="font-size:1rem;font-weight:800;color:#6d28d9">Ce que tu as appris :</p><ul class="recap">';
+      var h='<div class="hero"><h1>'+s.title+'</h1><p>'+s.sub+'</p></div><div class="card">'+sayBtn()+'<p class="txt" style="font-size:1rem;font-weight:800;color:#6d28d9">Ce que tu as appris :</p><ul class="recap">';
       s.recap.forEach(function(r){ h+='<li>'+r+'</li>'; });
       h+='</ul></div>';
       scene.innerHTML=h;
       var c=scene.querySelector('.card');
+      c.querySelector('.say').onclick=lireScene;
       moiBloc('moi-fin', c);
       var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
       var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);

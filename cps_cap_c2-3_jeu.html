@@ -4,7 +4,7 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS C2.3 — L'atelier des solutions</title>
+<title>L'atelier des solutions</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;color:#1e293b;line-height:1.6;padding-bottom:40px}
@@ -56,7 +56,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 .jimgs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 </style>
 <link rel="stylesheet" href="assets/acces.css?v=5">
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <script src="assets/acces.js?v=5" defer></script>
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
@@ -69,14 +69,31 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
   <div class="prog"><div class="label" id="proglabel"></div><div class="track"><i id="progbar"></i></div></div>
   <div id="scene"></div>
 </div>
-<script src="assets/cps_moi.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
 <script>
 (function(){
-  var MOI={code:"C2.3", titre:"L’atelier des solutions", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Essayer la solution que j’ai choisie", "Chercher trois idées avant d’agir", "Demander de l’aide si ma solution ne marche pas"]}, duo:{"duree": "10 minutes", "situation": "Tu reçois des amis à dîner dans vingt minutes. Il manque un ingrédient pour le repas.", "roleA": "Tu dis le problème en une phrase, puis tu proposes une solution.", "roleB": "Tu proposes deux autres solutions. Ensemble, vous en choisissez une.", "observe": ["Le problème est dit avec des faits", "Trois solutions sont proposées", "Le choix final est expliqué"]}};
+  var MOI={code:"C2.3", titre:"L’atelier des solutions", fam:"Penser et agir", defi:{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Essayer la solution que j’ai choisie", "Chercher trois idées avant d’agir", "Demander de l’aide si ma solution ne marche pas"]}, duo:{"duree": "10 minutes", "situation": "Tu reçois des amis à dîner dans vingt minutes. Il manque un ingrédient pour le repas.", "roleA": "Tu dis le problème en une phrase, puis tu proposes une solution.", "roleB": "Tu proposes deux autres solutions. Ensemble, vous en choisissez une.", "observeTitre": "Le professeur ou un autre groupe observe A et B, puis coche", "observe": ["Le problème est dit avec des faits", "Trois solutions sont proposées", "Le choix final est expliqué"]}};
   var scene=document.getElementById('scene');
   var idx=0;
   function shuffle(a){ a=a.slice(); for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
   function speak(t){ try{ if(!('speechSynthesis' in window))return; speechSynthesis.cancel(); var u=new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g,'')); u.lang='fr-FR'; u.rate=0.95; speechSynthesis.speak(u);}catch(e){} }
+
+  /* Écouter : lit tout ce qui est visible dans la carte (situation, question, réponses proposées, retour). */
+  function lireCarte(btn){
+    var card=btn && btn.closest ? btn.closest('.card') : null; if(!card) return '';
+    var out=[]; var w=document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null);
+    var n; while((n=w.nextNode())){
+      var p=n.parentElement; if(!p) continue;
+      if(p.closest('.say,.btn,.rev,script,style,[data-cps-moi],.moi-fin-bloc')) continue;
+      if(!p.getClientRects().length) continue;
+      var t=n.nodeValue.replace(/\s+/g,' ').trim(); if(!t || t==='✓' || t==='✗') continue;
+      t=t.replace(/^[✓✗]\s*/,'');
+      var opt=p.closest('.opt,.chip,.arg,.sol,li');
+      if(opt && !/[.!?:…»]$/.test(t)) t+='.';
+      out.push(t);
+    }
+    return out.join(' ').replace(/\s+([.,])/g,'$1');
+  }
   function go(i){ idx=i; try{speechSynthesis.cancel();}catch(e){} render(); }
   function progress(){ document.getElementById('progbar').style.width=Math.round(idx/(STEPS.length-1)*100)+'%'; document.getElementById('proglabel').textContent='Étape '+(idx+1)+' / '+STEPS.length; }
   function continueBtn(label){ var b=document.createElement('button'); b.className='btn'; b.textContent=label||'Continuer →'; b.onclick=function(){ go(idx+1); }; return b; }
@@ -84,18 +101,19 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
   var STEPS=[
     { type:'intro', text:"Un problème se résout avec une <strong>méthode</strong>, pas dans la panique. Le secret : chercher <strong>plusieurs solutions</strong> avant d’en choisir une." },
 
-    { type:'method', title:"La méthode en 4 étapes",
-      intro:"Ce sont les mêmes étapes que dans le parcours :",
+    { type:'method', title:"La méthode en 5 étapes",
+      intro:"Ce sont les mêmes étapes que dans la leçon :",
       steps:[
-        "<b>1. J’observe</b> : je décris exactement le problème.",
-        "<b>2. Je cherche</b> : plusieurs solutions possibles, pas une seule.",
-        "<b>3. Je choisis</b> : la solution la plus adaptée.",
-        "<b>4. J’essaie et j’ajuste</b> : si ça ne marche pas, je change."
+        "<b>1. Je me calme</b> : je respire avant de chercher.",
+        "<b>2. J’observe</b> : je dis le problème avec des faits.",
+        "<b>3. Je cherche</b> : plusieurs solutions, pas une seule.",
+        "<b>4. Je choisis</b> : la solution possible pour moi.",
+        "<b>5. J’essaie et j’ajuste</b> : si ça ne marche pas, je change."
       ],
       cta:"Je commence →" },
 
     { type:'notion',
-      teach:"L’étape qu’on oublie souvent : chercher <strong>plusieurs</strong> solutions. Avec plusieurs idées, on a le choix.",
+      teach:"Deux étapes qu’on oublie souvent : <strong>se calmer</strong> d’abord, puis chercher <strong>plusieurs</strong> solutions. Avec plusieurs idées, on a le choix.",
       q:"Face à un problème, il vaut mieux…",
       options:[
         {l:"foncer sur la première idée venue",ok:false},
@@ -103,7 +121,20 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
         {l:"attendre que ça passe",ok:false}
       ],
       wrong:"Pas tout à fait. La première idée n’est pas toujours la meilleure, et attendre ne règle rien.",
-      good:"Exactement. Plusieurs idées, c’est plus de chances de trouver ce qui marche." },
+      good:"Oui. Plusieurs idées, c’est plus de chances de trouver ce qui marche." },
+
+    { type:'cases',
+      teach:"Étape 1 : <strong>je me calme</strong>. Dans la panique ou la colère, on choisit mal.",
+      q:"Que fais-tu en premier ?",
+      items:[
+        { text:"Tu rentres chez toi. Tu as perdu tes clés. Il fait froid et tu sens la panique monter.",
+          img:"assets/cps/v2/moi/c2-3j-cles-perdues-malik.jpg", alt:"Le soir, dans le froid, Malik fouille ses poches devant la porte de son immeuble. Il panique : il a perdu ses clés.",
+          options:[
+            {l:"Je tape fort à la porte du voisin",good:false,fb:"Pas tout à fait : tu agis dans la panique, sans réfléchir."},
+            {l:"Je respire un moment, puis je réfléchis",good:true,fb:"Oui : calmé ou calmée, tu trouveras plus vite une solution."},
+            {l:"J’appelle tout de suite un serrurier",good:false,fb:"Pas tout à fait : c’est cher, et tu n’as pas encore cherché d’autre idée."}
+          ] }
+      ] },
 
     { type:'cases',
       teach:"J’<strong>observe</strong> : je décris le problème avec des faits, sans me juger ni accuser.",
@@ -112,7 +143,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
         { text:"Tu n’as pas fini ton travail à temps.",
           options:[
             {l:"« Je suis nul, de toute façon. »",good:false,fb:"C’est un jugement sur toi, pas un problème à régler."},
-            {l:"« J’ai commencé trop tard. »",good:true,fb:"Oui : un fait précis, sur lequel tu peux agir."},
+            {l:"« J’ai commencé seulement la veille. »",good:true,fb:"Oui : un fait précis, sur lequel tu peux agir."},
             {l:"« Le prof en demande trop. »",good:false,fb:"Accuser n’aide pas à trouver une solution."}
           ] }
       ] },
@@ -142,40 +173,44 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
             {l:"Attendre d’en avoir vraiment envie",good:false,fb:"Attendre l’envie, c’est ne jamais commencer."},
             {l:"Couper le téléphone, dès ce soir",good:true,fb:"Oui : une solution simple, faisable tout de suite."}
           ] },
-        { text:"Tu as essayé… mais tu n’es toujours pas concentré. Que fais-tu ?",
+        { text:"Tu as essayé… mais tu as encore du mal à te concentrer. Que fais-tu ?",
           options:[
-            {l:"J’essaie une autre idée de ma liste",good:true,fb:"Exactement : tu avais plusieurs solutions, tu en testes une autre."},
+            {l:"J’essaie une autre idée de ma liste",good:true,fb:"Oui : tu avais plusieurs solutions, tu en testes une autre."},
             {l:"J’abandonne, ça ne sert à rien",good:false,fb:"Un essai raté n’est pas un échec : tu ajustes."},
             {l:"Je continue pareil, sans rien changer",good:false,fb:"Refaire à l’identique ne changera rien."}
           ] }
       ] },
 
     { type:'cases',
-      teach:"Certains problèmes se règlent <strong>seul</strong>. D’autres demandent de l’<strong>aide</strong> : ce n’est pas un échec.",
-      q:"Je me débrouille seul, ou je demande de l’aide ?",
+      teach:"Certains problèmes se règlent <strong>sans aide</strong>. D’autres demandent de l’<strong>aide</strong> : ce n’est pas un échec.",
+      q:"Je me débrouille, je demande de l’aide, ou j’attends ?",
       items:[
-        { text:"Tu as oublié de ranger ton livre au CDI. Tu sais où il va.",
+        { text:"Le pneu de ton vélo est à plat. Tu as une pompe et tu sais t’en servir.",
           options:[
-            {l:"Je me débrouille seul",good:true,fb:"Oui : tu connais la règle, tu la suis."},
-            {l:"Je demande de l’aide",good:false,fb:"Ici, tu sais faire : pas besoin d’aide."}
+            {l:"Je me débrouille",good:true,fb:"Oui : tu connais la solution, tu regonfles le pneu."},
+            {l:"Je demande de l’aide",good:false,fb:"Pas tout à fait : ici, tu sais faire. Pas besoin d’aide."},
+            {l:"J’attends que ça passe",good:false,fb:"Pas tout à fait : le pneu ne va pas se regonfler tout seul."}
           ] },
-        { text:"En stage, un appareil électrique fait un bruit bizarre. Tu ne sais pas pourquoi.",
+        { text:"Dans ton appartement, la prise du salon fait des étincelles quand tu branches le chargeur.",
+          img:"assets/cps/v2/moi/c2-3j-prise-etincelles-julie.jpg", alt:"Dans le salon, la prise fait des étincelles quand Julie branche son chargeur. Julie recule, prudente.",
           options:[
-            {l:"Je me débrouille seul",good:false,fb:"Un appareil qui fonctionne mal peut être dangereux."},
-            {l:"Je demande de l’aide",good:true,fb:"Oui : tu préviens ton tuteur avant de continuer."}
+            {l:"Je me débrouille",good:false,fb:"Pas tout à fait : l’électricité est dangereuse. Ne démonte rien."},
+            {l:"Je demande de l’aide",good:true,fb:"Oui : tu n’utilises plus la prise et tu préviens ton propriétaire ou un adulte."},
+            {l:"J’attends que ça passe",good:false,fb:"Pas tout à fait : une prise abîmée peut provoquer un incendie."}
           ] },
-        { text:"Tu as raté ton bus de 7 h 45. Le suivant passe à 8 h.",
+        { text:"Ton forfait téléphone est fini. Tu reçois un SMS : il sera rechargé dans deux jours.",
           options:[
-            {l:"Je demande de l’aide",good:false,fb:"Tu as une solution simple : pas besoin d’aide."},
-            {l:"Je me débrouille seul",good:true,fb:"Oui : tu préviens de ton retard et tu prends le suivant."}
+            {l:"Je demande de l’aide",good:false,fb:"Pas tout à fait : tu as l’information, la solution est simple."},
+            {l:"Je me débrouille",good:true,fb:"Oui : tu utilises le wifi en attendant, ou tu recharges si c’est urgent."},
+            {l:"J’attends que ça passe",good:false,fb:"Pas tout à fait : tu peux t’organiser en attendant, avec le wifi par exemple."}
           ] }
       ] },
 
-    { type:'moi', spec:{"tag": "Et moi ?", "title": "Mon problème, mes solutions", "intro": "Choisis un petit problème réel. Tu peux rester discret sur les détails.", "steps": [{"kind": "texte", "q": "Décris ton problème en une phrase, avec des faits.", "carnet": "Mon problème", "aide": "Exemple : je n’arrive pas à réviser chez moi le soir.", "criteres": ["Je décris ce qui se passe", "Je ne me juge pas", "Je n’accuse personne"]}, {"kind": "texte", "q": "Écris trois solutions possibles.", "carnet": "Mes solutions", "lignes": 4, "aide": "1. … 2. … 3. …", "etiquettes": ["1.", "2.", "3."], "criteres": ["J’ai au moins deux idées", "Chaque idée est une action"]}, {"kind": "choix", "q": "Laquelle essaies-tu en premier ?", "carnet": "La solution choisie", "opts": ["La première", "La deuxième", "La troisième"], "criteres": ["Elle est possible pour moi", "Je peux l’essayer bientôt"]}], "fin": "Si cette solution ne marche pas, tu essaies la suivante. C’est ajuster, pas échouer."} },
+    { type:'moi', spec:{"tag": "Et moi ?", "title": "Mon problème, mes solutions", "intro": "Choisis un petit problème réel. Pas besoin de donner tous les détails.", "steps": [{"kind": "texte", "q": "Décris ton problème en une phrase, avec des faits.", "carnet": "Mon problème", "aide": "Exemple : je n’arrive pas à réviser chez moi le soir.", "criteres": ["Je décris ce qui se passe", "Je ne me juge pas", "Je n’accuse personne"]}, {"kind": "texte", "q": "Écris trois solutions possibles.", "carnet": "Mes solutions", "lignes": 4, "aide": "1. … 2. … 3. …", "etiquettes": ["1.", "2.", "3."], "criteres": ["J’ai au moins deux idées", "Chaque idée est une action"]}, {"kind": "texte", "q": "Écris ici la solution que tu essaies en premier.", "carnet": "La solution choisie", "aide": "Exemple : je coupe mon téléphone quand je révise.", "criteres": ["Elle est possible pour moi", "Je peux l’essayer bientôt"]}], "fin": "Si cette solution ne marche pas, tu essaies la suivante. C’est ajuster, pas échouer."} },
 
     { type:'bilan',
       recap:[
-        "J’<strong>observe</strong> : je décris le problème avec des faits.",
+        "Je <strong>me calme</strong>, puis j’<strong>observe</strong> : je dis le problème avec des faits.",
         "Je <strong>cherche</strong> plusieurs solutions, puis je <strong>choisis</strong>.",
         "J’<strong>essaie et j’ajuste</strong>. Si c’est trop difficile, je <strong>demande de l’aide</strong>."
       ] }
@@ -184,7 +219,8 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     var s=STEPS[idx]; progress(); window.scrollTo({top:0,behavior:'smooth'});
 
     if(s.type==='intro'){
-      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>L’atelier des solutions</h1><p>Compétence C2.3</p></div><div class="card"><p class="txt">'+s.text+'</p></div>';
+      scene.innerHTML='<div class="hero"><span class="ic"></span><h1>L’atelier des solutions</h1><p>Un petit jeu pour t’entraîner.</p></div><div class="card"><button class="say">Écouter</button><p class="txt">'+s.text+'</p></div>';
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var b=document.createElement('button'); b.className='btn'; b.textContent='Commencer'; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b); return;
     }
 
@@ -193,14 +229,14 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
       s.steps.forEach(function(x){ h+='<li>'+x+'</li>'; });
       h+='</ul></div>';
       scene.innerHTML=h;
-      scene.querySelector('.say').onclick=function(){ speak(s.intro+' '+s.steps.join('. ')); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var b=document.createElement('button'); b.className='btn'; b.textContent=s.cta; b.onclick=function(){ go(idx+1); }; scene.querySelector('.card').appendChild(b);
       return;
     }
 
     if(s.type==='notion'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div class="opts"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach+' '+s.q); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var opts=scene.querySelector('.opts'), fb=scene.querySelector('.fb'), done=false;
       shuffle(s.options).forEach(function(o){
         var b=document.createElement('button'); b.className='opt'; b.textContent=o.l;
@@ -216,7 +252,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
 
     if(s.type==='brainstorm'){
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q" style="font-size:1rem">'+s.problem+'</div><p class="txt" style="font-weight:700;font-size:1rem;color:#1e40af">'+s.q+'</p><div class="opts" id="sol"></div><div class="hint"></div><div class="fb"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.problem+' '+s.q); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var wrap=scene.querySelector('#sol'), hint=scene.querySelector('.hint'), fb=scene.querySelector('.fb'), n=0;
       var cont=continueBtn('Valider mes idées →'); cont.disabled=true;
       function refresh(){ hint.textContent=n+' idée(s) choisie(s) — il en faut au moins '+s.min+'.'; cont.disabled=(n<s.min); }
@@ -237,7 +273,7 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     if(s.type==='cases'){
       var j=0;
       scene.innerHTML='<div class="card"><button class="say">Écouter</button><div class="teach">'+s.teach+'</div><div class="q">'+s.q+'</div><div id="cc"></div></div>';
-      scene.querySelector('.say').onclick=function(){ speak(s.teach); };
+      scene.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
       var area=scene.querySelector('#cc');
       function drawCase(){
         var it=s.items[j];
@@ -266,12 +302,13 @@ body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:#f4f7fc;
     }
 
     if(s.type==='bilan'){
-      var h='<div class="hero"><span class="ic"></span><h1>Fin de l’activité</h1><p>Une méthode pour chercher des solutions.</p></div><div class="card"><div class="badge">Méthode en poche</div><p class="txt" style="font-size:1rem;font-weight:800;color:#1e40af">Ce que tu as appris :</p><ul class="recap">';
+      var h='<div class="hero"><span class="ic"></span><h1>Fin de l’activité</h1><p>Une méthode pour chercher des solutions.</p></div><div class="card"><button class="say">Écouter</button><div class="badge">Méthode en poche</div><p class="txt" style="font-size:1rem;font-weight:800;color:#1e40af">Ce que tu as appris :</p><ul class="recap">';
       s.recap.forEach(function(r){ h+='<li>'+r+'</li>'; });
       h+='</ul></div>';
       scene.innerHTML=h;
       var c=scene.querySelector('.card');
-      if(window.CPSMoi){ var fz=document.createElement('div'); c.appendChild(fz); CPSMoi.defi(fz, MOI.defi, MOI); CPSMoi.duo(fz, MOI.duo); }
+      c.querySelector('.say').onclick=function(){ speak(lireCarte(this)); };
+      if(window.CPSMoi){ var fz=document.createElement('div'); fz.className='moi-fin-bloc'; c.appendChild(fz); CPSMoi.defi(fz, MOI.defi, MOI); CPSMoi.duo(fz, MOI.duo); }
       var rb=document.createElement('button'); rb.className='btn'; rb.textContent='Recommencer'; rb.onclick=function(){ go(0); }; c.appendChild(rb);
       var hb=document.createElement('a'); hb.className='btn soft'; hb.href='index.html'; hb.textContent='← Retour à l’accueil'; c.appendChild(hb);
       return;

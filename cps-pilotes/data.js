@@ -6,7 +6,7 @@ const PILOTS = {
     "objective": "Reconnaître et nommer différentes émotions.",
     "ref": "E1.1 et E1.2 — Tome I, 2025, notamment p. 139–142.",
     "teacher": "L’association de vocabulaire est un entraînement préparatoire : elle ne démontre pas à elle seule la perception de son vécu émotionnel. Les familles proposées sont des repères pédagogiques. Un visage ne prouve pas une émotion.",
-    "transfer": "À deux, choisir une situation inventée à l’école ou dans la vie quotidienne. Chacun nomme une émotion possible, puis explique ce qui pourrait la déclencher. Il est possible de passer.",
+    "transfer": "À deux, choisissez une situation inventée, au lycée ou dans la vie de tous les jours. Chacun nomme une émotion possible, puis dit ce qui pourrait la déclencher. Chacun peut passer.",
     "steps": [
       {
         "kind": "choice",
@@ -16,13 +16,18 @@ const PILOTS = {
         "q": "Identifier la famille du mot « agacée » en sélectionnant une réponse.",
         "options": [
           "Colère",
-          "Peur",
-          "Joie"
+          "Dégoût",
+          "Surprise"
         ],
         "correct": 0,
         "hint": "Lina décrit un petit énervement.",
-        "ex": "Agacée est un mot de la famille de la colère. Cela ne veut pas dire être furieuse.",
-        "condition": "À partir des paroles de Lina :"
+        "ex": "Agacée est un mot de la famille de la colère. C’est une petite colère.",
+        "condition": "À partir des paroles de Lina :",
+        "whys": [
+          null,
+          "Le dégoût, c’est quand quelque chose nous écœure. Lina est énervée par son crayon.",
+          "La surprise, c’est quand on ne s’attend pas à quelque chose. Lina dit « encore » : ce n’est pas la première fois."
+        ]
       },
       {
         "kind": "families",
@@ -71,7 +76,8 @@ const PILOTS = {
           "Dégoût"
         ],
         "hint": "Agacé, irrité et contrarié : colère. Inquiet : peur. Soulagé : joie. Déçu : tristesse. Étonné : surprise. Écœuré : dégoût.",
-        "condition": "À partir des mots affichés :"
+        "condition": "À partir des mots affichés :",
+        "ex": "Chaque mot a trouvé sa famille. Agacé, irrité et contrarié sont trois nuances de la colère."
       },
       {
         "kind": "multi",
@@ -81,14 +87,14 @@ const PILOTS = {
         "options": [
           "La pointe du crayon est cassée.",
           "Ses sourcils sont rapprochés.",
-          "Elle rit aux éclats."
+          "Elle a les larmes aux yeux."
         ],
         "correct": [
           0,
           1
         ],
-        "hint": "Regarde le crayon et le visage.",
-        "ex": "Ces indices peuvent aider. Pour connaître son émotion, on vérifie aussi ce que Lina dit.",
+        "hint": "Regarde le crayon et le visage de Lina. Vois-tu des larmes sur l’image ?",
+        "ex": "Ces deux indices aident. Pour être sûr, on écoute aussi ce que Lina dit.",
         "condition": "À partir de l’illustration :"
       },
       {
@@ -103,7 +109,7 @@ const PILOTS = {
           "contrariée"
         ],
         "hint": "Tu peux choisir un mot ou écrire ta proposition.",
-        "ex": "Tu proposes une hypothèse, pas une certitude. Tu peux demander à Lina comment elle se sent.",
+        "ex": "C’est une idée possible. Tu peux demander à Lina comment elle se sent.",
         "condition": "À partir de l’illustration :"
       },
       {
@@ -113,14 +119,19 @@ const PILOTS = {
         "text": "Lina dit : « Je suis déçue de mon résultat. »",
         "q": "Identifier la famille du mot « déçue » en sélectionnant une réponse.",
         "options": [
-          "Joie",
+          "Colère",
           "Tristesse",
-          "Colère"
+          "Peur"
         ],
         "correct": 1,
         "hint": "Lina espérait un autre résultat.",
-        "ex": "Dans ce repère de vocabulaire, déçue appartient à la famille de la tristesse.",
-        "condition": "À partir des paroles de Lina :"
+        "ex": "Déçue est un mot de la famille de la tristesse.",
+        "condition": "À partir des paroles de Lina :",
+        "whys": [
+          "Lina n’est pas énervée : elle espérait un meilleur résultat.",
+          null,
+          "Lina ne parle pas d’un danger ou de la suite : elle parle de son résultat."
+        ]
       },
       {
         "kind": "phrase",
@@ -136,7 +147,7 @@ const PILOTS = {
           "inquiète"
         ],
         "hint": "Plusieurs ressentis sont possibles : elle peut être déçue, agacée ou inquiète.",
-        "ex": "La même situation peut provoquer différentes émotions. Les indices orientent une hypothèse ; Lina peut préciser son ressenti."
+        "ex": "La même situation peut donner plusieurs émotions. Lina peut dire elle-même ce qu’elle ressent."
       },
       {
         "kind": "choice",
@@ -152,7 +163,12 @@ const PILOTS = {
         ],
         "correct": 0,
         "hint": "Julie exprime un grand plaisir.",
-        "ex": "Ravie est une nuance de la joie. Une visite pourrait aussi susciter d’autres émotions selon la situation."
+        "ex": "Ravie veut dire très contente : c’est la famille de la joie.",
+        "whys": [
+          null,
+          "Julie savait que son amie venait : ce n’est pas une surprise.",
+          "Julie ne parle pas d’un danger. « Ravie » veut dire très contente."
+        ]
       },
       {
         "kind": "phrase",
@@ -168,18 +184,44 @@ const PILOTS = {
           "triste"
         ],
         "hint": "Ta réponse peut être différente de celle d’un camarade. Tu peux aussi passer.",
-        "ex": "Il n’y a pas de bonne réponse personnelle. Le but est de choisir un mot pour nommer un ressenti possible."
+        "ex": "Il n’y a pas de bonne réponse personnelle. Tu as choisi un mot pour dire un ressenti possible."
+      },
+      {
+        "kind": "moi",
+        "tag": "Et moi ?",
+        "title": "Et moi ?",
+        "text": "Pense à toi. Tu peux répondre à une question, aux deux, ou passer.",
+        "questions": [
+          {
+            "q": "Une émotion que j’ai ressentie cette semaine :",
+            "words": [
+              "joie",
+              "tristesse",
+              "colère",
+              "peur",
+              "surprise",
+              "dégoût"
+            ],
+            "carnet": "Une émotion de ma semaine"
+          },
+          {
+            "q": "Ce qui l’a déclenchée :",
+            "carnet": "Ce qui a déclenché cette émotion"
+          }
+        ]
       }
-    ]
+    ],
+    "code": "E1.2",
+    "fam": "Mes émotions"
   },
   "ecoute": {
     "title": "Écouter pour comprendre",
     "theme": "soc",
     "image": "julie-ecoute-lina",
-    "objective": "Reformuler les propos d’une personne pour vérifier la compréhension de son ressenti.",
+    "objective": "Redire avec ses mots ce que l’autre ressent, pour vérifier qu’on a bien compris.",
     "ref": "S1.2 — Tome I, 2025, p. 172–179 : reformulation empathique et vérification.",
     "teacher": "Lire un dialogue permet de préparer l’écoute sans dépendre de l’audio. La compétence relationnelle s’exerce ensuite dans un échange réel. Le regard direct n’est pas un critère obligatoire d’écoute.",
-    "transfer": "À deux, inventer un échange entre amis, avec un proche ou au travail. Une personne exprime un ressenti ; l’autre reformule et vérifie. Inverser les rôles, avec le droit de passer.",
+    "transfer": "À deux, inventez un échange entre amis, en famille ou au lycée. L’un dit ce qu’il ressent ; l’autre le redit avec ses mots et vérifie. Puis échangez les rôles. Chacun peut passer.",
     "steps": [
       {
         "kind": "choice",
@@ -190,26 +232,33 @@ const PILOTS = {
         "options": [
           "Tu es déçue malgré tes efforts, c’est bien ça ?",
           "Tu dois arrêter d’y penser.",
-          "Moi, j’ai eu une bonne note."
+          "Moi, j’ai eu une bonne note.",
+          "Tu n’as pas assez travaillé, c’est ça ?"
         ],
         "correct": 0,
         "hint": "Reprends les mots importants de Lina, puis vérifie.",
-        "ex": "Julie reprend les efforts et la déception. Lina peut confirmer ou corriger.",
-        "condition": "À partir des paroles de Lina :"
+        "ex": "Julie reprend les efforts et la déception de Lina. Lina peut dire oui ou corriger.",
+        "condition": "À partir des paroles de Lina :",
+        "whys": [
+          null,
+          "Tu donnes un conseil au lieu de redire ce que Lina ressent.",
+          "Tu parles de toi au lieu d’écouter Lina.",
+          "La phrase finit par « c’est ça ? », mais elle change les mots de Lina : elle a beaucoup travaillé."
+        ]
       },
       {
         "kind": "order",
         "tag": "Je construis",
-        "q": "Reconstituer la reformulation en sélectionnant les fragments dans l’ordre.",
+        "q": "Reconstituer la phrase de Julie en sélectionnant les morceaux dans l’ordre.",
         "parts": [
           "Si je comprends bien,",
           "tu es déçue",
           "malgré tes efforts.",
           "C’est bien ça ?"
         ],
-        "hint": "Commence par vérifier ta compréhension, puis nomme le ressenti et termine par une question.",
-        "ex": "Une reformulation reste une proposition : l’autre peut la corriger.",
-        "condition": "Avec les fragments proposés :"
+        "hint": "Commence par « Si je comprends bien », dis le ressenti, puis termine par une question.",
+        "ex": "Lina peut dire oui ou corriger : on vérifie, on n’impose pas.",
+        "condition": "Avec les morceaux proposés :"
       },
       {
         "kind": "choice",
@@ -219,12 +268,19 @@ const PILOTS = {
         "options": [
           "Non, tu as forcément de la peine.",
           "D’accord, tu es surtout inquiète pour la suite, c’est ça ?",
-          "Tu changes toujours d’avis."
+          "Tu changes toujours d’avis.",
+          "Donc, en fait, ta note, tu t’en fiches, c’est ça ?"
         ],
         "correct": 1,
         "hint": "Lina connaît son ressenti. Accueille sa correction.",
-        "ex": "Julie ajuste sa compréhension au lieu d’imposer une émotion.",
-        "condition": "À partir de la précision de Lina :"
+        "ex": "Julie accepte la correction de Lina au lieu de lui imposer une émotion.",
+        "condition": "À partir de la précision de Lina :",
+        "whys": [
+          "Julie impose une émotion à Lina au lieu d’écouter sa correction.",
+          null,
+          "Julie fait un reproche au lieu d’écouter.",
+          "La phrase finit par « c’est ça ? », mais elle déforme : Lina n’a pas dit qu’elle s’en fiche."
+        ]
       },
       {
         "kind": "phrase",
@@ -235,24 +291,32 @@ const PILOTS = {
           "Veux-tu m’en dire un peu plus ?"
         ],
         "hint": "Une question ouverte invite à raconter. Tu peux utiliser une proposition puis la modifier.",
-        "ex": "Ta question est une proposition à essayer. Elle n’est pas corrigée automatiquement : vérifie qu’elle laisse l’autre parler.",
+        "ex": "Ta question n’est pas corrigée par l’ordinateur. Vérifie qu’elle laisse Lina parler.",
         "condition": "À partir des paroles de Lina :",
         "text": "Lina : « Je suis surtout inquiète pour la suite. »"
       },
       {
         "kind": "choice",
         "tag": "Une autre situation",
+        "image": "../../assets/cps/v2/emotions/pilotes-noa-se-confie",
         "text": "Noa : « Je suis content d’avoir terminé mon projet. »",
         "q": "Choisir une reformulation des propos de Noa en sélectionnant une phrase.",
         "options": [
-          "Tu es content d’avoir terminé, c’est ça ?",
+          "Si je comprends bien, tu es content d’avoir fini ton projet.",
           "Tu as enfin fait un effort.",
-          "Il ne faut pas se réjouir trop vite."
+          "Il ne faut pas se réjouir trop vite.",
+          "Tu es surtout soulagé que ce soit fini, c’est ça ?"
         ],
         "correct": 0,
         "hint": "Reprends son ressenti sans ajouter de jugement.",
-        "ex": "La reformulation peut aussi accueillir une émotion agréable.",
-        "condition": "À partir des paroles de Noa :"
+        "ex": "On peut aussi redire une émotion agréable.",
+        "condition": "À partir des paroles de Noa :",
+        "whys": [
+          null,
+          "C’est un jugement : Noa n’a rien dit sur ses efforts.",
+          "Tu freines la joie de Noa au lieu de l’écouter.",
+          "Noa n’a pas dit « soulagé » : il a dit « content ». Reprends son mot."
+        ]
       },
       {
         "kind": "choice",
@@ -262,18 +326,25 @@ const PILOTS = {
         "condition": "À partir des paroles de Lina :",
         "q": "Choisir une reformulation des propos de Lina en sélectionnant une phrase.",
         "options": [
-          "Tu crains de manquer de réponses pendant l’entretien, c’est bien ça ?",
+          "Tu as peur de ne pas savoir répondre, c’est bien ça ?",
           "Ce n’est pas la peine d’avoir peur.",
-          "Moi, je réussirais facilement."
+          "Moi, je réussirais facilement.",
+          "Tu as peur parce que tu n’es pas prête, c’est ça ?"
         ],
         "correct": 0,
-        "hint": "Reprends sa crainte sans la minimiser.",
-        "ex": "Reformuler aide à vérifier ce qu’on comprend. Cela ne consiste pas à décider à la place de l’autre."
+        "hint": "Reprends sa peur avec ses mots, sans la minimiser.",
+        "ex": "Redire aide à vérifier ce qu’on a compris. On ne décide pas à la place de l’autre.",
+        "whys": [
+          null,
+          "Tu dis à Lina de ne pas avoir peur au lieu d’écouter sa peur.",
+          "Tu parles de toi au lieu d’écouter Lina.",
+          "Lina n’a pas dit qu’elle n’était pas prête. Tu ajoutes une idée à sa place."
+        ]
       },
       {
         "kind": "phrase",
         "tag": "Avec un proche",
-        "image": "amis-parc",
+        "image": "../../assets/cps/v2/emotions/pilotes-julie-parle-lina",
         "text": "Julie dit : « J’ai dû annuler une sortie parce que je suis fatiguée. J’aurais aimé voir mes amis. »",
         "condition": "À partir des paroles de Julie :",
         "q": "Reformuler le ressenti de Julie en écrivant une phrase.",
@@ -282,7 +353,7 @@ const PILOTS = {
           "Tu aurais aimé voir tes amis, mais tu as besoin de repos, c’est ça ?"
         ],
         "hint": "Reprends ce qui compte pour Julie, puis vérifie avec « c’est ça ? ».",
-        "ex": "Cette reformulation est à vérifier avec Julie. Un ressenti ne se déduit pas avec certitude de l’image."
+        "ex": "Julie peut dire oui ou corriger. On ne devine pas un ressenti à coup sûr."
       },
       {
         "kind": "choice",
@@ -291,45 +362,85 @@ const PILOTS = {
         "condition": "À partir de la précision de Julie :",
         "q": "Choisir une réponse qui accueille les deux ressentis en sélectionnant une phrase.",
         "options": [
-          "Tu peux être déçue et soulagée à la fois, c’est ça ?",
+          "Tu es déçue et soulagée à la fois, c’est ça ?",
           "Il faut choisir une seule émotion.",
-          "Si tu es soulagée, tu ne peux pas être déçue."
+          "Si tu es soulagée, tu ne peux pas être déçue.",
+          "Donc tu n’avais pas vraiment envie de sortir, c’est ça ?"
         ],
         "correct": 0,
         "hint": "Deux émotions peuvent être présentes en même temps.",
-        "ex": "L’écoute accueille les nuances et les précisions de l’autre. Elle n’impose pas une seule émotion."
+        "ex": "Écouter, c’est accepter que l’autre ressente plusieurs choses à la fois.",
+        "whys": [
+          null,
+          "On peut ressentir deux émotions en même temps.",
+          "On peut ressentir deux émotions en même temps.",
+          "Julie a dit qu’elle aurait aimé voir ses amis. Cette phrase déforme ce qu’elle ressent."
+        ]
+      },
+      {
+        "kind": "moi",
+        "tag": "Et moi ?",
+        "title": "Et moi ?",
+        "text": "Pense à toi. Tu peux répondre à une question, aux deux, ou passer.",
+        "questions": [
+          {
+            "q": "Avec qui je peux essayer d’écouter comme ça cette semaine :",
+            "words": [
+              "un ami ou une amie",
+              "quelqu’un de ma famille",
+              "un ou une camarade de classe"
+            ],
+            "carnet": "Avec qui j’essaie d’écouter"
+          },
+          {
+            "q": "Une phrase que je peux dire pour vérifier :",
+            "words": [
+              "Si je comprends bien…",
+              "Tu veux dire que… ?",
+              "C’est bien ça ?"
+            ],
+            "carnet": "Ma phrase pour vérifier"
+          }
+        ]
       }
-    ]
+    ],
+    "code": "S1.2",
+    "fam": "Les autres et moi"
   },
   "decisions": {
     "title": "Choisir en réfléchissant",
     "theme": "cog",
-    "image": "lina-avant-choix",
-    "objective": "Prendre une décision en tenant compte du but poursuivi et des conséquences possibles.",
+    "image": "../../assets/cps/v2/emotions/pilotes-lina-avant-choix-messages",
+    "objective": "Prendre une décision en pensant à son but et aux conséquences.",
     "ref": "C1.3–C1.4 — Tome I, 2025, p. 49–58 ; prolongements C2.1 et C2.3 — Tome II, 2026, p. 23–30 et 50–55.",
     "teacher": "La décision est reliée aux buts, besoins et conséquences. Une préférence personnelle n’est pas notée. La réponse libre est un entraînement à discuter, pas une preuve automatiquement validée de maîtrise.",
-    "transfer": "À deux, inventer une décision à l’école, au travail, entre amis ou à la maison. Comparer deux actions et leurs conséquences, puis chacun justifie son choix.",
+    "transfer": "À deux, inventez une décision à prendre au lycée, entre amis ou à la maison. Comparez deux actions et leurs conséquences, puis chacun explique son choix.",
     "steps": [
       {
         "kind": "choice",
         "tag": "Je repère mon but",
-        "image": "lina-avant-choix",
+        "image": "../../assets/cps/v2/emotions/pilotes-lina-avant-choix-messages",
         "text": "Lina veut préparer son oral pour demain. Elle reçoit des messages.",
         "q": "Identifier le but de Lina en sélectionnant une réponse.",
         "options": [
           "Préparer son oral.",
           "Répondre à tous les messages.",
-          "Acheter un nouveau téléphone."
+          "Garder le contact avec ses amis."
         ],
         "correct": 0,
         "hint": "Repère ce que Lina veut préparer.",
-        "ex": "Identifier son but aide à comparer les actions possibles.",
-        "condition": "À partir de la situation de Lina :"
+        "ex": "Connaître son but aide à comparer les actions possibles.",
+        "condition": "À partir de la situation de Lina :",
+        "whys": [
+          null,
+          "Les messages arrivent, mais ce n’est pas ce que Lina veut faire ce soir.",
+          "Lina tient à ses amis, mais ce soir, son but est de préparer son oral."
+        ]
       },
       {
         "kind": "compare",
         "tag": "Je compare",
-        "image": "lina-avant-choix",
+        "image": "../../assets/cps/v2/emotions/pilotes-lina-avant-choix-messages",
         "q": "Comparer les conséquences des deux actions en ouvrant chaque carte.",
         "cards": [
           {
@@ -351,13 +462,19 @@ const PILOTS = {
         "q": "Choisir une action adaptée au but de Lina en sélectionnant une réponse.",
         "options": [
           "Réviser dix minutes, puis répondre.",
-          "Répondre maintenant, sans fixer de limite."
+          "Répondre maintenant, sans fixer de limite.",
+          "Répondre d’abord, et réviser s’il reste du temps."
         ],
         "correct": 0,
         "hint": "Compare chaque action avec le but de Lina.",
-        "ex": "Ce choix est adapté au but annoncé. Dans une autre situation, les priorités pourraient changer.",
+        "ex": "Ce choix va avec le but de Lina. Dans une autre situation, le choix pourrait changer.",
         "condition": "À partir de la situation de Lina :",
-        "text": "Lina veut préparer son oral pour demain. Elle reçoit des messages."
+        "text": "Lina veut préparer son oral pour demain. Elle reçoit des messages.",
+        "whys": [
+          null,
+          "Lina risque de manquer de temps pour son oral.",
+          "Lina risque de ne plus avoir de temps pour son oral."
+        ]
       },
       {
         "kind": "phrase",
@@ -368,7 +485,7 @@ const PILOTS = {
           "Je demande si le message est urgent, puis je décide."
         ],
         "hint": "Tu peux écrire : « Je choisis… parce que… ». Plusieurs propositions sont possibles.",
-        "ex": "Ta proposition n’est pas notée. Vérifie qu’elle contient une action et une raison liée à ce qui compte pour Lina.",
+        "ex": "Ta phrase n’est pas notée. Vérifie qu’elle contient une action et une raison.",
         "condition": "À partir de la situation de Lina :",
         "text": "Lina veut préparer son oral pour demain. Elle reçoit des messages."
       },
@@ -379,18 +496,23 @@ const PILOTS = {
         "q": "Identifier l’information nouvelle qui peut modifier la décision en sélectionnant une réponse.",
         "options": [
           "L’urgence du message.",
-          "La couleur du cahier.",
-          "L’heure habituelle de son repas."
+          "Le nombre de messages reçus.",
+          "L’heure à laquelle le message arrive."
         ],
         "correct": 0,
         "hint": "Une information peut changer la priorité.",
-        "ex": "Réfléchir, c’est aussi ajuster son choix quand la situation change.",
-        "condition": "À partir du nouveau message :"
+        "ex": "Quand la situation change, on peut changer sa décision.",
+        "condition": "À partir du nouveau message :",
+        "whys": [
+          null,
+          "Beaucoup de messages ne veut pas dire urgent. Relis le nouveau message.",
+          "L’heure ne change pas la priorité. Relis le message : quel mot est important ?"
+        ]
       },
       {
         "kind": "compare",
         "tag": "À la maison",
-        "image": "lina-achat",
+        "image": "../../assets/cps/v2/emotions/pilotes-lina-achat-chaussures",
         "text": "Lina a prévu de garder son argent pour ses courses de la semaine. Elle voit une paire de chaussures en promotion.",
         "condition": "À partir de la situation de Lina :",
         "q": "Comparer les conséquences des deux actions en ouvrant chaque carte.",
@@ -409,16 +531,16 @@ const PILOTS = {
       {
         "kind": "phrase",
         "tag": "Justifier un choix",
-        "image": "lina-achat",
+        "image": "../../assets/cps/v2/emotions/pilotes-lina-achat-chaussures",
         "text": "Lina a prévu de garder son argent pour ses courses de la semaine. Elle voit une paire de chaussures en promotion.",
         "condition": "À partir de la situation de Lina :",
         "q": "Justifier le choix d’une action pour Lina en écrivant une phrase.",
         "words": [
           "Je reporte l’achat pour garder l’argent prévu pour les courses.",
-          "Je vérifie mon budget avant de décider, pour connaître l’argent disponible."
+          "Je vérifie mon budget avant de décider."
         ],
-        "hint": "Présente une action et une raison. Plusieurs décisions peuvent se défendre selon les informations disponibles.",
-        "ex": "Le raisonnement compte : quelle conséquence le choix a-t-il sur le but de Lina ? Une proposition libre reste à discuter avec l’enseignant."
+        "hint": "Donne une action et une raison. Plusieurs choix sont possibles.",
+        "ex": "Ce qui compte : la conséquence de ton choix sur le but de Lina. Tu peux en discuter avec ton professeur."
       },
       {
         "kind": "phrase",
@@ -431,12 +553,42 @@ const PILOTS = {
           "Je préviens mon amie que je suis déjà engagée et je propose une autre date."
         ],
         "hint": "Lina peut chercher un arrangement et prévenir les personnes concernées.",
-        "ex": "Plusieurs solutions sont possibles. Vérifie qui doit être prévenu et quelles conséquences ton choix peut avoir."
+        "ex": "Plusieurs solutions sont possibles. Pense à qui prévenir et aux conséquences de ton choix."
+      },
+      {
+        "kind": "moi",
+        "tag": "Et moi ?",
+        "title": "Et moi ?",
+        "text": "Pense à toi. Tu peux répondre à une question, aux deux, ou passer.",
+        "questions": [
+          {
+            "q": "Un choix que je dois faire bientôt :",
+            "carnet": "Un choix à faire"
+          },
+          {
+            "q": "Ce qui compte le plus pour moi dans ce choix :",
+            "words": [
+              "mon temps",
+              "mon argent",
+              "ma santé",
+              "mes amis",
+              "ma famille",
+              "ma formation"
+            ],
+            "carnet": "Ce qui compte pour moi dans ce choix"
+          }
+        ]
       }
-    ]
+    ],
+    "code": "C1.4",
+    "fam": "Penser et agir"
   }
 };
 const PICTURES = {
+  "../../assets/cps/v2/emotions/pilotes-lina-achat-chaussures": "À la maison, Lina regarde des chaussures en promotion sur son téléphone. Son porte-monnaie est ouvert sur la table.",
+  "../../assets/cps/v2/emotions/pilotes-lina-avant-choix-messages": "Lina est assise devant son cahier ouvert. Sur son téléphone posé à côté, des messages arrivent.",
+  "../../assets/cps/v2/emotions/pilotes-noa-se-confie": "Au CDI, Noa, content, montre son projet terminé à Lina, qui l’écoute.",
+  "../../assets/cps/v2/emotions/pilotes-julie-parle-lina": "Dans le salon de la colocation, Julie, fatiguée, parle à Lina, qui l’écoute.",
   "lina-agacement": "Lina regarde la pointe cassée de son crayon, sourcils rapprochés et une main ouverte.",
   "julie-ecoute-lina": "Lina tient une feuille et parle. Julie est tournée vers elle, les mains sur la table.",
   "lina-avant-choix": "Lina est assise devant un cahier ouvert et un téléphone posé sur la table.",

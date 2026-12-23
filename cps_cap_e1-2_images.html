@@ -4,19 +4,19 @@
 <script src="assets/audio-pause.js?v=2"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CPS E1.2 — Reconnaître les 6 émotions</title>
-<link rel="stylesheet" href="assets/cps_kit.css?v=20261107">
-<link rel="stylesheet" href="assets/cps_moi.css?v=20261107">
+<title>Reconnaître les 6 émotions</title>
+<link rel="stylesheet" href="assets/cps_kit.css?v=20261223">
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
 <!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
 <script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
 <script data-goatcounter="https://brahms.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
-<div id="pse-retour" style="background:#16385c;color:#fff;font-family:Arial,sans-serif;font-size:13px;padding:7px 14px;line-height:1.4"><a href="index.html" style="color:#ffd166;text-decoration:none;font-weight:700">Accueil PSE</a> <span style="opacity:.6">›</span> CPS CAP — Mes émotions</div>
+<div id="pse-retour" style="background:#16385c;color:#fff;font-family:Arial,sans-serif;font-size:13px;padding:7px 14px;line-height:1.4"><a href="index.html" style="color:#ffd166;text-decoration:none;font-weight:700">Accueil PSE</a> <span style="opacity:.6">›</span> Mes émotions</div>
 
 <div id="cps-app"></div>
-<script src="assets/cps_moi.js?v=20261107"></script>
-<script src="assets/cps_kit.js?v=20261107"></script>
+<script src="assets/cps_moi.js?v=20261223"></script>
+<script src="assets/cps_kit.js?v=20261223"></script>
 <script>
 var K = "assets/cps/emotions/";
 /* Les 14 cartes : le texte alternatif décrit le visage et le geste, sans nommer l'émotion. */
@@ -37,20 +37,17 @@ var CARTES = {
   "ines-degout":{"f":"carte-ines-degout.jpg","k":"degout","alt":"Julie, nez plissé, bouche tordue, une main levée qui repousse"}
 };
 var ORDRE_MUR = ["lina-surprise","malik-peur","noa-joie","ines-degout","lina-tristesse","noa-colere","ines-peur","malik-surprise","lina-colere","malik-tristesse","noa-surprise","lina-peur","ines-joie","malik-degout"];
-var OPTS = function(bonne){
-  return [
-    {"l":"Joie","ok":bonne==="joie"},
-    {"l":"Tristesse","ok":bonne==="tristesse"},
-    {"l":"Colère","ok":bonne==="colere"},
-    {"l":"Peur","ok":bonne==="peur"},
-    {"l":"Surprise","ok":bonne==="surprise"},
-    {"l":"Dégoût","ok":bonne==="degout"}
-  ];
+/* Choix de réponses : la bonne + des émotions VOISINES, plausibles pour ce visage (jamais l'émotion opposée). */
+var NOMS = {"joie":"Joie","tristesse":"Tristesse","colere":"Colère","peur":"Peur","surprise":"Surprise","degout":"Dégoût"};
+var VOISINES = {"joie":["surprise","colere"],"tristesse":["peur","colere"],"colere":["degout","peur"],"peur":["surprise","degout","colere"],"surprise":["peur","joie"],"degout":["colere","peur"]};
+var OPTS = function(bonne, autres){
+  autres = autres || VOISINES[bonne];
+  return [bonne].concat(autres).map(function(k){ return {"l":NOMS[k],"ok":k===bonne}; });
 };
 /* Une carte pour le quiz « Quelle émotion ? » */
-var QUIZ = function(nom, ex, hint){
+var QUIZ = function(nom, ex, hint, autres){
   var c = CARTES[nom];
-  return {"img":K+c.f,"alt":c.alt,"text":"Quelle émotion montre ce visage ?","audio":"Observe le visage et les gestes. Quelle émotion montre cette personne ?","opts":OPTS(c.k),"ex":ex,"hint":hint};
+  return {"img":K+c.f,"alt":c.alt,"text":"Quelle émotion montre ce visage ?","audio":"Observe le visage et les gestes. Quelle émotion montre cette personne ?","opts":OPTS(c.k, autres),"ex":ex,"hint":hint};
 };
 /* Quatre cartes à comparer : la première est la bonne */
 var CHOIX = function(bonne, autres, ex){
@@ -69,13 +66,13 @@ CPS.init({
   "ref":"Identifier ses émotions",
   "icon":"",
   "title":"Reconnaître les 6 émotions",
-  "subtitle":"Observe le visage et le corps. Les autres t’aident à te comprendre.",
+  "subtitle":"Observe le visage et le corps. Ce que tu vois chez les autres, tu peux le repérer chez toi.",
   "parcours":[
     {
       "temps":"decouvre","type":"lesson","title":"Six émotions, six visages",
       "audio":"Il existe six grandes émotions : la joie, la tristesse, la colère, la peur, la surprise et le dégoût. Chacune se voit sur le visage et dans le corps. Apprendre à les reconnaître chez les autres t’aide à repérer les tiennes. On reste prudent : on dit il semble, ou elle a l’air.",
       "blocks":[
-        {"img":K+"affiche-6-emotions.jpg","alt":"Affiche : six visages, chacun avec le nom de son émotion","html":"Il existe <strong>6 grandes émotions</strong>. Chacune a son visage."},
+        {"img":K+"affiche-6-emotions.jpg","alt":"Affiche : six visages, exprimant chacun une émotion","html":"Il existe <strong>6 grandes émotions</strong>. Chacune a son visage."},
         {"ic":"","html":"<strong>Joie</strong> : grand sourire, yeux plissés, bras ouverts ou poing levé."},
         {"ic":"","html":"<strong>Tristesse</strong> : regard vers le bas, bouche qui tombe, épaules basses."},
         {"ic":"","html":"<strong>Colère</strong> : sourcils froncés, mâchoire serrée, poings fermés."},
@@ -98,46 +95,46 @@ CPS.init({
         QUIZ("ines-peur","Yeux grands ouverts, bouche crispée, mains qui protègent : c’est la peur.","Les mains protègent ou repoussent ?"),
         QUIZ("noa-surprise","Yeux ronds, sourcils hauts, bouche ouverte en rond : c’est la surprise.","Regarde la forme de la bouche."),
         QUIZ("malik-degout","Nez plissé, lèvre relevée, main qui repousse : c’est le dégoût.","Regarde le nez."),
-        QUIZ("ines-joie","Grand sourire, mains ouvertes vers le haut : c’est la joie.","Regarde la bouche."),
-        QUIZ("lina-peur","Sourcils relevés, bouche crispée, mains serrées contre la poitrine : c’est la peur.","Le visage est-il détendu ou crispé ?"),
+        QUIZ("ines-joie","Grand sourire, mains ouvertes vers le haut : c’est la joie.","Regarde la bouche.",["surprise","peur"]),
+        QUIZ("lina-peur","Sourcils relevés, bouche crispée, mains serrées contre la poitrine : c’est la peur.","Le visage est-il détendu ou crispé ?",["surprise","tristesse"]),
         QUIZ("malik-surprise","Yeux ronds, bouche ouverte, visage non crispé : c’est la surprise.","Le visage est-il détendu ou crispé ?"),
-        QUIZ("ines-degout","Nez plissé, bouche tordue, main qui repousse : c’est le dégoût.","Regarde le nez et la main."),
-        QUIZ("lina-tristesse","Tête penchée, regard bas, bras serrés : c’est la tristesse.","Regarde la tête et les bras.")
+        QUIZ("ines-degout","Nez plissé, bouche tordue, main qui repousse : c’est le dégoût.","Regarde le nez et la main.",["colere","peur","surprise"]),
+        QUIZ("lina-tristesse","Tête penchée, regard bas, bras serrés : c’est la tristesse.","Regarde la tête et les bras.",["peur","degout"])
       ]
     },
     {
       "temps":"entraine","type":"imagepick","tag":"Trouve le visage",
-      "instr":"Lis la consigne. Touche le visage qui correspond.",
+      "instr":"Lis la consigne. Clique sur le visage qui correspond.",
       "items":[
         {"text":"Trouve le visage qui montre la peur.","audio":"Trouve le visage qui montre la peur.",
-         "options":CHOIX("malik-peur",["lina-surprise","noa-colere","malik-tristesse"],"Oui : sourcils relevés, bouche crispée, poings contre la poitrine."),
+         "options":CHOIX("malik-peur",["lina-surprise","ines-degout","malik-tristesse"],"Oui : sourcils relevés, bouche crispée, poings contre la poitrine."),
          "bad":"Pas celui-ci. Dans la peur, le visage se crispe et les mains protègent."},
         {"text":"Trouve le visage qui montre la surprise.","audio":"Trouve le visage qui montre la surprise.",
-         "options":CHOIX("lina-surprise",["ines-peur","ines-joie","lina-colere"],"Oui : yeux ronds, bouche ouverte en rond, visage non crispé."),
+         "options":CHOIX("lina-surprise",["ines-peur","ines-joie","malik-peur"],"Oui : yeux ronds, bouche ouverte en rond, visage non crispé."),
          "bad":"Pas celui-ci. Dans la surprise, la bouche s’ouvre en rond et le visage n’est pas crispé."},
         {"text":"Trouve le visage qui montre le dégoût.","audio":"Trouve le visage qui montre le dégoût.",
-         "options":CHOIX("ines-degout",["noa-colere","lina-tristesse","malik-surprise"],"Oui : nez plissé, bouche tordue, main qui repousse."),
+         "options":CHOIX("ines-degout",["noa-colere","malik-peur","lina-surprise"],"Oui : nez plissé, bouche tordue, main qui repousse."),
          "bad":"Pas celui-ci. Dans le dégoût, le nez se plisse et la main repousse."},
         {"text":"Trouve le visage qui montre la colère.","audio":"Trouve le visage qui montre la colère.",
          "options":CHOIX("noa-colere",["malik-degout","lina-peur","noa-joie"],"Oui : sourcils froncés, dents serrées, poing fermé."),
          "bad":"Pas celui-ci. Dans la colère, les sourcils se froncent et les poings se ferment."},
         {"text":"Trouve le visage qui montre la tristesse.","audio":"Trouve le visage qui montre la tristesse.",
-         "options":CHOIX("lina-tristesse",["noa-surprise","ines-peur","lina-colere"],"Oui : tête penchée, regard bas, bras serrés."),
+         "options":CHOIX("lina-tristesse",["lina-peur","lina-colere","malik-degout"],"Oui : tête penchée, regard bas, bras serrés."),
          "bad":"Pas celui-ci. Dans la tristesse, le regard descend et les épaules tombent."}
       ]
     },
     {
       "temps":"situation","type":"grid","title":"Le mur des visages : la peur",
-      "instr":"Touche tous les visages qui montrent la peur.",
-      "audio":"Touche tous les visages qui montrent la peur.",
+      "instr":"Clique sur tous les visages qui montrent la peur.",
+      "audio":"Clique sur tous les visages qui montrent la peur.",
       "success":"Tu as trouvé les trois visages de peur : sourcils relevés, bouche crispée, mains qui protègent.",
       "miss":"Pas celui-ci. Cherche les sourcils relevés, la bouche crispée et les mains qui protègent.",
       "faces":MUR("peur")
     },
     {
       "temps":"situation","type":"grid","title":"Le mur des visages : la surprise",
-      "instr":"Touche tous les visages qui montrent la surprise.",
-      "audio":"Touche tous les visages qui montrent la surprise.",
+      "instr":"Clique sur tous les visages qui montrent la surprise.",
+      "audio":"Clique sur tous les visages qui montrent la surprise.",
       "success":"Tu as trouvé les trois visages de surprise : yeux ronds, bouche ouverte en rond, visage non crispé.",
       "miss":"Pas celui-ci. Cherche les yeux ronds et la bouche ouverte en rond, sans visage crispé.",
       "faces":MUR("surprise")
@@ -146,7 +143,7 @@ CPS.init({
       "temps":"situation","type":"moi","tag":"Et moi ?","title":"À mon tour",
       "intro":"Imagine que tu es à la place de Julie, ou pense à un moment où tu as parlé devant un groupe. Tu n’as pas à le raconter.",
       "steps":[
-        {"kind":"info","q":"Écoute la consigne. Fais-la lentement.","img":"assets/cps/scenes/scene-ines-peur-oral.jpg","alt":"Julie debout devant la classe, une feuille serrée dans les mains, les camarades la regardent","html":"Pose tes pieds à plat sur le sol.<br>Remarque ta respiration, sans la changer.<br>Imagine que c’est à toi de parler maintenant.<br>Descends doucement de la tête jusqu’aux pieds.<br>Remarque ce qui change dans ton corps."},
+        {"kind":"info","q":"Écoute, puis essaie.","img":"assets/cps/scenes/scene-ines-peur-oral.jpg","alt":"Julie debout devant la classe, une feuille serrée dans les mains, les camarades la regardent","html":"Regarde un point fixe devant toi, ou ferme les yeux si tu veux.<br>Imagine : c’est à toi de parler maintenant, devant tout le monde.<br>Remarque ton cœur, ton souffle, tes mains.<br>Qu’est-ce qui change ?"},
         {"kind":"corps","q":"Où sens-tu quelque chose dans ton corps ?","carnet":"Où je le sens"},
         {"kind":"emotion","q":"Quelle émotion ressens-tu ?","carnet":"Mon émotion"},
         {"kind":"echelle","q":"Sur la réglette, elle est forte à combien ?","carnet":"Force de mon émotion","bas":"Très faible","haut":"Très forte"},
