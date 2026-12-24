@@ -60,7 +60,7 @@ const STORY = {
     "ressenti": {
       "title": "Reconnaître les signes du stress",
       "phase": 0,
-      "image": "arrivee",
+      "image": "ressenti-ventre-serre",
       "text": "Julie pense : « Mon ventre est serré. Je vais sûrement me tromper. »",
       "condition": "À partir des pensées de Julie :",
       "q": "Identifier un signe de stress chez Julie en cliquant sur une bulle.",
@@ -101,7 +101,7 @@ const STORY = {
     "actions": {
       "title": "Chercher ce qui peut aider",
       "phase": 1,
-      "image": "arrivee",
+      "image": "hesite-hall",
       "text": "Julie peut agir sur ce qu’elle ressent, ou chercher les informations qui lui manquent.",
       "condition": "À partir de la situation de Julie :",
       "q": "Choisir une action pour Julie en cliquant sur une bulle.",
@@ -206,7 +206,7 @@ const STORY = {
     "attente": {
       "title": "Attendre",
       "phase": 1,
-      "image": "arrivee",
+      "image": "attente-horloge",
       "text": "Julie attend. Elle ne sait toujours pas où aller. Elle peut continuer à attendre ou agir.",
       "condition": "À partir de la situation de Julie :",
       "q": "Choisir une suite pour Julie en cliquant sur une bulle.",
@@ -243,7 +243,7 @@ const STORY = {
     "preparer": {
       "title": "Préparer son rendez-vous",
       "phase": 2,
-      "image": "information",
+      "image": "prepare-dossier",
       "text": "Julie veut savoir où se présenter et préparer son rendez-vous.",
       "condition": "À partir de la situation de Julie :",
       "q": "Choisir une action pour préparer le rendez-vous en cliquant sur une bulle.",
@@ -275,7 +275,7 @@ const STORY = {
     "reactions": {
       "title": "Voir ce qui change",
       "phase": 2,
-      "image": "information",
+      "image": "fait-le-point",
       "text": "Après une première action, Julie regarde ce qui l’aide et ce qui reste difficile.",
       "condition": "À partir de la situation de Julie :",
       "q": "Choisir ce que Julie remarque en cliquant sur une bulle.",
@@ -310,7 +310,7 @@ const STORY = {
     "clarte": {
       "title": "S’appuyer sur ce qui aide",
       "phase": 2,
-      "image": "dossier",
+      "image": "suit-le-couloir",
       "text": "Julie sait où se présenter. Elle est encore un peu tendue, mais elle peut avancer.",
       "condition": "À partir de la situation de Julie :",
       "q": "Identifier ce qui peut aider Julie en cliquant sur une bulle.",
@@ -441,17 +441,16 @@ const STORY = {
       "title": "Et moi ?",
       "phase": 3,
       "type": "moi",
+      "image": "moi-stress",
       "text": "Pense à toi. Tu peux répondre à une question, aux deux, ou passer.",
       "questions": [
         {
           "q": "Quand je suis stressé ou stressée, je le sens dans…",
-          "words": ["mon ventre", "mes épaules", "mes mains", "ma tête", "ma respiration"],
-          "carnet": "Où je sens mon stress"
+          "words": ["mon ventre", "mes épaules", "mes mains", "ma tête", "ma respiration"]
         },
         {
           "q": "Une chose qui m’aide quand je suis stressé ou stressée :",
-          "words": ["demander une information", "me préparer à l’avance", "en parler à quelqu’un", "prendre un moment pour me poser"],
-          "carnet": "Ce qui m’aide face au stress"
+          "words": ["demander une information", "me préparer à l’avance", "en parler à quelqu’un", "prendre un moment pour me poser"]
         }
       ],
       "next": "bilan"
@@ -467,6 +466,13 @@ const STORY = {
   "reactionSpeaker": "Julie — pensée"
 };
 const ALT = {
+  "moi-stress": "Julie, assise seule sur un banc de la cour, les yeux fermés, une main sur le ventre, respire lentement.",
+  "suit-le-couloir": "Julie suit les flèches au sol dans le couloir, son dossier sous le bras, plus détendue.",
+  "fait-le-point": "Dans le couloir, Julie s’arrête, une main sur la poitrine, et fait le point.",
+  "prepare-dossier": "Julie, assise dans le hall, vérifie les feuilles de son dossier, un plan du bâtiment à côté d’elle.",
+  "attente-horloge": "Julie, adossée au mur, regarde l’horloge, l’air perdu ; des personnes passent sans la voir.",
+  "hesite-hall": "Au milieu du hall, Julie hésite, un doigt sur le menton, entre les chaises d’attente et le comptoir d’accueil.",
+  "ressenti-ventre-serre": "Dans le hall d’accueil, Julie serre son dossier contre elle, une main sur le ventre, les épaules remontées.",
   "../../assets/cps/v2/emotions/stress-soutien-julie-lina": "Sur un banc du parc, Julie, inquiète, serre son dossier et parle ; Lina, tournée vers elle, l’écoute.",
   "../../assets/cps/v2/emotions/stress-transfert-julie-oral": "En classe, Julie, un peu tendue, tient sa fiche et respire avant de présenter son travail.",
   "arrivee": "Julie est devant un bâtiment, un dossier contre elle et une main sur le ventre.",

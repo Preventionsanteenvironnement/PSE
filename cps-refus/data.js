@@ -64,7 +64,7 @@ const STORY = {
     "besoin": {
       "title": "Reconnaître ce qu’on ressent",
       "phase": 0,
-      "image": "demande",
+      "image": "lina-hesite-terrasse",
       "text": "Lina apprécie Noa et veut aussi garder du temps pour se reposer. Elle hésite à lui dire non.",
       "condition": "À partir de la situation de Lina :",
       "q": "Choisir un ressenti possible de Lina en cliquant sur une bulle.",
@@ -115,7 +115,7 @@ const STORY = {
     "actions": {
       "title": "Chercher comment répondre",
       "phase": 1,
-      "image": "demande",
+      "image": "lina-se-leve",
       "text": "Lina peut choisir comment répondre. Le but : respecter son choix et respecter Noa.",
       "condition": "À partir de la situation de Lina :",
       "q": "Choisir une réponse de Lina en cliquant sur une bulle.",
@@ -191,7 +191,7 @@ const STORY = {
     "temps": {
       "title": "Prendre le temps de choisir",
       "phase": 1,
-      "image": "demande",
+      "image": "lina-reflechit",
       "text": "Lina dit : « Attends, je réfléchis un moment. » Elle vérifie ce qu’elle veut vraiment.",
       "condition": "À partir de la situation de Lina :",
       "q": "Choisir une suite pour Lina en cliquant sur une bulle.",
@@ -224,7 +224,7 @@ const STORY = {
     "accepte": {
       "title": "Revenir sur sa réponse",
       "phase": 1,
-      "image": "demande",
+      "image": "lina-reste-a-contrecoeur",
       "text": "Lina a dit oui pour ne pas déplaire, alors qu’elle veut rentrer. Elle peut revenir sur sa réponse.",
       "condition": "À partir de la situation de Lina :",
       "q": "Choisir les paroles de Lina pour revenir sur sa réponse en cliquant sur une bulle.",
@@ -259,7 +259,7 @@ const STORY = {
     "reactions": {
       "title": "Noa peut réagir de différentes façons",
       "phase": 2,
-      "image": "refus",
+      "image": "noa-reagit-allee",
       "text": "Lina dit qu’elle veut rentrer. Noa peut accepter, insister ou être déçu.",
       "condition": "À partir de la situation de Lina :",
       "q": "Choisir une réaction possible de Noa en cliquant sur une bulle.",
@@ -438,17 +438,16 @@ const STORY = {
       "title": "Et moi ?",
       "phase": 3,
       "type": "moi",
+      "image": "moi-refus",
       "text": "Pense à toi. Tu peux répondre à une question, aux deux, ou passer.",
       "questions": [
         {
           "q": "Une situation où j’ai du mal à dire non :",
-          "words": ["entre amis", "en famille", "sur les réseaux sociaux", "au lycée"],
-          "carnet": "Quand j’ai du mal à dire non"
+          "words": ["entre amis", "en famille", "sur les réseaux sociaux", "au lycée"]
         },
         {
           "q": "Une phrase courte que je pourrais dire :",
-          "words": ["Non, merci.", "Non, pas aujourd’hui.", "Non, je préfère rentrer."],
-          "carnet": "Ma phrase pour dire non"
+          "words": ["Non, merci.", "Non, pas aujourd’hui.", "Non, je préfère rentrer."]
         }
       ],
       "next": "bilan"
@@ -465,6 +464,12 @@ const STORY = {
   "reactionSpeaker": "Noa"
 };
 const ALT = {
+  "moi-refus": "Noa, assis sur son lit, le téléphone posé à côté de lui, réfléchit en regardant par la fenêtre.",
+  "noa-reagit-allee": "Dans une allée du parc, Lina, calme, vient de dire qu’elle rentre ; Noa la regarde, surpris.",
+  "lina-reste-a-contrecoeur": "Lina s’est rassise à contrecœur, sourire forcé, et regarde sa montre pendant que Noa parle.",
+  "lina-reflechit": "Lina lève doucement la main vers Noa pour demander un instant et réfléchit.",
+  "lina-se-leve": "Lina est debout, son sac sur l’épaule ; Noa, assis, lui fait signe de rester.",
+  "lina-hesite-terrasse": "À la terrasse, Lina sourit poliment mais regarde sa montre, hésitante.",
   "../../assets/cps/v2/emotions/refus-transfert-malik-lina": "Pendant la pause, Malik tend son cahier à Lina pour qu’elle fasse son travail ; Lina lève une main ouverte, calme.",
   "noa-insiste": "Sur le banc, Noa parle en se penchant légèrement vers Lina. Lina garde une main ouverte pour maintenir sa limite.",
   "noa-accepte": "Noa et Lina sur le banc : Noa sourit légèrement, une main ouverte, et accueille le choix de Lina.",

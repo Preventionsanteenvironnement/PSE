@@ -32,7 +32,9 @@ const PILOTS = {
       {
         "kind": "families",
         "tag": "Je classe",
-        "q": "Associer chaque mot à sa famille d’émotions en sélectionnant la famille correspondante.",
+        "q": "Classer chaque mot dans sa famille d’émotions.",
+        "wordImages": {"agacé": ["../assets/cps/emotions/mots/agace.jpg", "Malik tire sur la fermeture éclair coincée de son sac, les sourcils froncés."], "irrité": ["../assets/cps/emotions/mots/irrite.jpg", "Dans le bus, Malik serre la mâchoire à cause de la musique trop forte de son voisin."], "contrarié": ["../assets/cps/emotions/mots/contrarie.jpg", "Noa, bras croisés, regarde une affiche de sortie barrée."], "inquiet": ["../assets/cps/emotions/mots/inquiet.jpg", "Le soir, à l'arrêt de bus, Julie regarde son téléphone, la main sur la nuque."], "soulagé": ["../assets/cps/emotions/mots/soulage.jpg", "Noa souffle, ses clés retrouvées à la main."], "déçu": ["../assets/cps/emotions/mots/decu.jpg", "Lina regarde sa copie, les épaules basses."], "étonné": ["../assets/cps/emotions/mots/etonne.jpg", "Julie ouvre les rideaux et découvre la neige, les yeux grands ouverts."], "écœuré": ["../assets/cps/emotions/mots/ecoeure.jpg", "Malik tient une brique de lait périmé et détourne la tête, le nez plissé."]},
+        "familyImages": {"Colère": "../assets/cps/emotions/famille-colere.jpg", "Peur": "../assets/cps/emotions/famille-peur.jpg", "Joie": "../assets/cps/emotions/famille-joie.jpg", "Tristesse": "../assets/cps/emotions/famille-tristesse.jpg", "Surprise": "../assets/cps/emotions/famille-surprise.jpg", "Dégoût": "../assets/cps/emotions/famille-degout.jpg"},
         "pairs": [
           [
             "agacé",
@@ -75,14 +77,14 @@ const PILOTS = {
           "Surprise",
           "Dégoût"
         ],
-        "hint": "Agacé, irrité et contrarié : colère. Inquiet : peur. Soulagé : joie. Déçu : tristesse. Étonné : surprise. Écœuré : dégoût.",
+        "hint": "Imagine une situation où tu te sens comme ce mot. Puis regarde les visages : lequel te ressemble à ce moment-là ?",
         "condition": "À partir des mots affichés :",
         "ex": "Chaque mot a trouvé sa famille. Agacé, irrité et contrarié sont trois nuances de la colère."
       },
       {
         "kind": "multi",
         "tag": "Je repère",
-        "image": "lina-agacement",
+        "image": "lina-crayon-casse-gros-plan",
         "q": "Repérer deux indices visibles en sélectionnant deux propositions.",
         "options": [
           "La pointe du crayon est cassée.",
@@ -100,7 +102,7 @@ const PILOTS = {
       {
         "kind": "phrase",
         "tag": "Je formule",
-        "image": "lina-agacement",
+        "image": "lina-souffle-taille-crayon",
         "q": "Nommer une émotion possible de Lina en complétant la phrase.",
         "prefix": "Lina pourrait se sentir",
         "words": [
@@ -152,7 +154,7 @@ const PILOTS = {
       {
         "kind": "choice",
         "tag": "Entre amis",
-        "image": "amis-parc",
+        "image": "julie-ravie-parc",
         "text": "Au parc, Julie dit : « Mon amie vient me voir ce week-end. Je suis ravie ! »",
         "condition": "À partir des paroles de Julie :",
         "q": "Identifier la famille du mot « ravie » en sélectionnant une réponse.",
@@ -172,6 +174,7 @@ const PILOTS = {
       },
       {
         "kind": "phrase",
+        "image": "malik-rdv-annule",
         "tag": "À mon tour",
         "text": "Imagine un rendez-vous annulé au dernier moment. Il peut s’agir d’une situation inventée.",
         "condition": "À partir de la situation proposée :",
@@ -188,6 +191,7 @@ const PILOTS = {
       },
       {
         "kind": "moi",
+        "image": "moi-emotions",
         "tag": "Et moi ?",
         "title": "Et moi ?",
         "text": "Pense à toi. Tu peux répondre à une question, aux deux, ou passer.",
@@ -201,12 +205,10 @@ const PILOTS = {
               "peur",
               "surprise",
               "dégoût"
-            ],
-            "carnet": "Une émotion de ma semaine"
+            ]
           },
           {
-            "q": "Ce qui l’a déclenchée :",
-            "carnet": "Ce qui a déclenché cette émotion"
+            "q": "Ce qui l’a déclenchée :"
           }
         ]
       }
@@ -248,6 +250,7 @@ const PILOTS = {
       },
       {
         "kind": "order",
+        "image": "julie-reformule-lina",
         "tag": "Je construis",
         "q": "Reconstituer la phrase de Julie en sélectionnant les morceaux dans l’ordre.",
         "parts": [
@@ -262,6 +265,7 @@ const PILOTS = {
       },
       {
         "kind": "choice",
+        "image": "lina-inquiete-suite",
         "tag": "J’ajuste",
         "text": "Lina répond : « Pas vraiment. Je suis surtout inquiète pour la suite. »",
         "q": "Choisir une réponse adaptée à la précision de Lina en sélectionnant une phrase.",
@@ -284,6 +288,7 @@ const PILOTS = {
       },
       {
         "kind": "phrase",
+        "image": "julie-question-ouverte",
         "tag": "À mon tour",
         "q": "Formuler une question ouverte pour Lina en écrivant dans la zone de réponse.",
         "words": [
@@ -357,6 +362,7 @@ const PILOTS = {
       },
       {
         "kind": "choice",
+        "image": "julie-decue-soulagee",
         "tag": "Vérifier sans imposer",
         "text": "Julie répond : « Oui, je suis déçue. Mais je suis aussi soulagée de pouvoir me reposer. »",
         "condition": "À partir de la précision de Julie :",
@@ -379,6 +385,7 @@ const PILOTS = {
       },
       {
         "kind": "moi",
+        "image": "moi-ecoute",
         "tag": "Et moi ?",
         "title": "Et moi ?",
         "text": "Pense à toi. Tu peux répondre à une question, aux deux, ou passer.",
@@ -389,8 +396,7 @@ const PILOTS = {
               "un ami ou une amie",
               "quelqu’un de ma famille",
               "un ou une camarade de classe"
-            ],
-            "carnet": "Avec qui j’essaie d’écouter"
+            ]
           },
           {
             "q": "Une phrase que je peux dire pour vérifier :",
@@ -398,8 +404,7 @@ const PILOTS = {
               "Si je comprends bien…",
               "Tu veux dire que… ?",
               "C’est bien ça ?"
-            ],
-            "carnet": "Ma phrase pour vérifier"
+            ]
           }
         ]
       }
@@ -440,7 +445,7 @@ const PILOTS = {
       {
         "kind": "compare",
         "tag": "Je compare",
-        "image": "../../assets/cps/v2/emotions/pilotes-lina-avant-choix-messages",
+        "image": "lina-hesite-telephone",
         "q": "Comparer les conséquences des deux actions en ouvrant chaque carte.",
         "cards": [
           {
@@ -458,6 +463,7 @@ const PILOTS = {
       },
       {
         "kind": "choice",
+        "image": "lina-revise-telephone-retourne",
         "tag": "Je relie au but",
         "q": "Choisir une action adaptée au but de Lina en sélectionnant une réponse.",
         "options": [
@@ -478,6 +484,7 @@ const PILOTS = {
       },
       {
         "kind": "phrase",
+        "image": "lina-repond-apres",
         "tag": "J’explique mon choix",
         "q": "Justifier le choix d’une action pour Lina en écrivant une phrase.",
         "words": [
@@ -491,6 +498,7 @@ const PILOTS = {
       },
       {
         "kind": "choice",
+        "image": "lina-appel-urgent",
         "tag": "J’adapte",
         "text": "Le message vient d’un proche : « Peux-tu me rappeler ? C’est urgent. »",
         "q": "Identifier l’information nouvelle qui peut modifier la décision en sélectionnant une réponse.",
@@ -531,7 +539,7 @@ const PILOTS = {
       {
         "kind": "phrase",
         "tag": "Justifier un choix",
-        "image": "../../assets/cps/v2/emotions/pilotes-lina-achat-chaussures",
+        "image": "lina-compte-budget",
         "text": "Lina a prévu de garder son argent pour ses courses de la semaine. Elle voit une paire de chaussures en promotion.",
         "condition": "À partir de la situation de Lina :",
         "q": "Justifier le choix d’une action pour Lina en écrivant une phrase.",
@@ -544,6 +552,7 @@ const PILOTS = {
       },
       {
         "kind": "phrase",
+        "image": "lina-demenagement-amie",
         "tag": "Une autre situation",
         "text": "Lina a promis d’aider un proche à déménager. Une amie lui propose une sortie au même moment.",
         "condition": "À partir de la situation de Lina :",
@@ -557,13 +566,13 @@ const PILOTS = {
       },
       {
         "kind": "moi",
+        "image": "moi-decisions",
         "tag": "Et moi ?",
         "title": "Et moi ?",
         "text": "Pense à toi. Tu peux répondre à une question, aux deux, ou passer.",
         "questions": [
           {
-            "q": "Un choix que je dois faire bientôt :",
-            "carnet": "Un choix à faire"
+            "q": "Un choix que je dois faire bientôt :"
           },
           {
             "q": "Ce qui compte le plus pour moi dans ce choix :",
@@ -574,8 +583,7 @@ const PILOTS = {
               "mes amis",
               "ma famille",
               "ma formation"
-            ],
-            "carnet": "Ce qui compte pour moi dans ce choix"
+            ]
           }
         ]
       }
@@ -585,6 +593,23 @@ const PILOTS = {
   }
 };
 const PICTURES = {
+  "moi-emotions": "Lina, au CDI, lève les yeux et réfléchit ; trois petites bulles de pensée montrent un visage souriant, triste et surpris.",
+  "moi-ecoute": "Julie, assise dans le bus, sourit doucement en pensant à un ami qu’elle aimerait écouter.",
+  "moi-decisions": "Noa, debout à un croisement de deux allées dans un parc, réfléchit à un choix, la main sur le menton.",
+  "lina-demenagement-amie": "Lina porte un carton de déménagement ; son téléphone affiche un appel de Julie.",
+  "lina-compte-budget": "Dans la cuisine, Lina compte son argent avec sa liste de courses à la main.",
+  "lina-appel-urgent": "Lina se lève, inquiète, devant un appel urgent sur son téléphone.",
+  "lina-repond-apres": "Le sablier est écoulé : Lina s’étire, contente, et prend son téléphone pour répondre.",
+  "lina-revise-telephone-retourne": "Lina a retourné son téléphone et révise, un sablier à côté d’elle.",
+  "lina-hesite-telephone": "Lina garde une main sur son cahier et tend l’autre vers son téléphone qui vibre.",
+  "julie-decue-soulagee": "Dans le canapé, Julie, enroulée dans un plaid, a un sourire fatigué mais apaisé ; Lina l’écoute.",
+  "lina-souffle-taille-crayon": "À sa table, Lina taille son crayon d’un geste sec et souffle, agacée.",
+  "julie-question-ouverte": "Assises sur un muret, Julie invite Lina à parler d’un geste de la main ; Lina relève la tête.",
+  "lina-inquiete-suite": "Lina, les mains serrées sur la table, regarde au loin, inquiète.",
+  "julie-reformule-lina": "Julie se penche vers Lina et lui parle calmement, une main ouverte sur la table.",
+  "malik-rdv-annule": "Devant un cinéma, Malik lit un message d’annulation, les épaules tombantes.",
+  "julie-ravie-parc": "Au parc, Julie regarde son téléphone avec un grand sourire ; Lina sourit à côté d’elle.",
+  "lina-crayon-casse-gros-plan": "Gros plan : Lina tient son crayon à la pointe cassée, sourcils froncés, bouche pincée.",
   "../../assets/cps/v2/emotions/pilotes-lina-achat-chaussures": "À la maison, Lina regarde des chaussures en promotion sur son téléphone. Son porte-monnaie est ouvert sur la table.",
   "../../assets/cps/v2/emotions/pilotes-lina-avant-choix-messages": "Lina est assise devant son cahier ouvert. Sur son téléphone posé à côté, des messages arrivent.",
   "../../assets/cps/v2/emotions/pilotes-noa-se-confie": "Au CDI, Noa, content, montre son projet terminé à Lina, qui l’écoute.",

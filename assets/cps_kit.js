@@ -459,6 +459,7 @@ RENDER.cardpick=function(stage, d, ctx){
   function buildPrompt(it){
     clear(promptBox);
     if(d.variant==='phone'){
+      if(it.img){ var pf=el('div','cps-prompt cps-phone-img'); pf.appendChild(imgEl(it.img, it.alt||it.text||'')); promptBox.appendChild(pf); }
       var ph=el('div','cps-phone'); ph.appendChild(el('div','bar',''));
       var body=el('div','body');
       if(it.em) body.appendChild(el('span','em',it.em));
@@ -526,9 +527,10 @@ RENDER.cardpick=function(stage, d, ctx){
     buildPrompt(demo);
     promptBox.insertBefore(el('div','cps-demo','<strong>Exemple</strong> — on te montre comment faire.'), promptBox.firstChild);
     buildOptions(demo, {disabled:true, reveal:true});
+    fb.setAttribute('data-demo','1');
     retourEcoute(fb, 'good', '✓ '+(demo.ex||''));
     var nb=el('button','cps-next','À toi de jouer →');
-    nb.onclick=function(){ hint.style.display=''; draw(); };
+    nb.onclick=function(){ fb.removeAttribute('data-demo'); hint.style.display=''; draw(); };
     fb.appendChild(nb);
   }
 
@@ -624,8 +626,8 @@ RENDER.match=function(stage, d, ctx){
     if(selL.idx===idx){
       selL.el.classList.remove('sel'); selL.el.classList.add('done'); c.classList.add('done');
       selL=null; doneCount++;
-      if(pairs[idx].ex){ flash('✓ '+pairs[idx].ex,'good'); }
       if(doneCount>=pairs.length){ finish(); }
+      else if(pairs[idx].ex){ flash('✓ '+pairs[idx].ex,'good'); }
     }else{
       rate[selL.idx]=true;
       c.classList.add('miss'); setTimeout(function(){ c.classList.remove('miss'); },350);
@@ -928,7 +930,7 @@ RENDER.wrap=function(stage, d, ctx){
     var kk=el('div','cps-keep'); kk.appendChild(el('span','ic','•')); kk.appendChild(el('span',null,k.html||'')); c2.appendChild(kk);
   });
   if(d.self && d.self.length && window.CPSMoi){
-    window.CPSMoi.choixSoi(c2, d.self, ctx.page);
+    window.CPSMoi.choixSoi(c2, d.self, ctx.page, d.selfImg?{img:d.selfImg, alt:d.selfAlt||''}:null);
   } else if(d.self && d.self.length){
     var sf=el('div','cps-self');
     sf.appendChild(el('p',null,'Je m’auto-évalue (sans note) :'));
@@ -1131,7 +1133,8 @@ FlashCtrl.prototype.showBack=function(box,card){
   if(card.corps) box.appendChild(el('div','cps-flash-line','<strong>Dans le corps :</strong> '+card.corps));
   var row=el('div','cps-flash-rate');
   var ok=el('button','cps-rate ok','Je savais');
-  ok.onclick=function(){ self.badges[card.emotion]&&self.badges[card.emotion].classList.add('on'); self.remaining.shift(); self.known++; self.showCard(); };
+  ok.onclick=function(){ self.badges[card.emotion]&&self.badges[card.emotion].classList.add('on'); self.remaining.shift(); self.known++; self.showCard();
+    var bravo=el('div','cps-fb good cps-flash-bravo','Tu connaissais cette émotion.'); self.stage.insertBefore(bravo, self.stage.firstChild); setTimeout(function(){ if(bravo.parentNode) bravo.parentNode.removeChild(bravo); },2200); };
   var rev=el('button','cps-rate rev','À revoir');
   rev.onclick=function(){ self.remaining.push(self.remaining.shift()); self.showCard(); };
   row.appendChild(ok); row.appendChild(rev);
@@ -1152,4 +1155,47 @@ window.CPS={
   flash:function(cfg){ if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',function(){ new FlashCtrl(cfg); }); } else { new FlashCtrl(cfg); } },
   speak:speak
 };
+/* Encouragement (décision de Brahim, 24/12/2026) : chaque bonne réponse fait
+   apparaître une étoile et un mot d'encouragement ; un compteur d'étoiles reste
+   visible en haut à droite. Rien n'est gardé : le compteur repart à zéro avec la page. */
+var BRAVO=['Bravo !','Bien vu !','Super !','Tu avances bien !','Excellent !','C’est ça !'], ETOILES=0, compteur=null;
+function etoile(fb){
+  if(fb.getAttribute('data-etoile') || !fb.isConnected || (fb.closest && fb.closest('[data-demo]'))) return;
+  fb.setAttribute('data-etoile','1'); ETOILES++;
+  var r=el('div','cps-bravo'); r.setAttribute('aria-hidden','true');
+  r.innerHTML='<span class="cps-bravo-star">★</span><strong>'+BRAVO[(ETOILES-1)%BRAVO.length]+'</strong>';
+  fb.insertBefore(r, fb.firstChild);
+  if(!compteur){ compteur=el('div','cps-etoiles'); compteur.setAttribute('aria-label','Étoiles gagnées'); document.body.appendChild(compteur); }
+  compteur.textContent='★ '+ETOILES; compteur.classList.remove('pop'); void compteur.offsetWidth; compteur.classList.add('pop');
+}
+/* Textes de situation mis en BD (décision de Brahim, 24/12/2026) :
+   « Nom : « … » » devient une bulle de BD ; un récit devient un cartouche jaune. */
+var PAROLE=/^([A-ZÀ-Ý][A-Za-zÀ-ÿ’'\- ]{0,30}?)(?: dit| répond| demande| pense)? ?: ?« ?([\s\S]+?) ?»\.?$/;
+function bd(x){
+  if(!x || x.getAttribute('data-bd')) return;
+  var t=(x.textContent||'').trim(); if(!t) return;
+  x.setAttribute('data-bd','1');
+  var m=t.match(PAROLE);
+  if(m && !/[«»]/.test(m[2]) && !x.children.length){
+    x.classList.add('cps-bulle'); clear(x);
+    x.appendChild(el('span','cps-bulle-nom',m[1].trim())); x.appendChild(el('span','cps-bulle-txt',m[2].trim()));
+  } else x.classList.add('cps-cartouche');
+}
+function bdDans(n){
+  if(n.nodeType!==1) return;
+  var sel='.cps-context>span,.cps-scene>.tx,.cps-prompt>.tx,.cps-flash-sit';
+  if(n.matches && n.matches(sel)) bd(n);
+  var q=n.querySelectorAll?n.querySelectorAll(sel):[]; for(var k=0;k<q.length;k++) bd(q[k]);
+}
+function guetter(){
+  bdDans(document.body);
+  if(!window.MutationObserver || !document.body) return;
+  new MutationObserver(function(list){
+    list.forEach(function(m){ for(var i=0;i<m.addedNodes.length;i++){ var n=m.addedNodes[i]; if(n.nodeType!==1) continue;
+      bdDans(n);
+      if(n.classList.contains('cps-fb') && n.classList.contains('good')) etoile(n);
+      var q=n.querySelectorAll ? n.querySelectorAll('.cps-fb.good') : []; for(var k=0;k<q.length;k++) etoile(q[k]); } });
+  }).observe(document.body,{childList:true,subtree:true});
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',guetter); else guetter();
 })();

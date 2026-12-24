@@ -5,7 +5,7 @@
    - const PILOTS = {…} + const PICTURES = {…}  (parcours « À toi d'essayer », choisis par ?parcours=…),
      transformés ici en STORY par fromPilot().
    Repères pour l'enseignant visibles seulement avec ?prof=1.
-   Le carnet ne reçoit que les réponses « Et moi ? » : window.CPSMoi.carnet.noter({code, titre, fam}, label, valeur). */
+   RGPD (24/12/2026) : plus de carnet, rien de ce que l'élève écrit n'est gardé. */
 (function () {
   const root = document.getElementById('app');
   const params = new URLSearchParams(location.search);
@@ -69,7 +69,7 @@
       };
       if (s.kind === 'choice') Object.assign(node, { type: 'choice', options: s.options, valid: [s.correct], whys: (s.whys || []).map(w => w || ''), reveal: 'La bonne réponse : ' + s.options[s.correct] + ' ' + s.ex });
       else if (s.kind === 'multi') Object.assign(node, { type: 'multi', options: s.options, valid: s.correct, reveal: 'Les deux indices : ' + s.correct.map(k => s.options[k]).join(' ') + ' ' + s.ex });
-      else if (s.kind === 'families') Object.assign(node, { type: 'families', pairs: s.pairs, families: s.families, reveal: '' });
+      else if (s.kind === 'families') Object.assign(node, { type: 'families', pairs: s.pairs, families: s.families, familyImages: s.familyImages || {}, wordImages: s.wordImages || {}, reveal: '' });
       else if (s.kind === 'order') Object.assign(node, { type: 'order', parts: s.parts, reveal: 'La phrase : ' + s.parts.join(' ') + ' ' + s.ex });
       else if (s.kind === 'compare') Object.assign(node, { type: 'compare', cards: s.cards, explanation: s.ex || 'Tu as vu les deux conséquences. Tu peux maintenant choisir.', reveal: '' });
       else if (s.kind === 'phrase') Object.assign(node, { type: 'text', prefix: s.prefix, suggestions: s.words });
@@ -101,7 +101,9 @@
 
   let current = 'intro', history = [], drafts = {}, solved = {}, messageValues = {};
   let ui = {}, moiValues = {}; /* état de chaque étape (exercices composés, retour affiché) ; réponses « Et moi ? » par question */
-  let helped = {}, missed = {}, scored = {}, noted = {};
+  let helped = {}, missed = {}, scored = {}, noted = {}, starred = {};
+  const BRAVO = ['Bravo !', 'Bien vu !', 'Super !', 'Tu avances bien !', 'Excellent !', 'C’est ça !'];
+  function stars() { return Object.keys(starred).length; }
 
   function picture(name) { const f = el('figure'), im = el('img'); im.src = 'images/' + name + '.jpg'; im.alt = PICS[name] || ''; im.width = 1200; im.height = 800; f.append(im); return f; }
   function isMain(speaker) { return !!D.character && String(speaker || '').startsWith(D.character); }
@@ -112,7 +114,7 @@
   function go(id) { if (id === current) return; history.push(current); current = id; render(); }
   function back() { if (history.length) { current = history.pop(); render(); } }
   function replay() { const kept = {}; for (const [id, v] of Object.entries(drafts)) if (written(id)) kept[id] = v; drafts = kept; solved = {}; ui = {}; history = ['intro']; current = 'intro'; go('actions'); }
-  function restart() { current = 'intro'; history = []; drafts = {}; solved = {}; ui = {}; messageValues = {}; moiValues = {}; helped = {}; missed = {}; scored = {}; render(); }
+  function restart() { current = 'intro'; history = []; drafts = {}; solved = {}; ui = {}; messageValues = {}; moiValues = {}; helped = {}; missed = {}; scored = {}; starred = {}; render(); }
 
   function objective() { const p = el('p', 'objective'); p.append(el('strong', null, 'Ton objectif : '), document.createTextNode(capable(D.objective))); return p; }
   function base() {
@@ -125,12 +127,6 @@
   }
   function teacher() { if (!PROF) return; const d = el('details', 'teacher'); d.append(el('summary', null, 'Repères pour l’enseignant'), el('p', null, D.reference), el('p', null, D.teacher)); root.append(d); }
   function finish(heading) { teacher(); heading.focus({ preventScroll: true }); window.scrollTo(0, 0); }
-  function carnet(label, value) {
-    const k = label + '\n' + value;
-    if (noted[k]) return true;
-    try { if (window.CPSMoi && window.CPSMoi.carnet) { window.CPSMoi.carnet.noter({ code: D.code || '', titre: D.title, fam: D.fam || '' }, label, value); noted[k] = true; return true; } } catch (e) { /* carnet absent */ }
-    return false;
-  }
 
   /* ---------- la case de BD : image + bulles ---------- */
   function scene(s) {
@@ -155,6 +151,18 @@
   function clearSpeech() {
     document.querySelectorAll('.comic-frame .initial-speech').forEach(b => { b.hidden = false; });
     const b = document.getElementById('selected-speech'); if (b) { b.replaceChildren(); b.hidden = true; }
+  }
+  /* Texte d'une étape mis en BD : paroles « Nom : « … » » dans une bulle sous l'image,
+     récit dans un cartouche posé sur l'image. Renvoie null : rien de plus sous la case. */
+  function comicText(frame, text) {
+    const m = String(text).trim().match(/^([A-ZÀ-Ý][A-Za-zÀ-ÿ’'\- ]{0,30}?)(?: dit| répond| demande| pense)? ?: ?« ?([\s\S]+?) ?»\.?$/);
+    if (m && !/[«»]/.test(m[2])) {
+      const dialogue = el('div', 'comic-dialogue'); dialogue.append(bubble(m[1].trim(), m[2].trim())); frame.append(dialogue);
+    } else {
+      const fig = frame.querySelector('figure'); if (!fig) return el('p', 'context', text);
+      fig.classList.add('has-caption'); fig.prepend(el('p', 'comic-caption', text));
+    }
+    return null;
   }
   function context(s) {
     if (!s.text) return null;
@@ -191,6 +199,7 @@
     const card = el('section', 'card moi-step'), feedback = el('p', 'feedback'), fields = [];
     feedback.setAttribute('role', 'status');
     card.append(el('h2', 'scene-title', s.title || 'Et moi ?'));
+    if (s.image) { const fr = el('div', 'comic-frame'); fr.append(picture(s.image)); card.append(fr); }
     if (s.text) card.append(el('p', 'context', s.text));
     card.append(audio(() => join([s.title || 'Et moi ?', s.text, ...s.questions.map(x => x.q + ' ' + (x.words || []).join(', ')), feedback.textContent])));
     s.questions.forEach((x, i) => {
@@ -202,14 +211,13 @@
       if (x.words) { const w = el('div', 'moi-words'); x.words.forEach(t => w.append(btn(t, () => { ta.value = t; }, 'word-button'))); card.append(w); }
       card.append(ta); fields.push([x, ta]);
     });
-    const keep = btn('Garder mes réponses', () => {
+    const keep = btn('J’ai fini d’écrire', () => {
       const filled = fields.filter(([, ta]) => ta.value.trim());
       if (!filled.length) { feedback.textContent = 'Tu n’as rien écrit. Tu peux écrire une réponse ou passer.'; return; }
       moiValues[current] = fields.map(([, ta]) => ta.value.trim());
       drafts[current] = filled.map(([x, ta]) => x.q + ' ' + ta.value.trim()).join('\n');
-      let saved = false;
-      filled.forEach(([x, ta]) => { if (carnet(x.carnet || x.q, ta.value.trim())) saved = true; });
-      feedback.textContent = saved ? 'C’est noté dans ton carnet, sur cet ordinateur. Personne d’autre ne le reçoit.' : 'C’est gardé dans cette page. Rien n’est envoyé.';
+      /* RGPD : rien n'est gardé (24/12/2026). */
+      feedback.textContent = 'Merci. Ces réponses sont pour toi : rien n’est envoyé, rien n’est gardé.';
     }, 'option');
     card.append(keep, btn('Je préfère passer', () => go(s.next), 'help'), feedback, navigation(btn('Continuer →', () => go(s.next), 'next')), el('p', 'no-block', 'Ces questions sont facultatives. Rien n’est noté.'));
     return card;
@@ -250,6 +258,7 @@
       const list = el('ul'); D.takeaways.forEach(t => list.append(el('li', null, t)));
       c.append(el('h2', null, 'Ce que je retiens'), list); said.push('Ce que je retiens', ...D.takeaways);
     }
+    if (stars()) { const t = 'Tu as gagné ' + stars() + (stars() > 1 ? ' étoiles' : ' étoile') + '. Bravo pour ton travail !'; const w = el('p', 'reward first'); w.append(el('span', 'reward-star', '★'), el('strong', null, t)); c.append(w); said.push(t); }
     const lines = scoreLines(); lines.forEach(t => c.append(el('p', null, t))); said.push(...lines);
     if (D.nodes.actions) { const t = 'Il y a plusieurs façons d’agir. Tu peux revenir en essayer une autre.'; c.append(el('p', null, t)); said.push(t); }
     said.push('À essayer à deux', D.transfer);
@@ -260,7 +269,7 @@
       for (const [id, value] of kept) { const n = D.nodes[id]; d.append(el('h3', null, n.title || D.phases[n.phase]), el('p', null, (n.prefix ? n.prefix + ' ' : '') + value)); }
       c.append(d);
     }
-    c.append(el('h2', null, 'À essayer à deux'), el('p', null, D.transfer), el('p', 'private', 'Tes réponses restent sur cet ordinateur. Le site ne les envoie à personne.'));
+    c.append(el('h2', null, 'À essayer à deux'), el('p', null, D.transfer), el('p', 'private', 'Tes réponses sont pour toi : rien n’est envoyé, rien n’est gardé.'));
     if (D.nodes.actions) c.append(btn('Explorer une autre action', replay));
     c.append(btn('Recommencer', restart, 'next'));
     const r = recap(); if (r) root.append(r);
@@ -271,7 +280,8 @@
     const card = el('section', 'card');
     if (s.title) card.append(el('h2', 'scene-title', s.title));
     const sc = scene(s); if (sc) card.append(sc);
-    const ctx = context(s); if (ctx) card.append(ctx);
+    const ctx = sc && s.image && s.text && !(s.dialogue && s.dialogue.length) ? comicText(sc, s.text) : context(s);
+    if (ctx) card.append(ctx);
     if (s.condition) card.append(el('p', 'condition', s.condition));
     const q = el('h2'), cut = s.q.indexOf(' ');
     q.append(el('strong', null, s.q.slice(0, cut)), document.createTextNode(s.q.slice(cut)));
@@ -285,14 +295,25 @@
     const st = ui[current] = ui[current] || {};
     function say(t) { feedback.textContent = t; st.fb = t; }
     const nextBtn = s.type === 'branches' ? null : btn('Continuer →', () => { if (mustAnswer && !solved[current]) return; go(s.next); }, 'next');
-    if (nextBtn) nextBtn.disabled = mustAnswer && !solved[current];
+    if (nextBtn) { nextBtn.disabled = mustAnswer && !solved[current]; nextBtn.hidden = nextBtn.disabled; }
     const id = current;
     function remember(v) { drafts[id] = v; }
     function unlock() {
       if (counts && !(id in scored)) scored[id] = !missed[id] && !helped[id];
-      solved[id] = true; if (nextBtn) nextBtn.disabled = false;
+      solved[id] = true; if (nextBtn) { nextBtn.disabled = false; nextBtn.hidden = false; }
+      const r = card.querySelector('.no-block'); if (r) r.hidden = true;
     }
-    function good(text) { say('Oui. ' + (text || s.explanation)); aid.textContent = ''; }
+    function good(text) {
+      say('Oui. ' + (text || s.explanation)); aid.textContent = '';
+      if (!counts || starred[id]) return;
+      const first = !missed[id] && !helped[id];
+      starred[id] = true;
+      const r = el('div', 'reward' + (first ? ' first' : ''));
+      r.append(el('span', 'reward-star', '★'), el('strong', null, BRAVO[stars() % BRAVO.length]), el('span', null, first ? ' Du premier coup !' : ' Tu as trouvé.'));
+      r.setAttribute('role', 'status');
+      feedback.before(r);
+      document.querySelectorAll('.star-count').forEach(x => { x.textContent = '★ ' + stars(); x.classList.remove('pop'); void x.offsetWidth; x.classList.add('pop'); });
+    }
     function bad(text, again) { wrong++; missed[id] = true; say('Pas tout à fait : ' + (text || (s.hints && s.hints[Math.min(wrong - 1, s.hints.length - 1)]) || 'compare avec la situation.') + ' ' + (again || 'Essaie une autre réponse.')); }
     function press(b) { area.querySelectorAll('[aria-pressed]').forEach(x => x.setAttribute('aria-pressed', 'false')); b.classList.remove('is-wrong'); b.setAttribute('aria-pressed', 'true'); }
     function cross(b) { b.classList.add('is-wrong'); b.setAttribute('aria-pressed', 'false'); }
@@ -352,24 +373,56 @@
     if (s.type === 'families') {
       if (!st.fam) st.fam = { item: 0, done: [] };
       const fam = st.fam;
-      const count = el('p', 'subcount'), word = el('p', 'word'), opts = el('div', 'family-options');
+      const count = el('p', 'subcount'), word = el('p', 'word'), opts = el('div', 'family-options'), recap = el('div', 'fam-recap');
       word.setAttribute('aria-live', 'polite'); word.dataset.say = 'Mot à classer :';
-      area.append(count, word, opts);
+      recap.dataset.say = 'Déjà classés :';
+      const wfig = el('figure', 'word-figure'); wfig.hidden = true;
+      area.append(count, wfig, word, opts, recap);
       const done = fam.done;
+      const pics = s.familyImages || {};
+      const deLa = f => (f === 'Dégoût' ? 'du ' : 'de la ') + f.toLowerCase();
+      const face = (f, cls) => { if (!pics[f]) return null; const im = el('img', cls); im.src = pics[f]; im.alt = ''; im.width = 240; im.height = 240; return im; };
+      const drawRecap = () => {
+        recap.replaceChildren();
+        const placed = s.pairs.slice(0, fam.item);
+        if (!placed.length) return;
+        recap.append(el('p', 'fam-recap-title', 'Déjà classés'));
+        s.families.forEach(f => {
+          const words = placed.filter(p => p[1] === f).map(p => p[0]);
+          if (!words.length) return;
+          const row = el('p', 'fam-row'), im = face(f, 'fam-mini');
+          if (im) row.append(im);
+          row.append(el('strong', '', f + ' : '), document.createTextNode(words.join(', ')));
+          recap.append(row);
+        });
+      };
       const draw = () => {
         const item = fam.item;
-        if (item >= s.pairs.length) { word.textContent = 'Les ' + s.pairs.length + ' mots sont classés.'; word.dataset.say = ''; count.textContent = ''; opts.replaceChildren(); return; }
+        drawRecap();
+        if (item >= s.pairs.length) { wfig.hidden = true; word.textContent = 'Les ' + s.pairs.length + ' mots sont classés.'; word.dataset.say = ''; count.textContent = ''; opts.replaceChildren(); return; }
         count.textContent = 'Mot ' + (item + 1) + ' / ' + s.pairs.length;
         word.textContent = s.pairs[item][0];
+        const wi = (s.wordImages || {})[s.pairs[item][0]];
+        wfig.replaceChildren(); wfig.hidden = !wi;
+        if (wi) { const im = el('img'); im.src = wi[0]; im.alt = wi[1] || ''; im.width = 1200; im.height = 800; wfig.append(im); }
         opts.replaceChildren();
         s.families.forEach(f => {
-          const b = btn(f, () => {
-            if (f !== s.pairs[item][1]) { cross(b); bad('« ' + s.pairs[item][0] + ' » n’est pas de cette famille.'); return; }
-            done.push(s.pairs[item].join(' → ')); fam.item++;
-            draw();
-            if (fam.item === s.pairs.length) { remember(done.join(' ; ')); unlock(); good(); }
-            else say('Oui.');
-          });
+          const b = btn('', () => {
+            if (fam.item !== item || b.classList.contains('is-right')) return;
+            const w = s.pairs[item][0];
+            if (f !== s.pairs[item][1]) { cross(b); bad('« ' + w + ' » n’est pas un mot ' + deLa(f) + '.'); return; }
+            const pair = s.pairs[item].join(' → '); if (done.length === item) done.push(pair);
+            opts.querySelectorAll('button').forEach(x => { x.disabled = true; x.classList.remove('is-wrong'); });
+            b.classList.add('is-right'); b.setAttribute('aria-pressed', 'true');
+            if (item + 1 === s.pairs.length) { fam.item++; drawRecap(); remember(done.join(' ; ')); unlock(); good('« ' + w + ' » est un mot ' + deLa(f) + '. ' + s.explanation); return; }
+            say('Oui : « ' + w + ' » est un mot ' + deLa(f) + '.');
+            const nx = btn('Mot suivant →', () => { if (fam.item !== item) return; fam.item++; say(''); draw(); }, 'next word-next');
+            opts.append(nx); nx.focus();
+          }, 'option fam-option');
+          const im = face(f, 'fam-face');
+          if (im) b.append(im);
+          b.append(el('span', '', f));
+          b.setAttribute('aria-label', f);
           b.dataset.say = 'n'; opts.append(b);
         });
       };
@@ -456,7 +509,7 @@
     if (current === 'intro') return intro(heading);
     if (current === 'bilan') return bilan(heading);
     const s = D.nodes[current];
-    root.append(el('p', 'progress', D.phases[s.phase] + (s.step ? ' · ' + s.step : '')));
+    const pr = el('p', 'progress', D.phases[s.phase] + (s.step ? ' · ' + s.step : '')); pr.append(el('span', 'star-count', '★ ' + stars())); root.append(pr);
     if (s.type === 'moi') { root.append(moiStep(s)); finish(heading); return; }
     step(heading, s);
   }
