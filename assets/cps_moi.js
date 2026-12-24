@@ -21,6 +21,9 @@ function clear(n){ while(n.firstChild) n.removeChild(n.firstChild); }
 function txt(s){ var d=document.createElement('div'); d.innerHTML=s||''; return (d.textContent||'').trim(); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+/* Horodatage précis (ISO complet) pour départager deux essais du même jour.
+   Le champ « date » reste au format AAAA-MM-JJ (affichage, anciens carnets). */
+function maintenant(){ try{ return new Date().toISOString(); }catch(e){ return ''; } }
 function dateFr(iso){ if(!iso) return ''; var p=iso.split('-'); return p[2]+'/'+p[1]+'/'+p[0]; }
 
 /* ---------- lecture à voix haute ---------- */
@@ -64,18 +67,116 @@ var memoire=null;
    le carnet est gardé seulement tant que le navigateur reste ouvert (sessionStorage),
    puis il disparaît. L'élève qui travaille sur SON appareil peut choisir de le garder
    (localStorage, réglage « 0 »). */
-function vide(){ return {v:1, entries:[], defis:{}}; }
+function vide(){ return {v:1, entries:[], defis:{}, titres:TITRES_V}; }
+
+/* ---------- anciens titres de pages (refonte du 23/12/2026) ----------
+   Le carnet range chaque réponse sous « code | titre » de la page.
+   Quand une page change de titre (ou de code), les réponses déjà notées
+   restaient sous l'ancien nom : deux lignes pour la même page.
+   Cette table les regroupe sous le nouveau titre, une seule fois par carnet
+   (repère « titres »), sans rien effacer ni recopier.
+   Format : [ancien code, ancien titre, nouveau code, nouveau titre]. */
+var TITRES_V=1;
+var ANCIENS_TITRES=[
+  ['C1.2','Fait ou pensée ?','C1.2','Je pense par moi-même'],
+  ['C1.3','Ma boussole intérieure','C1.3','Je sais ce qui compte pour moi'],
+  ['C1.4','Prendre une décision réfléchie','C1.4','Je prends les bonnes décisions'],
+  ['C1.5','Je me regarde avec justesse','C1.5','Je crois en mes capacités'],
+  ['C1.6','Pause 3 minutes','C1.6','Je suis attentif au moment présent'],
+  ['C1.7','Se fixer des objectifs','C1.7','Je formule un objectif clair'],
+  ['C1.8','Escape : la chaîne de l\u2019objectif','C1.8','Escape : je remonte le chemin'],
+  ['E1.1','Le dico des émotions','E1.1','J\u2019apprends le langage des émotions'],
+  ['E1.1','L\u2019anatomie d\u2019une émotion','E1.3','Je décode le fonctionnement des émotions'],
+  ['E1.2','Ma météo intérieure','E1.2','Je nomme ce que je ressens'],
+  ['S1.1','Communiquer et s\u2019affirmer','S1.1','Je m\u2019exprime clairement et positivement'],
+  ['S1.2','Dans les baskets de l\u2019autre','S1.2','J\u2019écoute pour comprendre l\u2019autre'],
+  ['S1.3','Tisser des liens positifs','S1.3','Je crée des relations solides et positives'],
+  ['C2.1','J\u2019atteins mes objectifs','C2.1','Je tiens mon objectif dans la durée'],
+  ['S2.1','Je m\u2019affirme et je dis non','S2.1','Je dis non et je m\u2019affirme'],
+  ['C1.6','Être attentif au présent','C1.6','Faire attention au présent'],
+  ['C2.4','Savoir demander de l\u2019aide','C2.4','À qui demander de l\u2019aide ?'],
+  ['E2','Le jury des stratégies','E2','Le jury : choisir quoi faire'],
+  ['E1 + E2','Atelier timeline émotionnelle','E1 + E2','Le fil de mon émotion']
+];
+/* Apostrophe droite ou courbe : on compare sans en tenir compte. */
+function normT(t){ return String(t||'').replace(/[\u2019\u02BC']/g,'\u2019').replace(/\s+/g,' ').trim(); }
+var TABLE_T={};
+ANCIENS_TITRES.forEach(function(r){ TABLE_T[r[0]+'|'+normT(r[1])]={code:r[2], titre:r[3]}; });
+function nouveauNom(code, titre){ return TABLE_T[(code||'')+'|'+normT(titre)]||null; }
+/* Vrai si l'essai a est plus récent que l'essai b.
+   1) deux horodatages précis : on les compare ;
+   2) deux jours différents : le jour le plus récent gagne ;
+   3) même jour, sans horodatage des deux côtés (indécidable) : on garde
+      l'essai rangé sous le titre actuel de la page ; sinon, celui déjà retenu. */
+function plusRecent(a, aActuel, b, bActuel){
+  var ja=String(a.date||a.ts||'').slice(0,10), jb=String(b.date||b.ts||'').slice(0,10);
+  if(a.ts && b.ts && ja===jb) return a.ts>b.ts;
+  if(ja!==jb) return ja>jb;
+  if(aActuel!==bActuel) return aActuel;
+  return false;
+}
+/* L'essai remplacé reste dans l'historique : copie complète dans « essaisRemplaces »,
+   et lignes visibles dans le carnet (essai, retour) si elles n'y sont pas déjà. */
+function archiver(c, code, titre, x){
+  if(!x) return;
+  (c.essaisRemplaces=c.essaisRemplaces||[]).push(JSON.parse(JSON.stringify(x)));
+  var fam='';
+  (c.entries||[]).forEach(function(e){ if(e.code===code && e.titre===titre && e.fam) fam=e.fam; });
+  if(!fam) fam=/^E/.test(code)?'Mes émotions':(/^S/.test(code)?'Les autres et moi':'Penser et agir');
+  function ligne(label, valeur, date){
+    if(!valeur) return;
+    var deja=(c.entries||[]).some(function(e){ return e.code===code && e.titre===titre && e.label===label && e.valeur===valeur; });
+    if(!deja) c.entries.push({code:code, titre:titre, fam:fam, label:label, valeur:valeur, date:date||''});
+  }
+  if(x.strat) ligne('Mon essai de la semaine', x.strat+(x.moment?' ('+String(x.moment).toLowerCase()+')':''), x.date);
+  if(x.retour && x.retour.res) ligne('Retour sur mon essai', x.retour.res+(x.retour.note?' — '+x.retour.note:''), x.retour.date);
+}
+/* Renvoie true si le carnet a été modifié. */
+function migrer(c){
+  if(!c || (c.titres||0)>=TITRES_V) return false;
+  (c.entries||[]).forEach(function(e){
+    var n=nouveauNom(e.code, e.titre);
+    if(n){ e.code=n.code; e.titre=n.titre; }
+  });
+  var d=c.defis||{}, nd={}, actuel={};
+  Object.keys(d).forEach(function(k){
+    var x=d[k]||{}, i=k.indexOf('|');
+    var code=i>=0?k.slice(0,i):(x.code||''), titre=i>=0?k.slice(i+1):(x.titre||'');
+    var n=nouveauNom(code, titre);
+    if(n){ x.code=n.code; if(x.titre!=null) x.titre=n.titre; code=n.code; titre=n.titre; }
+    var nk=code+'|'+titre;
+    if(!nd[nk]){ nd[nk]=x; actuel[nk]=!n; return; }
+    /* Deux essais pour la même page : on garde l'essai actif, l'autre va dans l'historique. */
+    var garderNouveau=plusRecent(x, !n, nd[nk], actuel[nk]);
+    var perdant=garderNouveau?nd[nk]:x;
+    if(garderNouveau){ nd[nk]=x; actuel[nk]=!n; }
+    archiver(c, code, titre, perdant);
+  });
+  c.defis=nd;
+  c.titres=TITRES_V;
+  return true;
+}
 function partage(){ try{ return localStorage.getItem(SHARED)!=='0'; }catch(e){ return true; } }
 function stock(){ try{ return partage()?window.sessionStorage:window.localStorage; }catch(e){ return null; } }
 function lire(){
-  try{ var st=stock(); var c=st&&JSON.parse(st.getItem(KEY)); if(c && c.entries) return c; }catch(e){}
+  try{
+    var st=stock(); var c=st&&JSON.parse(st.getItem(KEY));
+    if(c && c.entries){
+      if(!c.defis) c.defis={};
+      if(migrer(c)){ try{ st.setItem(KEY, JSON.stringify(c)); }catch(e){} }
+      return c;
+    }
+  }catch(e){}
+  if(memoire) migrer(memoire);
   return memoire||(memoire=vide());
 }
 function ecrire(c){
   memoire=c;
   try{ var st=stock(); if(st) st.setItem(KEY, JSON.stringify(c)); }catch(e){}
 }
-function cle(o){ o=o||{}; return (o.code||'')+'|'+(o.titre||''); }
+/* Une page restée dans le cache avec un ancien titre écrit sous le nouveau. */
+function page(o){ o=o||{}; var n=nouveauNom(o.code, o.titre); return n?{code:n.code, titre:n.titre, fam:o.fam||''}:{code:o.code||'', titre:o.titre||'', fam:o.fam||''}; }
+function cle(o){ o=page(o); return o.code+'|'+o.titre; }
 var Carnet={
   lire:lire,
   partage:partage,
@@ -101,14 +202,14 @@ var Carnet={
   },
   noter:function(o,label,valeur){
     if(valeur==null || valeur==='') return;
-    var c=lire();
-    c.entries.push({code:o.code||'', titre:o.titre||'', fam:o.fam||'', label:txt(label), valeur:String(valeur), date:today()});
+    var c=lire(); o=page(o);
+    c.entries.push({code:o.code, titre:o.titre, fam:o.fam, label:txt(label), valeur:String(valeur), date:today(), ts:maintenant()});
     if(c.entries.length>400) c.entries=c.entries.slice(-400);
     ecrire(c);
   },
   /* clé = code + titre : deux pages au même code gardent chacune leur essai */
   defi:function(o){ return lire().defis[cle(o)]||null; },
-  setDefi:function(o,d){ var c=lire(); d.code=o.code||''; c.defis[cle(o)]=d; ecrire(c); },
+  setDefi:function(o,d){ var c=lire(); d.code=page(o).code; if(d.titre) d.titre=page(o).titre; c.defis[cle(o)]=d; ecrire(c); },
   effacer:function(){ memoire=null; try{ localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); }catch(e){} }
 };
 
@@ -409,7 +510,7 @@ function defi(box, spec, opts){
   var msg=el('div','moi-ok','');
   function maj(){ ok.disabled=!(strat&&moment); }
   ok.onclick=function(){
-    Carnet.setDefi(opts, {titre:opts.titre||'', strat:strat, moment:moment, date:today(), retour:null});
+    Carnet.setDefi(opts, {titre:opts.titre||'', strat:strat, moment:moment, date:today(), ts:maintenant(), retour:null});
     Carnet.noter(opts,'Mon essai de la semaine', strat+' ('+moment.toLowerCase()+')');
     msg.innerHTML='C’est noté. La prochaine fois que tu ouvriras cette activité, on te demandera comment ça s’est passé.';
     ok.disabled=true;
@@ -438,7 +539,7 @@ function retour(box, opts){
   var bar=el('div','moi-actions');
   var ok=el('button','moi-btn','Valider'); ok.type='button'; ok.disabled=true;
   ok.onclick=function(){
-    d.retour={res:res, note:note.value.trim(), date:today()};
+    d.retour={res:res, note:note.value.trim(), date:today(), ts:maintenant()};
     Carnet.setDefi(opts,d);
     Carnet.noter(opts,'Retour sur mon essai', res+(note.value.trim()?' — '+note.value.trim():''));
     clear(w);

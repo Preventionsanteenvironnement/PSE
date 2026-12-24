@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<script src="assets/audio-pause.js?v=2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Je rends mon objectif réaliste et daté</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f0f4f8; color: #1e293b; line-height: 1.6;
+    min-height: 100vh; padding-bottom: 50px;
+}
+.container { max-width: 540px; margin: 0 auto; padding: 16px; }
+.back-btn {
+    display: inline-flex; align-items: center; gap: 4px; color: #3b82f6;
+    text-decoration: none; font-size: 0.95rem; font-weight: 500; margin-bottom: 12px;
+}
+.back-btn:hover { color: #1d4ed8; }
+.header-card {
+    background: linear-gradient(135deg, #6d28d9, #8b5cf6);
+    border-radius: 15px; padding: 26px 22px; color: white; text-align: center;
+    margin-bottom: 16px; box-shadow: 0 4px 15px rgba(109,40,217,0.3);
+}
+.header-card .emoji { font-size: 2.2rem; margin-bottom: 6px; }
+.header-card h1 { font-size: 1.55rem; margin-bottom: 6px; font-weight: 700; }
+.header-card p { font-size: 0.9rem; opacity: 0.93; }
+
+.progress-bar { height: 8px; background: #e2e8f0; border-radius: 20px; overflow: hidden; margin-bottom: 6px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #7c3aed, #a78bfa); width: 0%; transition: width 0.4s ease; }
+.progress-text { font-size: 0.78rem; color: #94a3b8; text-align: right; margin-bottom: 14px; }
+
+.card {
+    background: white; border-radius: 15px; padding: 22px; margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08); animation: fadeIn 0.35s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: translateY(0);} }
+@keyframes pop { 0%{transform:scale(.9);} 60%{transform:scale(1.04);} 100%{transform:scale(1);} }
+
+.section { display: none; }
+.section.active { display: block; }
+
+.mission-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.mission-icon { width: 56px; height: 56px; flex-shrink: 0; object-fit: contain;
+    background: #f8fafc; border-radius: 14px; padding: 4px; }
+.mission-step { font-size: 0.72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.mission-title { font-size: 1.15rem; font-weight: 800; line-height: 1.2; }
+.mission-goal { font-size: 0.88rem; color: #475569; margin-bottom: 14px; }
+.step-scene { display:block; width:100%; max-width:100%; height:auto; border-radius:12px; margin:0 0 14px; }
+
+.intro-text { font-size: 0.92rem; color: #475569; margin-bottom: 14px; }
+.intro-text strong { color: #1e293b; }
+.highlight-text {
+    font-size: 0.88rem; background: #f5f3ff; border-left: 3px solid #8b5cf6;
+    padding: 12px 14px; border-radius: 0 10px 10px 0; margin: 14px 0; line-height: 1.55;
+}
+
+.prompt { font-size: 0.95rem; font-weight: 700; color: #1e293b; margin-bottom: 12px; }
+.scenario-text {
+    background: #f8fafc; border: 2px solid #e2e8f0; border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 14px; font-size: 0.92rem; color: #475569; line-height: 1.5;
+}
+.statement-card {
+    background: #faf5ff; border: 2px solid #e9d5ff; border-radius: 12px;
+    padding: 20px 16px; margin-bottom: 16px; text-align: center; animation: pop 0.3s ease;
+}
+.statement-text { font-size: 1.08rem; font-weight: 700; color: #1e293b; line-height: 1.45; }
+
+.choice-grid { display: grid; gap: 10px; margin-bottom: 12px; }
+.choice-grid.two { grid-template-columns: 1fr 1fr; }
+.choice-btn {
+    padding: 14px 14px; border-radius: 12px; border: 2px solid #e2e8f0; background: white;
+    cursor: pointer; font-family: inherit; font-size: 0.92rem; font-weight: 600;
+    transition: all 0.18s; text-align: center; line-height: 1.4; color: #334155;
+}
+.choice-btn:hover:not(:disabled) { border-color: #8b5cf6; background: #f5f3ff; }
+.choice-btn:disabled { cursor: default; }
+.choice-btn.good { border-color: #86efac; background: #dcfce7; color: #166534; }
+.choice-btn.bad { border-color: #fca5a5; background: #fee2e2; color: #991b1b; }
+.choice-btn.text-left { text-align: left; }
+
+.feedback-card {
+    border-radius: 12px; padding: 13px 15px; margin-bottom: 12px;
+    font-size: 0.88rem; line-height: 1.5; animation: fadeIn 0.3s ease;
+}
+.feedback-card.correct { background: #dcfce7; border: 2px solid #86efac; color: #166534; }
+.feedback-card.wrong { background: #fef3c7; border: 2px solid #fcd34d; color: #92400e; }
+.feedback-card b { display:block; margin-bottom: 2px; }
+
+.btn-primary {
+    display: block; width: 100%; background: linear-gradient(135deg, #7c3aed, #8b5cf6);
+    color: white; border: none; border-radius: 12px; padding: 15px 24px; font-size: 1.02rem;
+    font-weight: 700; cursor: pointer; font-family: inherit; margin-top: 8px;
+    transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 3px 12px rgba(124,58,237,0.3);
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 5px 18px rgba(124,58,237,0.35); }
+.btn-next {
+    display: block; width: 100%; background: #8b5cf6; color: white; border: none;
+    border-radius: 10px; padding: 12px; font-size: 0.95rem; font-weight: 700;
+    cursor: pointer; font-family: inherit; transition: background 0.2s;
+}
+.btn-next:hover { background: #7c3aed; }
+.btn-ghost {
+    display:block; width:100%; background:#fff; color:#7c3aed; border:2px solid #ddd6fe;
+    border-radius:10px; padding:11px; font-weight:700; cursor:pointer; font-family:inherit; margin-top:8px;
+}
+
+/* SORT (tap to place) */
+.sort-pool { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; min-height: 10px; }
+.chip {
+    padding: 10px 13px; border-radius: 20px; border: 2px solid #e2e8f0; background:#fff;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all .15s; color:#334155;
+}
+.chip:hover { border-color:#8b5cf6; }
+.chip.selected { border-color:#7c3aed; background:#ede9fe; box-shadow:0 0 0 3px rgba(124,58,237,.15); }
+.chip.placed-ok { border-color:#86efac; background:#dcfce7; color:#166534; cursor:default; }
+.chip.placed-bad { border-color:#fca5a5; background:#fee2e2; color:#991b1b; }
+.baskets { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.basket { border:2px dashed #cbd5e1; border-radius:12px; padding:12px; min-height:90px; background:#f8fafc; }
+.basket h4 { font-size:0.85rem; text-align:center; margin-bottom:8px; color:#475569; }
+.basket .drop { display:flex; flex-direction:column; gap:6px; }
+
+/* REORDER */
+.order-list { display:flex; flex-direction:column; gap:8px; margin-bottom:12px; }
+.order-item {
+    display:flex; align-items:center; gap:10px; padding:12px 14px; border-radius:12px;
+    border:2px solid #e2e8f0; background:#fff; cursor:pointer; font-size:0.9rem; font-weight:600; transition:all .15s;
+}
+.order-item:hover { border-color:#8b5cf6; }
+.order-item .num { width:26px; height:26px; border-radius:50%; background:#ede9fe; color:#7c3aed;
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; flex-shrink:0; }
+.order-item.ok { border-color:#86efac; background:#dcfce7; }
+.order-item.ko { border-color:#fca5a5; background:#fee2e2; }
+
+/* BUILD */
+.build-field { margin-bottom: 14px; }
+.build-label { font-size:0.9rem; font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+.build-label img { width:30px; height:30px; object-fit:contain; }
+.build-hint { font-size:0.78rem; color:#94a3b8; margin-bottom:6px; }
+.build-field textarea, .build-field input {
+    width:100%; border:2px solid #e2e8f0; border-radius:10px; padding:10px 12px;
+    font-family:inherit; font-size:0.9rem; resize:vertical; color:#1e293b;
+}
+.build-field textarea:focus, .build-field input:focus { outline:none; border-color:#8b5cf6; }
+
+.recap-item { display:flex; gap:10px; padding:11px 13px; background:#f5f3ff; border-radius:10px;
+    margin-bottom:8px; font-size:0.88rem; line-height:1.45; }
+.recap-item img { width:26px; height:26px; object-fit:contain; flex-shrink:0; }
+.recap-item .q { font-weight:700; color:#6d28d9; display:block; font-size:0.78rem; }
+
+.score-display { text-align:center; padding:10px 0 4px; }
+.score-number { font-size:3rem; font-weight:800; color:#7c3aed; line-height:1.1; }
+.score-total { font-size:1.1rem; color:#94a3b8; font-weight:500; }
+.score-message { margin-top:12px; font-size:1.05rem; font-weight:600; color:#1e293b; }
+.badge-step { display:inline-block; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; }
+@media print {
+    .back-btn, .btn-primary, .btn-next, .btn-ghost, .progress-bar, .progress-text { display:none !important; }
+    body { background:white; }
+}
+</style>
+<link rel="stylesheet" href="assets/acces.css?v=5">
+<script src="assets/acces.js?v=5" defer></script>
+<link rel="stylesheet" href="assets/cps_moi.css?v=20261223">
+<!-- Mesure d'audience anonyme (GoatCounter) : chemin de page seul, sans paramètres -->
+<script>window.goatcounter={path:function(){return location.pathname||"/"}};</script>
+<script data-goatcounter="https://brahms.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</head>
+<body>
+<div class="container">
+    <a href="index.html" class="back-btn">← Retour</a>
+
+    <div class="header-card">
+        <h1>Je rends mon objectif réaliste et daté</h1>
+        <p>Partie 2 sur 2 : ce qu'il me manque, l'équilibre avec le reste de ma vie, et un premier pas avec une date.</p>
+    </div>
+
+    <div data-cps-moi="retour" data-code="C1.7" data-titre="Je rends mon objectif réaliste et daté" data-fam="Penser et agir"></div>
+
+    <div class="progress-bar"><div class="progress-fill" id="pfill"></div></div>
+    <div class="progress-text" id="ptext">Bienvenue</div>
+
+    <!-- INTRO -->
+    <div id="screen-intro" class="section active">
+        <div class="card">
+            <div class="card-title" style="font-size:1.15rem;font-weight:700;color:#7c3aed;margin-bottom:14px;">Marche après marche</div>
+            <img class="step-scene" src="assets/cps/v2/moi/c2-1-escalier-etapes-malik.jpg" alt="Malik monte un escalier de cinq marches. Sur chaque marche, un objet montre une étape : une liste, un téléphone, un calendrier, une coche verte. En haut, un drapeau." loading="lazy">
+            <p class="intro-text">Dans la partie 1, ton objectif est devenu <strong>clair</strong> : il dit ce que tu veux, il dépend de toi, il est précis, et tu sais comment tu verras la réussite.</p>
+            <p class="intro-text">Aujourd'hui, les <strong>3 dernières questions</strong>. Elles vérifient qu'il est <strong>réaliste</strong> et <strong>daté</strong> :</p>
+            <div id="introSteps"></div>
+            <div class="build-field">
+                <div class="build-label"><img src="img/objectifs/etape1.png" alt=""><span style="color:#1F6FB2">Mon objectif, en une ligne</span></div>
+                <div class="build-hint">Réécris l'objectif de la partie 1 (ton cahier ou ta feuille imprimée). Tu n'as pas fait la partie 1 ? Écris un objectif qui compte pour toi. Ex : « Je révise le code 20 min chaque soir. »</div>
+                <input type="text" id="obj" maxlength="160" oninput="saveBuild()" aria-label="Mon objectif, en une ligne">
+            </div>
+            <button class="btn-primary" onclick="startJourney()">Je commence la partie 2</button>
+        </div>
+    </div>
+
+    <!-- DYNAMIC SCREEN -->
+    <div id="screen-play" class="section"></div>
+
+    <!-- FINAL BUILD -->
+    <div id="screen-build" class="section"></div>
+
+    <!-- BILAN -->
+    <div id="screen-end" class="section"></div>
+
+    <div id="moi-fin" style="display:none">
+<div class="card moi-zone">
+<div data-cps-moi="sequence" data-code="C1.7" data-titre="Je rends mon objectif réaliste et daté" data-fam="Penser et agir"><script type="application/json">{"tag": "Et moi ?", "title": "Mon objectif, prêt à démarrer", "intro": "Regarde l’objectif que tu viens de compléter.", "steps": [{"kind": "echelle", "q": "À quel point te sens-tu capable de l’atteindre ?", "carnet": "Je me sens capable", "bas": "Pas du tout", "haut": "Tout à fait"}, {"kind": "choix", "q": "Relis ton objectif. Quels critères respecte-t-il maintenant ?", "carnet": "Critères respectés", "opts": ["Positif : je dis ce que je veux faire", "Personnel : ça dépend de moi", "Précis : quoi, combien, quand", "Réaliste : possible avec ma vie", "Daté : une date pour le premier pas"], "multi": true}, {"kind": "texte", "q": "Quand feras-tu ton premier pas ? Écris le jour et le moment.", "carnet": "Date de mon premier pas", "aide": "Ex. : « Mercredi, à 14 h, après le cours. »", "criteres": ["J’ai écrit un jour", "J’ai écrit un moment précis"]}], "fin": "Un objectif clair est positif, personnel, précis, réaliste et daté. Pour le tenir dans la durée, va voir la fiche « Je tiens mon objectif dans la durée »."}</script></div>
+<div data-cps-moi="choix" data-code="C1.7" data-titre="Je rends mon objectif réaliste et daté" data-fam="Penser et agir"><script type="application/json">{"items": [{"q": "L’étape la plus difficile pour moi :", "carnet": "Étape difficile", "opts": ["Repérer ce qui me manque", "Accorder l’objectif avec ma vie", "Trouver le premier pas"]}, {"q": "Pour ne pas oublier mon objectif, je vais :", "carnet": "Pour m’en souvenir", "multi": true, "opts": ["L’imprimer", "Le noter dans mon agenda", "En parler à quelqu’un", "Mettre un rappel sur mon téléphone"]}]}</script></div>
+<div data-cps-moi="defi" data-code="C1.7" data-titre="Je rends mon objectif réaliste et daté" data-fam="Penser et agir"><script type="application/json">{"q": "Choisis une seule chose à essayer cette semaine.", "opts": ["Faire mon premier pas à la date prévue", "Parler de mon objectif à une personne qui peut m’aider", "Relire mon objectif en fin de semaine"]}</script></div>
+<div data-cps-moi="duo"><script type="application/json">{"duree": "10 minutes", "situation": "En classe, chacun présente un objectif personnel. Par exemple : « Je veux noter toutes mes dépenses pendant un mois. »", "roleA": "Lis ton objectif à B.", "roleB": "Pose trois questions : « De quoi as-tu besoin ? », « Ça va avec le reste de ta vie ? », « Quel est ton premier pas, et quand ? »", "observe": ["A sait ce qui lui manque encore", "L’objectif laisse du temps pour dormir, étudier et voir les autres", "Le premier pas a une date"]}</script></div>
+</div>
+    </div>
+</div>
+
+<script>
+/* ===================== DATA ===================== */
+const IMG = 'img/objectifs/';
+const STEPS = [
+    {n:1, icon:'etape1.png', scene:"assets/cps/v2/bacpro/c1-7-etape1-veux.jpg", sceneAlt:"Lina sort de chez elle en avance, sereine ; au bout de la rue, son bus arrive.", color:'#1F6FB2', bg:'#E8F1FB', q:"Qu'est-ce que je veux ?"},
+    {n:2, icon:'etape2.png', scene:"assets/cps/v2/bacpro/c1-7-etape2-depend-de-moi.jpg", sceneAlt:"Malik, souriant, écrit sur son téléphone pour proposer lui-même une sortie à ses amis.", color:'#2E8B57', bg:'#E9F6EC', q:"Est-ce que ça dépend de moi ?"},
+    {n:3, icon:'etape3.png', scene:"assets/cps/v2/bacpro/c1-7-etape3-precis.jpg", sceneAlt:"Noa court dans le parc et jette un coup d’œil au chronomètre de sa montre.", color:'#E07B1C', bg:'#FEF1E3', q:"C'est quoi exactement ?"},
+    {n:4, icon:'etape4.png', scene:"assets/cps/v2/bacpro/c1-7-etape4-preuve.jpg", sceneAlt:"Devant le centre d’examen, Julie lève joyeusement sa feuille de résultat du code ; Lina la félicite.", color:'#C24A6B', bg:'#FDEBEF', q:"Comment je saurai que j'ai réussi ?"},
+    {n:5, icon:'etape5.png', scene:"assets/cps/v2/bacpro/c1-7-etape5-ce-qui-manque.jpg", sceneAlt:"À une table, Malik a son CV prêt et sa tenue pliée à côté ; il note dans un carnet ce qu’il lui manque encore.", color:'#7A52B3', bg:'#F1ECF9', q:"De quoi j'ai besoin ?"},
+    {n:6, icon:'etape6.png', scene:"assets/cps/v2/bacpro/c1-7-etape6-equilibre.jpg", sceneAlt:"En début de soirée, Lina fait ses devoirs à son bureau ; son sac de foot est prêt près de la porte et son lit est fait.", color:'#5B8C5A', bg:'#EAF2EC', q:"Est-ce que ça va avec le reste de ma vie ?"},
+    {n:7, icon:'etape7.png', scene:"assets/cps/v2/bacpro/c1-7-etape7-premier-pas.jpg", sceneAlt:"Noa téléphone à l’auto-école ; devant lui, un agenda ouvert avec une date entourée.", color:'#1F9E91', bg:'#E6F5F4', q:"C'est quoi mon premier pas ?"}
+];
+
+// Each mission = a step, with a short goal + a list of exercises.
+const MISSIONS = [
+{ step:5, goal:"RÉALISTE : je repère ce que j'ai déjà et ce qu'il me manque.",
+  ex:[
+    {type:'sort', prompt:"Objectif : trouver un stage. Range chaque élément.",
+     scenario:"Malik veut trouver un stage. Il a un CV à jour et une tenue correcte. Il est motivé. Il n'a encore ni liste d'entreprises, ni rendez-vous, ni contact de tuteur ou de tutrice.",
+     baskets:[{key:'deja',label:"J'ai déjà"},{key:'manque',label:'Il me manque'}],
+     items:[
+        {text:"Un CV à jour", a:'deja'},
+        {text:"La liste des entreprises à contacter", a:'manque'},
+        {text:"De la motivation", a:'deja'},
+        {text:"Un rendez-vous fixé", a:'manque'},
+        {text:"Une tenue correcte", a:'deja'},
+        {text:"Le numéro d'un tuteur ou d'une tutrice", a:'manque'}
+     ],
+     explain:"Faire ce tri permet de voir ce qui reste à préparer. On part de ce qu'on a déjà et on agit sur ce qui manque."},
+    {type:'mcq', prompt:"Qu'est-ce qui manque en priorité ?",
+     scenario:"Noa veut préparer un vrai repas pour sa famille samedi. Il a une cuisine, des casseroles et de la motivation.",
+     options:[
+        {text:"Une recette et la liste des ingrédients à acheter.", ok:true, fb:"Sans recette ni ingrédients, impossible de préparer le repas. C'est ça qui manque."},
+        {text:"Encore plus de motivation pour se lancer samedi.", ok:false, fb:"Il en a déjà. Le vrai manque est ailleurs : quoi préparer et avec quoi."},
+        {text:"Une cuisine plus grande et mieux équipée.", ok:false, fb:"Sa cuisine suffit. Regarde ce qui manque vraiment pour agir."}
+     ]}
+  ]},
+
+{ step:6, goal:"RÉALISTE aussi : l'objectif va avec le reste de ma vie (sommeil, études, amis).",
+  ex:[
+    {type:'mcq', prompt:"Où est le problème d'équilibre ?",
+     scenario:"Lina veut s'entraîner au foot 3 h tous les soirs. Du coup, elle n'a plus le temps de faire ses devoirs et dort très peu.",
+     options:[
+        {text:"Il n'y a aucun problème : elle est motivée, c'est très bien.", ok:false, fb:"Regarde mieux : elle ne dort plus et ne fait plus ses devoirs. L'équilibre est rompu."},
+        {text:"L'objectif lui coûte trop : il l'empêche de réviser et de dormir.", ok:true, fb:"Un bon objectif ne fait pas perdre quelque chose d'important : la santé, les études."},
+        {text:"Le foot n'est pas un bon objectif pour une élève.", ok:false, fb:"Le foot peut être un très bon objectif. Le problème, c'est le déséquilibre avec le reste de sa vie."}
+     ]},
+    {type:'classify', prompt:"Cet objectif est-il ÉQUILIBRÉ, ou trop lourd pour le reste de la vie ?",
+     baskets:[{key:'ok',label:'Équilibré'},{key:'ko',label:'Déséquilibré'}],
+     rounds:[
+        {text:"« Je révise 1 h le soir et je garde du temps pour dormir. »", a:'ok'},
+        {text:"« Je révise jusqu'à 2 h du matin tous les soirs avant le bac. »", a:'ko'},
+        {text:"« Je fais du sport 2 fois par semaine, sans négliger les cours. »", a:'ok'},
+        {text:"« Je prends un job le soir et tous les week-ends, même pendant les examens. »", a:'ko'}
+     ],
+     tipWrong:"Un objectif est équilibré s'il te laisse assez de place pour le sommeil, les études et les autres. S'il prend toute la place, il est déséquilibré.",
+     tipRight:"Tu sais repérer ce qui respecte le reste de ta vie."}
+  ]},
+
+{ step:7, goal:"DATÉ : je fixe un premier pas avec une date, et une date pour vérifier.",
+  ex:[
+    {type:'mcq', prompt:"Quel est le meilleur PREMIER PAS ?",
+     scenario:"Objectif : « Passer mon permis de conduire avant l'été. »",
+     options:[
+        {text:"Réussir l'examen du permis du premier coup.", ok:false, fb:"C'est le but final, pas le premier pas. Trop gros pour commencer."},
+        {text:"Me renseigner un jour sur les auto-écoles du quartier.", ok:false, fb:"C'est la bonne idée, mais sans date : « un jour » repousse souvent à jamais."},
+        {text:"Mercredi après-midi, j'appelle l'auto-école pour me renseigner.", ok:true, fb:"C'est petit, concret, et il y a une date."}
+     ]},
+    {type:'classify', prompt:"Est-ce un BON premier pas (petit et daté), ou trop gros ?",
+     baskets:[{key:'bon',label:'Bon premier pas'},{key:'gros',label:'Trop gros'}],
+     rounds:[
+        {text:"« Ce soir, je prépare mon sac de sport. »", a:'bon'},
+        {text:"« Ce week-end, je révise tout le programme de l'année. »", a:'gros'},
+        {text:"« Demain, j'envoie un message pour m'inscrire. »", a:'bon'},
+        {text:"« Cette semaine, je lis tout le livre du code de la route. »", a:'gros'}
+     ],
+     tipWrong:"Un premier pas est petit et prévu à une date proche : aujourd'hui ou demain. S'il est énorme, ce n'est pas un premier pas mais tout l'objectif.",
+     tipRight:"Tu choisis des pas assez petits pour être faits à la date prévue."}
+  ]}
+];
+
+/* Partie 2 : étapes 5 à 7. Les étapes 1 à 4 sont dans CPS_C1_7_Fixer_Objectifs.html.
+   La révision reprend les 7 étapes de la méthode. */
+const ORDER_IDX = [0,1,2,3,4,5,6];   // étapes à remettre dans l'ordre (index dans STEPS)
+const INTRO_IDX = [4,5,6];           // étapes travaillées dans cette partie
+const ORDER_TASK = {
+    prompt:"Avant l'épreuve finale : remets les 7 étapes dans le bon ordre. Clique-les de la 1re à la 7e.",
+    rate:"Quelques étapes sont mal placées (en rouge). L'ordre logique : je veux → ça dépend de moi → précis → preuve → ce qu'il me manque → équilibre → premier pas daté."
+};
+const BUILD_KEYS = ['q5','q6','q7'];
+
+/* ===================== ENGINE ===================== */
+let mi = 0;   // mission index
+let xi = 0;   // exercise index
+let ri = 0;   // round index (classify)
+let score = 0, total = 0;
+/* Score = réussite au premier essai, un point par question, dénominateur fixe.
+   Les reprises (« Je recommence ») servent à apprendre : elles ne changent pas le score. */
+let compte = {};
+function compter(cle, ok){ if(compte[cle]) return; compte[cle]=true; total++; if(ok) score++; }
+let phase = 'missions'; // missions -> reorder -> build -> end
+let orderPicks = [];
+
+const $ = id => document.getElementById(id);
+
+function renderIntroSteps(){
+    let h = '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 16px;">';
+    INTRO_IDX.forEach(i=>{ const s=STEPS[i]; h += '<div style="display:flex;align-items:center;gap:6px;background:'+s.bg+';border-radius:10px;padding:4px 10px 4px 4px;"><img src="'+IMG+s.icon+'" alt="" style="width:34px;height:34px;object-fit:contain;"><span style="font-size:.85rem;font-weight:700;color:'+s.color+'">'+s.q+'</span></div>'; });
+    h += '</div>';
+    $('introSteps').innerHTML = h;
+}
+
+function setProgress(){
+    let done;
+    const n = MISSIONS.length;
+    if(phase==='missions') done = mi;
+    else if(phase==='reorder') done = n;
+    else done = n+0.5;
+    const pct = Math.min(100, (done/(n+1))*100);
+    $('pfill').style.width = pct + '%';
+    if(phase==='missions') $('ptext').textContent = 'Étape '+MISSIONS[mi].step+' / 7';
+    else if(phase==='reorder') $('ptext').textContent = 'Révision des étapes';
+    else $('ptext').textContent = 'Épreuve finale';
+}
+
+function show(id){ document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); var mf=document.getElementById('moi-fin'); if(mf) mf.style.display=(id==='screen-end')?'block':'none'; window.scrollTo(0,0); }
+
+function shuffleArr(a){ a=a.slice(); for(let k=a.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [a[k],a[j]]=[a[j],a[k]]; } return a; }
+function startJourney(){ mi=0; xi=0; ri=0; score=0; total=0; compte={}; phase='missions'; renderMission(); show('screen-play'); }
+
+function missionHead(step){
+    const s = STEPS[step-1];
+    return '<div class="mission-head">'+
+        '<img class="mission-icon" src="'+IMG+s.icon+'" alt="" style="background:'+s.bg+'">'+
+        '<div><div class="mission-step" style="color:'+s.color+'">Étape '+s.n+'</div>'+
+        '<div class="mission-title" style="color:'+s.color+'">'+s.q+'</div></div></div>';
+}
+
+function renderMission(){
+    setProgress();
+    const M = MISSIONS[mi];
+    const ex = M.ex[xi];
+    let h = '<div class="card">' + missionHead(M.step);
+    if(xi===0) h += '<div class="mission-goal">'+M.goal+'</div>';
+    var SS = STEPS[M.step-1];
+    if(xi===0 && SS.scene) h += '<img class="step-scene" src="'+SS.scene+'" alt="'+SS.sceneAlt.replace(/"/g,'&quot;')+'" loading="lazy">';
+    h += '<div id="exbody"></div></div>';
+    $('screen-play').innerHTML = h;
+    renderExercise(ex);
+}
+
+function renderExercise(ex){
+    if(ex.type==='classify') ex._r = shuffleArr(ex.rounds);
+    if(ex.type==='classify') return renderClassify(ex);
+    if(ex.type==='mcq') return renderMCQ(ex);
+    if(ex.type==='sort') return renderSort(ex);
+}
+
+/* ---- CLASSIFY ---- */
+function renderClassify(ex){
+    if(!ex._r) ex._r = shuffleArr(ex.rounds);
+    const r = ex._r[ri];
+    let h = '<div class="prompt">'+ex.prompt+'</div>';
+    h += '<div class="statement-card"><div class="statement-text">'+r.text+'</div></div>';
+    h += '<div class="choice-grid two" id="opts">';
+    ex.baskets.forEach(b=>{ h += '<button class="choice-btn" data-k="'+b.key+'" onclick="answerClassify(\''+b.key+'\')">'+b.label+'</button>'; });
+    h += '</div><div id="fb"></div>';
+    $('exbody').innerHTML = h;
+}
+function answerClassify(key){
+    const ex = MISSIONS[mi].ex[xi];
+    const r = ex._r[ri];
+    const correct = key===r.a;
+    compter('c'+mi+'_'+xi+'_'+ri, correct);
+    document.querySelectorAll('#opts .choice-btn').forEach(b=>{
+        if(b.dataset.k===r.a) b.classList.add('good');
+        if(b.dataset.k===key && !correct) b.classList.add('bad');
+        b.disabled = true;
+    });
+    if(correct){
+        $('fb').innerHTML = fbBox(true, ex.tipRight||"") + nextBtn('afterClassify()');
+    } else {
+        const right = ex.baskets.filter(x=>x.key===r.a)[0];
+        $('fb').innerHTML = fbBox(false, 'Ici, c\'est « '+right.label+' ». '+ex.tipWrong) +
+            nextBtn('afterClassify()');
+    }
+}
+function retryClassify(){ const ex=MISSIONS[mi].ex[xi]; if(ex._r && ex._r[ri]) renderClassify(ex); }
+function afterClassify(){
+    const ex = MISSIONS[mi].ex[xi];
+    ri++;
+    if(ri < ex.rounds.length){ renderClassify(ex); }
+    else { ri=0; nextExercise(); }
+}
+
+/* ---- MCQ ---- */
+function renderMCQ(ex){
+    let h = '<div class="prompt">'+ex.prompt+'</div>';
+    if(ex.scenario) h += '<div class="scenario-text">'+ex.scenario+'</div>';
+    h += '<div class="choice-grid" id="opts">';
+    shuffleArr(ex.options.map((o,i)=>i)).forEach(i=>{ const o=ex.options[i]; h += '<button class="choice-btn text-left" data-i="'+i+'" onclick="answerMCQ('+i+')">'+o.text+'</button>'; });
+    h += '</div><div id="fb"></div>';
+    $('exbody').innerHTML = h;
+    MCQ_done = false; MCQ_counted = false;
+}
+let MCQ_done=false, MCQ_counted=false;
+function answerMCQ(i){
+    const ex = MISSIONS[mi].ex[xi];
+    const o = ex.options[i];
+    if(!MCQ_counted){ MCQ_counted=true; compter('q'+mi+'_'+xi, !!o.ok); }
+    if(o.ok){
+        MCQ_done=true;
+        document.querySelectorAll('#opts .choice-btn').forEach(b=>{ b.disabled=true; if(parseInt(b.dataset.i)===i) b.classList.add('good'); });
+        $('fb').innerHTML = fbBox(true, o.fb) + nextBtn('nextExercise()');
+    } else {
+        const btn = document.querySelector('#opts .choice-btn[data-i="'+i+'"]');
+        btn.classList.add('bad'); btn.disabled=true;
+        $('fb').innerHTML = fbBox(false, o.fb) + '<div class="build-hint" style="margin-bottom:8px;">Réessaie : clique sur une autre réponse. Ce nouvel essai ne rapporte pas de point.</div>';
+    }
+}
+
+/* ---- SORT (tap to place) ---- */
+let sortState = {};
+function sortHint(){ return ' rangées — clique un mot puis une colonne. Tu peux re-cliquer un mot déjà rangé pour le reprendre.'; }
+function renderSort(ex){
+    sortState = { selected:null, placed:{} };
+    let h = '<div class="prompt">'+ex.prompt+'</div>';
+    if(ex.scenario) h += '<div class="scenario-text">'+ex.scenario+'</div>';
+    h += '<div class="sort-pool" id="pool">';
+    shuffleArr(ex.items.map((it,i)=>i)).forEach(i=>{ const it=ex.items[i]; h += '<button class="chip" id="chip'+i+'" onclick="selectChip('+i+')">'+it.text+'</button>'; });
+    h += '</div>';
+    h += '<div class="baskets">';
+    ex.baskets.forEach(b=>{ h += '<div class="basket"><h4>'+b.label+'</h4><div class="drop" id="drop-'+b.key+'" onclick="placeChip(\''+b.key+'\')"></div></div>'; });
+    h += '</div>';
+    h += '<div class="build-hint" id="sortCount">0 / '+ex.items.length+sortHint()+'</div>';
+    h += '<button class="btn-next" id="checkBtn" onclick="checkSort()">Vérifier</button><div id="fb"></div>';
+    $('exbody').innerHTML = h;
+}
+function sortPlacedCount(){ return Object.keys(sortState.placed).length; }
+function updateSortCount(){
+    const ex = MISSIONS[mi].ex[xi];
+    const el = $('sortCount');
+    if(el) el.textContent = sortPlacedCount()+' / '+ex.items.length+sortHint();
+}
+function selectChip(i){
+    if(sortState.placed[i]!==undefined){
+        // reprendre une étiquette déjà rangée
+        delete sortState.placed[i];
+        const chip = $('chip'+i);
+        chip.classList.remove('selected','placed-ok','placed-bad');
+        $('pool').appendChild(chip);
+        sortState.selected = null;
+        updateSortCount();
+        return;
+    }
+    sortState.selected = i;
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('selected'));
+    $('chip'+i).classList.add('selected');
+}
+function placeChip(key){
+    const i = sortState.selected;
+    if(i===null || i===undefined) return;
+    sortState.placed[i] = key;
+    const chip = $('chip'+i);
+    chip.classList.remove('selected');
+    $('drop-'+key).appendChild(chip);
+    sortState.selected = null;
+    updateSortCount();
+}
+function checkSort(){
+    const ex = MISSIONS[mi].ex[xi];
+    if(sortPlacedCount() < ex.items.length){
+        const reste = ex.items.length - sortPlacedCount();
+        $('fb').innerHTML = '<div class="feedback-card wrong"><b>Pas encore fini</b>Il te reste '+reste+' étiquette'+(reste>1?'s':'')+' à ranger avant de vérifier.</div>';
+        return;
+    }
+    let good=0;
+    ex.items.forEach((it,i)=>{
+        const chip = $('chip'+i);
+        if(sortState.placed[i]===it.a){ chip.classList.add('placed-ok'); good++; }
+        else chip.classList.add('placed-bad');
+    });
+    compter('s'+mi+'_'+xi, good===ex.items.length);
+    const allgood = good===ex.items.length;
+    $('checkBtn').style.display='none';
+    let msg = allgood ? "Tout est bien rangé. "+ex.explain
+                      : "Les étiquettes en rouge sont mal placées. "+ex.explain;
+    $('fb').innerHTML = fbBox(allgood, msg) +
+        (allgood? nextBtn('nextExercise()') :
+         '<button class="btn-ghost" onclick="renderSort(MISSIONS[mi].ex[xi]);">↺ Je recommence ce tri</button>'+nextBtn('nextExercise()','Continuer'));
+}
+
+/* ---- shared ---- */
+function fbBox(ok, text){
+    return '<div class="feedback-card '+(ok?'correct':'wrong')+'"><b>'+(ok?'Oui.':'Pas tout à fait :')+'</b>'+text+'</div>';
+}
+function nextBtn(action, label){ return '<button class="btn-next" onclick="'+action+'">'+(label||'Continuer →')+'</button>'; }
+
+function nextExercise(){
+    ri=0;
+    xi++;
+    if(xi < MISSIONS[mi].ex.length){ renderMission(); }
+    else { xi=0; mi++; if(mi < MISSIONS.length){ renderMission(); } else { startReorder(); } }
+}
+
+/* ---- REORDER ---- */
+function startReorder(){
+    phase='reorder'; setProgress(); orderPicks=[];
+    const shuffled = shuffleArr(ORDER_IDX);
+    let h='<div class="card"><div class="card-title" style="font-size:1.1rem;font-weight:700;color:#7c3aed;margin-bottom:10px;">Révision : les '+ORDER_IDX.length+' étapes</div>';
+    h+='<div class="prompt">'+ORDER_TASK.prompt+'</div><div class="order-list" id="orderList">';
+    shuffled.forEach(idx=>{ const s=STEPS[idx];
+        h+='<div class="order-item" id="oi'+idx+'" data-idx="'+idx+'" onclick="pickOrder('+idx+')"><span class="num">?</span> '+s.q+'</div>'; });
+    h+='</div><div id="fb"></div></div>';
+    $('screen-play').innerHTML=h; show('screen-play');
+}
+function pickOrder(idx){
+    if(orderPicks.includes(idx)) return;
+    orderPicks.push(idx);
+    $('oi'+idx).querySelector('.num').textContent = orderPicks.length;
+    if(orderPicks.length===ORDER_IDX.length){
+        let ok=true;
+        orderPicks.forEach((idx,pos)=>{ const item=$('oi'+idx);
+            if(idx===ORDER_IDX[pos]){ item.classList.add('ok'); } else { item.classList.add('ko'); ok=false; } });
+        compter('ordre', ok);
+        $('fb').innerHTML = fbBox(ok, ok? "Tu connais l'ordre des étapes. Passe à l'épreuve finale."
+            : ORDER_TASK.rate)
+            + (ok? nextBtn('startBuild()','Épreuve finale') : '<button class="btn-ghost" onclick="startReorder()">↺ Je recommence</button>'+nextBtn('startBuild()',"Continuer vers l'épreuve"));
+    }
+}
+
+/* ---- FINAL BUILD ---- */
+function startBuild(){
+    phase='build'; setProgress();
+    const saved = loadBuild();
+    let h='<div class="card"><div class="mission-head"><img class="mission-icon" src="'+IMG+'etape7.png" alt="" style="background:#ede9fe"><div><div class="mission-step" style="color:#7c3aed">Épreuve finale</div><div class="mission-title" style="color:#7c3aed">Mon objectif à moi</div></div></div>';
+    h+='<p class="intro-text">Vérifie ton objectif, puis réponds aux 3 dernières questions. Quand tu as fini, tu pourras voir et imprimer ton objectif.</p>';
+    const fields=[
+        {k:'q5', s:4, hint:"Ce que tu as déjà / ce qu'il te manque. Ex : « M'inscrire à l'auto-école. »"},
+        {k:'q6', s:5, hint:"Est-ce que ça va avec le reste de ta vie ? Ex : « Ça me prend du temps le soir, mais ça reste gérable. »"},
+        {k:'q7', s:6, hint:"Ta toute première action, avec sa date, et la date où tu vérifies. Ex : « Mercredi, j'appelle l'auto-école. Je fais le point le 30 avril. »"}
+    ];
+    h+='<div class="build-field"><div class="build-label"><img src="'+IMG+'etape1.png" alt=""><span style="color:#1F6FB2">Mon objectif, en une ligne</span></div>'+
+       '<div class="build-hint">Ce que tu as écrit au début. Tu peux le corriger.</div>'+
+       '<input type="text" id="objB" maxlength="160" oninput="saveBuild()" aria-label="Mon objectif, en une ligne" value="'+escapeHtml(saved.obj||'').replace(/"/g,'&quot;')+'"></div>';
+    fields.forEach(f=>{ const s=STEPS[f.s];
+        h+='<div class="build-field"><div class="build-label"><img src="'+IMG+s.icon+'" alt="">'+
+           '<span style="color:'+s.color+'">Étape '+s.n+' — '+s.q+'</span></div>'+
+           '<div class="build-hint">'+f.hint+'</div>'+
+           '<textarea id="'+f.k+'" rows="2" oninput="saveBuild()">'+escapeHtml(saved[f.k]||'')+'</textarea></div>';
+    });
+    h+='<button class="btn-primary" onclick="finishBuild()">Voir mon objectif complet</button>';
+    h+='<div id="buildErr"></div></div>';
+    $('screen-build').innerHTML=h; show('screen-build');
+}
+function saveBuild(){
+    const prev = window._cpsObjectif || {};
+    const o={}; BUILD_KEYS.forEach(k=>o[k]=($(k)?$(k).value:(prev[k]||'')));
+    // L'objectif en une ligne : champ de l'introduction, puis celui de l'épreuve finale.
+    o.obj = $('objB') ? $('objB').value : ($('obj') ? $('obj').value : (prev.obj||''));
+    // Confidentialité (ordinateurs partagés du lycée) : l'objectif reste seulement le temps de la page, rien n'est enregistré.
+    window._cpsObjectif = o;
+}
+function finishBuild(){
+    const ks=['objB'].concat(BUILD_KEYS);
+    const empty = ks.filter(k=>!$(k).value.trim());
+    if(empty.length){
+        $('buildErr').innerHTML = fbBox(false, "Il reste "+empty.length+" question"+(empty.length>1?"s":"")+" à compléter. Chaque question compte.");
+        return;
+    }
+    saveBuild(); renderEnd();
+}
+
+/* ---- BILAN ---- */
+function renderEnd(){
+    phase='end'; $('pfill').style.width='100%'; $('ptext').textContent='Terminé';
+    const o=loadBuild();
+    let h='<div class="card"><div class="score-display"><div class="score-number">'+score+'<span class="score-total"> / '+total+'</span></div>';
+    let msg = score>=total*0.8 ? "Tu sais construire un objectif solide."
+            : score>=total*0.5 ? "Tu as compris l'essentiel. Relis les étapes ratées."
+            : "Reprends le parcours pour revoir chaque étape.";
+    h+='<div class="score-message">'+msg+'</div></div></div>';
+    h+='<div class="card"><div class="card-title" style="font-size:1.1rem;font-weight:700;color:#7c3aed;margin-bottom:12px;">Mon objectif complet</div>';
+    h+='<div class="recap-item"><img src="'+IMG+'etape1.png" alt=""><div><span class="q">Mon objectif</span>'+escapeHtml(o.obj||'—')+'</div></div>';
+    BUILD_KEYS.forEach(k=>{ const s=STEPS[parseInt(k.slice(1),10)-1]; const val=o[k]||'—';
+        h+='<div class="recap-item"><img src="'+IMG+s.icon+'" alt=""><div><span class="q">Étape '+s.n+' · '+s.q+'</span>'+escapeHtml(val)+'</div></div>'; });
+    h+='</div>';
+    h+='<div class="card"><div class="card-title" style="font-size:1.1rem;font-weight:700;color:#7c3aed;margin-bottom:10px;">Et ensuite ?</div>';
+    h+='<p class="intro-text">Rien n\'est enregistré sur cet ordinateur. <strong>Imprime ton objectif</strong> ou <strong>recopie-le dans ton cahier</strong>.</p>';
+    h+='<p class="intro-text">Ton premier pas a une date : fais-le ce jour-là. Pour tenir dans la durée, va voir la fiche « Je tiens mon objectif dans la durée ».</p></div>';
+    h+='<button class="btn-primary" onclick="window.print()">Imprimer mon objectif</button>';
+    h+='<button class="btn-ghost" onclick="startBuild()">Modifier mon objectif</button>';
+    h+='<button class="btn-ghost" onclick="startJourney()">↺ Recommencer la partie 2</button>';
+    h+='<a class="btn-ghost" style="text-align:center;text-decoration:none;" href="CPS_C1_7_Fixer_Objectifs.html">← Revoir la partie 1</a>';
+    $('screen-end').innerHTML=h; show('screen-end');
+}
+function loadBuild(){
+    return window._cpsObjectif || {};
+}
+function escapeHtml(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// Efface un objectif enregistré par une ancienne version de la page.
+try { localStorage.removeItem('cps_objectif'); } catch(e) {}
+renderIntroSteps();
+</script>
+<!-- Bouton « Écouter » sur chaque carte : lit la situation, la question, les choix et le retour (voix du navigateur, fr-FR) -->
+<style>
+.cps-ecouter{display:inline-flex;align-items:center;gap:6px;float:right;margin:0 0 8px 10px;padding:6px 14px;border-radius:999px;border:2px solid #2563eb;background:#eff6ff;color:#1e3a8a;font-weight:700;font-size:.9rem;cursor:pointer;font-family:inherit;position:relative;z-index:2}
+.cps-ecouter:hover{background:#dbeafe}
+.cps-ecouter.en-cours{background:#1e3a8a;color:#fff}
+</style>
+<script>
+(function(){
+  var EXCL = '.cps-ecouter,.btn-next,.btn-primary,.back-btn,script,style,[data-cps-moi],.progress-bar,.no-lire,[aria-hidden="true"]';
+  var BLOCS = /^(BUTTON|DIV|P|LI|H[1-6]|LABEL|TD|TH|TR|SECTION|BLOCKQUOTE|OPTION|TEXTAREA)$/;
+  var boutonActif = null;
+  function collect(n, out){
+    if (n.nodeType === 3) { out.push(n.nodeValue); return; }
+    if (n.nodeType !== 1) return;
+    if (n.matches(EXCL)) return;
+    var cs = window.getComputedStyle(n);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') { if (n.placeholder) out.push(n.placeholder + '. '); return; }
+    if (n.tagName === 'IMG') { if (n.alt) out.push(n.alt + '. '); return; }
+    for (var k = n.firstChild; k; k = k.nextSibling) collect(k, out);
+    if (BLOCS.test(n.tagName)) out.push('. ');
+  }
+  function nettoyer(t){
+    return t.replace(/[\u2190-\u21FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\u200D]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, ' ')
+      .replace(/[«»]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .replace(/([.!?:;…])\s*(\.\s*)+/g, '$1 ')
+      .replace(/^\s*[.\s]+/, '')
+      .trim();
+  }
+  function voixFr(){
+    var v = window.speechSynthesis.getVoices() || [];
+    for (var i = 0; i < v.length; i++) if (/^fr(-|_)FR/i.test(v[i].lang)) return v[i];
+    for (i = 0; i < v.length; i++) if (/^fr/i.test(v[i].lang)) return v[i];
+    return null;
+  }
+  function arreter(){
+    if (window.speechSynthesis) window.speechSynthesis.cancel();
+    if (boutonActif) { boutonActif.classList.remove('en-cours'); boutonActif.textContent = 'Écouter'; }
+    boutonActif = null;
+  }
+  function lire(zone, bouton){
+    if (!('speechSynthesis' in window)) { alert("La lecture à voix haute n'est pas disponible sur ce navigateur."); return; }
+    if (boutonActif === bouton) { arreter(); return; }
+    arreter();
+    var out = []; collect(zone, out);
+    var t = nettoyer(out.join(' '));
+    if (!t) return;
+    var u = new SpeechSynthesisUtterance(t);
+    u.lang = 'fr-FR'; u.rate = 0.95;
+    var v = voixFr(); if (v) u.voice = v;
+    u.onend = u.onerror = function(){ if (boutonActif === bouton) arreter(); };
+    boutonActif = bouton; bouton.classList.add('en-cours'); bouton.textContent = '■ Arrêter';
+    window.speechSynthesis.speak(u);
+  }
+  window.cpsLireZone = lire;
+  function poser(){
+    var sel = window.CPS_ECOUTER_SEL || '.section .card';
+    var zones = document.querySelectorAll(sel);
+    for (var i = 0; i < zones.length; i++) {
+      var z = zones[i];
+      if (z.classList.contains('moi-zone') || z.querySelector(':scope > .cps-ecouter')) continue;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'cps-ecouter'; b.textContent = 'Écouter';
+      b.setAttribute('aria-label', 'Écouter cette partie : situation, question, choix et retour');
+      (function(zone, bouton){ bouton.addEventListener('click', function(){ lire(zone, bouton); }); })(z, b);
+      z.insertBefore(b, z.firstChild);
+    }
+  }
+  var attente = null;
+  function surveiller(){
+    poser();
+    if (!window.MutationObserver) return;
+    new MutationObserver(function(){
+      if (attente) return;
+      attente = setTimeout(function(){ attente = null; poser(); }, 60);
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', surveiller); else surveiller();
+  window.addEventListener('pagehide', arreter);
+})();
+</script>
+<script src="assets/cps_moi.js?v=20261224"></script>
+</body>
+</html>

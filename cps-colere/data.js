@@ -1,6 +1,9 @@
 const STORY={
  title:'Exprimer ma colère et choisir comment agir',
  objective:'Dire sa colère sans blesser et choisir comment agir.',
+ anchor:'cps-colere-cap',
+ introImage:'photo-partagee',
+ endImage:'dialogue',
  code:'E2.1',
  fam:'Mes émotions',
  intro:'Noa partage une photo de Lina sans lui demander. Découvre plusieurs façons d’agir.',
