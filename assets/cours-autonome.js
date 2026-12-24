@@ -2034,7 +2034,6 @@
       '<div id="lecteur" hidden role="region" aria-label="Lecture audio"><span id="lec-etat">Lecture en cours</span>' +
       '<button type="button" id="lec-pause" aria-label="Mettre la lecture en pause">⏸</button>' +
       '<button type="button" id="lec-stop" aria-label="Arrêter la lecture">⏹</button></div>' +
-      '<button type="button" id="audio-flottant" class="audio mini flottant no-print" data-l="🔊" aria-pressed="false" aria-label="Écouter ce qui est à l\'écran (un nouvel appui arrête)" title="Écouter ce qui est à l\'écran">🔊</button>' +
       calcHtml() +
       '<div id="annonce" class="sr" aria-live="polite"></div>' +
       '<dialog class="loupe" id="loupe" aria-label="Image agrandie"><button type="button" class="fermer" id="loupe-fermer">✕ Fermer</button><div class="cadre"><img id="loupe-img" alt=""></div></dialog>';
