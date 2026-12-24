@@ -283,7 +283,7 @@
     });
   }
   function enLigne(t) {
-    return esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(«])\*([^*\s][^*]*?)\*/g, '$1<em>$2</em>');
+    return esc(t).replace(/__(.+?)__/g, '<u>$1</u>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/(^|[\s(«])\*([^*\s][^*]*?)\*/g, '$1<em>$2</em>');
   }
   function md(t) {
     var h = '', liste = false;
@@ -394,7 +394,7 @@
     if (L.i >= L.segs.length) { arreter(); return; }
     var s = L.segs[L.i];
     surligner(s.el);
-    var u = new SpeechSynthesisUtterance(s.t);
+    var u = new SpeechSynthesisUtterance(String(s.t || '').replace(/__(.+?)__/g, '$1').replace(/\*\*(.+?)\*\*/g, '$1'));
     u.lang = 'fr-FR'; u.rate = parseFloat(reg.vitesse) || 1;
     var v = choisirVoix(); if (v) u.voice = v;
     u.onend = function () { if (jeton !== L.jeton || L.etat !== 'lecture') return; L.i++; parler(); };
