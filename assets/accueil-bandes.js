@@ -65,6 +65,9 @@
     ['cap-header', 'theme-pse', 'theme-capa', 'bacpro-global-header', 'seconde-header', 'premiere-header', 'terminale-header'].forEach(function (c) {
       if (!par(c)) throw new Error('rubrique « ' + c + ' » introuvable');
     });
+    // Une couleur par thématique, la même dans toutes les classes ; les autres onglets gardent la couleur de la classe
+    var LETTRES = { A: '#1c5fb8', B: '#1f7a3d', C: '#b34700', D: '#6d28d9' };
+    var teinte = function (n) { var c = LETTRES[onglet(n)[0]]; return c ? ' style="--k:' + c + '"' : ''; };
     var ANNEES = { seconde: 'seconde-header', premiere: 'premiere-header', terminale: 'terminale-header' };
 
     function dernier(l) { // les épreuves après les cours
@@ -119,9 +122,10 @@
         var l = n.sous.slice();
         if (n.liens.length) l.unshift({ t: (n.mots[0] || 'À découvrir').split(' — ')[0], petit: '', liens: n.liens, bientot: n.bientot, mots: [], etapes: [], sous: [] });
         var c = Math.min(chemin[prof] || 0, l.length - 1);
-        h += '<div class="ong" role="group">' + l.map(function (x, i) { return '<button type="button" data-p="' + prof + '" data-i="' + i + '" aria-pressed="' + (i === c) + '">' + esc(onglet(x)[0]) + '</button>'; }).join('') + '</div>';
+        h += '<div class="ong" role="group">' + l.map(function (x, i) { return '<button type="button" data-p="' + prof + '" data-i="' + i + '" aria-pressed="' + (i === c) + '"' + teinte(x) + '>' + esc(onglet(x)[0]) + '</button>'; }).join('') + '</div>';
         var tt = onglet(l[c])[1];
-        return h + (tt ? '<h2>' + esc(tt) + '</h2>' : '') + panneau(l[c], prof + 1);
+        var co = teinte(l[c]);
+        return h + (co ? '<div class="theme"' + co + '>' : '') + (tt ? '<h2>' + esc(tt) + '</h2>' : '') + panneau(l[c], prof + 1) + (co ? '</div>' : '');
       }
       n.mots.forEach(function (m) { h += '<p>' + esc(m) + '</p>'; });
       if (n.etapes.length) h += '<p><strong>' + esc(n.etapes.join('   ')) + '</strong></p>';
