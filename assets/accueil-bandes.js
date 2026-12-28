@@ -66,7 +66,8 @@
       if (!par(c)) throw new Error('rubrique « ' + c + ' » introuvable');
     });
     // Une couleur par thématique, la même dans toutes les classes ; les autres onglets gardent la couleur de la classe
-    var LETTRES = { A: '#1c5fb8', B: '#1f7a3d', C: '#b34700', D: '#6d28d9' };
+    var LETTRES = { A: '#1c5fb8', B: '#1f7a3d', C: '#b34700', D: '#6d28d9',
+      SESG: '#1c5fb8', ESC: '#6d28d9', Biologie: '#1f7a3d', MP1: '#b34700' }; // CAPa : une couleur par matière
     var teinte = function (n) { var c = LETTRES[onglet(n)[0]]; return c ? ' style="--k:' + c + '"' : ''; };
     var ANNEES = { seconde: 'seconde-header', premiere: 'premiere-header', terminale: 'terminale-header' };
 
