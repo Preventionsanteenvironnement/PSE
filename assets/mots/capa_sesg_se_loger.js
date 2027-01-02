@@ -228,7 +228,7 @@ window.MOTS = {
    "s": 2,
    "d": "Pourcentage de ce que l'on gagne pris par le logement : coût réel ÷ ce que l'on gagne × 100.",
    "e": "Il dit combien le logement prend sur ce que l'on gagne.",
-   "x": "Dans la situation : 492 ÷ 1 470 × 100 ≈ 33 %."
+   "x": "Dans la situation : 492 ÷ 1 510 × 100 ≈ 33 %."
   },
   {
    "m": "TAXE D'HABITATION",

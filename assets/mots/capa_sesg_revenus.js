@@ -189,7 +189,7 @@ window.MOTS = {
    "s": 2,
    "d": "Salaire légal le plus bas : aucun employeur ne peut payer moins.",
    "e": "On le vérifie avec le taux horaire brut.",
-   "x": "Dans la situation : 12,31 euros brut par heure."
+   "x": "Dans la situation : 12,31 euros brut par heure en septembre ; 12,51 euros depuis le 1er décembre 2026."
   },
   {
    "m": "MINIMUM",
