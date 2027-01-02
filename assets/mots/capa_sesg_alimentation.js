@@ -177,7 +177,7 @@ window.MOTS = {
    "m": "GLUTEN",
    "s": 2,
    "d": "Allergène contenu dans le blé et l'avoine des deux paquets de céréales.",
-   "e": "Il est mis en relief dans la liste des ingrédients."
+   "e": "Il est indiqué sur la ligne « Allergène » du paquet."
   },
   {
    "m": "QUANTITÉ NETTE",
@@ -258,7 +258,7 @@ window.MOTS = {
    "m": "LABEL ROUGE",
    "s": 3,
    "d": "Signe officiel d'une qualité supérieure aux produits similaires.",
-   "e": "Il est contrôlé par les pouvoirs publics."
+   "e": "Il est contrôlé par un organisme indépendant agréé."
   },
   {
    "m": "AOP",
@@ -311,13 +311,13 @@ window.MOTS = {
   {
    "m": "EMBALLAGE",
    "s": 3,
-   "d": "Ce qui entoure le produit : plastique, métal, carton, bois ou verre.",
+   "d": "Ce qui entoure le produit : plastique, métal, carton ou verre.",
    "e": "Tous se trient."
   },
   {
    "m": "BAC DE TRI",
    "s": 3,
-   "d": "Où déposer le plastique, le métal, le carton et le bois.",
+   "d": "Où déposer le plastique, le métal et le carton.",
    "e": "Une boîte de conserve vide y va."
   },
   {

@@ -43,7 +43,7 @@ window.MOTS = {
    ]
   },
   {
-   "l": "Réduire les dépenses courantes",
+   "l": "Réduire ses dépenses",
    "m": [
     "VEILLE",
     "GASPILLAGE",
@@ -73,7 +73,7 @@ window.MOTS = {
   {
    "m": "DÉPENSE FIXE",
    "s": 1,
-   "d": "Somme d'un montant constant, qui revient à date régulière et qui est réglée par un contrat.",
+   "d": "Somme à payer régulièrement, souvent prévue par un contrat.",
    "e": "Pour la réduire, il faut résilier, renégocier ou changer de contrat.",
    "x": "Dans la situation : le loyer et les charges, la mensualité du crédit auto, la mutuelle."
   },
@@ -89,7 +89,7 @@ window.MOTS = {
    "s": 1,
    "d": "Somme qui n'arrive pas tous les mois, mais que l'on sait venir dans l'année.",
    "e": "On divise le total de l'année par douze pour l'inscrire chaque mois.",
-   "x": "Dans la situation : le manteau et les cadeaux de fin d'année."
+   "x": "Dans la situation : le manteau et le cadeau d'anniversaire."
   },
   {
    "m": "ÉPARGNE",
@@ -134,7 +134,7 @@ window.MOTS = {
    "s": 1,
    "d": "Somme versée régulièrement à un organisme.",
    "e": "Exemple : la mutuelle.",
-   "x": "Dans la situation : la mutuelle des Bellanger, 96 € par mois."
+   "x": "Dans la situation : la mutuelle de Victor et Amanda, 96 € par mois."
   },
   {
    "m": "MENSUALITÉ",
@@ -168,7 +168,7 @@ window.MOTS = {
    "s": 2,
    "d": "Document qui met en regard les ressources et les sorties d'un ménage sur une période donnée.",
    "e": "On le construit famille par famille.",
-   "x": "Dans la situation : le tableau du mois de Samir et Nadia Bellanger."
+   "x": "Dans la situation : le tableau du mois de Victor et Amanda."
   },
   {
    "m": "RESSOURCES",
@@ -181,7 +181,7 @@ window.MOTS = {
    "m": "SORTIES",
    "s": 2,
    "d": "Total de tout l'argent qui quitte le compte dans le mois, épargne comprise.",
-   "e": "Fixes 1 015 € + courantes 1 063 € + occasionnelles 285 € + épargne 100 €.",
+   "e": "Fixes 1 145 € + courantes 933 € + occasionnelles 285 € + épargne 100 €.",
    "x": "Dans la situation : 2 463 €."
   },
   {
@@ -226,33 +226,33 @@ window.MOTS = {
    "m": "POURCENTAGE",
    "s": 2,
    "d": "Calcul qui divise la partie par le total, puis multiplie par 100.",
-   "e": "1 015 ÷ 2 798 × 100 = 36 % : sur 100 € reçus, 36 € sont pris par des contrats.",
-   "x": "Dans la situation : les dépenses fixes représentent 36 % des ressources."
+   "e": "1 145 ÷ 2 798 × 100 ≈ 41 % : sur 100 € reçus, environ 41 € sont pris par des contrats.",
+   "x": "Dans la situation : les dépenses fixes représentent environ 41 % des ressources."
   },
   {
    "m": "VEILLE",
    "s": 2,
-   "d": "État d'un appareil éteint qui continue de consommer de l'électricité.",
+   "d": "État d'un appareil que l'on n'utilise pas, mais qui reste allumé et consomme encore de l'électricité.",
    "e": "Éteindre ces appareils peut réduire la facture d'électricité de 15 % au maximum, hors chauffage et eau chaude."
   },
   {
    "m": "ÉLECTRICITÉ",
    "s": 2,
-   "d": "Dépense courante que l'on réduit en éteignant les appareils et en chauffant à 19 degrés.",
+   "d": "Dépense fixe du ménage, que l'on réduit en éteignant les appareils en veille et en chauffant à 19 degrés.",
    "e": "Le lave-linge ne tourne que plein ; on couvre les casseroles.",
-   "x": "Dans la situation : 93 € par mois."
+   "x": "Dans la situation : 130 € par mois."
   },
   {
    "m": "CARBURANT",
    "s": 2,
-   "d": "Dépense courante liée à la voiture, qui baisse avec une conduite souple.",
-   "e": "Une conduite brusque consomme jusqu'à 20 % de plus.",
-   "x": "Dans la situation : 185 € par mois."
+   "d": "Dépense courante liée à la voiture, qui baisse quand on partage ses trajets.",
+   "e": "Covoiturer, marcher ou prendre le vélo permet d'en acheter moins.",
+   "x": "Dans la situation : 250 € par mois."
   },
   {
    "m": "GASPILLAGE",
    "s": 2,
-   "d": "Nourriture jetée : environ 25 kg par personne et par an en France.",
+   "d": "Nourriture encore mangeable que l'on jette : à la maison, environ 19 kg par personne et par an en France.",
    "e": "Une liste de courses et les produits anciens rangés devant le limitent."
   },
   {
@@ -260,7 +260,7 @@ window.MOTS = {
    "s": 2,
    "d": "Plus grosse dépense courante du ménage, sur laquelle on peut agir dès ce mois-ci.",
    "e": "Préparer une liste de courses avant de partir.",
-   "x": "Dans la situation : 720 € par mois."
+   "x": "Dans la situation : 550 € par mois."
   },
   {
    "m": "ÉPARGNE DE PRÉCAUTION",
@@ -272,9 +272,9 @@ window.MOTS = {
   {
    "m": "DÉPENSE IMPRÉVUE",
    "s": 3,
-   "d": "Somme non prévue au budget : panne, réparation, frais de santé, baisse de revenu.",
+   "d": "Somme non prévue au budget : panne, réparation, frais de santé.",
    "e": "On ne peut pas l'anticiper, à la différence d'une dépense occasionnelle.",
-   "x": "Dans la situation : le chauffe-eau en panne, 890 €."
+   "x": "Dans la situation : la voiture en panne, 890 €."
   },
   {
    "m": "LIVRET D'ÉPARGNE",
@@ -304,15 +304,15 @@ window.MOTS = {
    "m": "ÉCHÉANCE",
    "s": 3,
    "d": "Date à laquelle une somme doit être payée.",
-   "x": "Dans la situation : le plombier doit être payé sous quinze jours.",
+   "x": "Dans la situation : le garagiste doit être payé à la reprise de la voiture.",
    "e": "Il faut avoir l'argent disponible à cette date."
   },
   {
    "m": "PANNE",
    "s": 3,
-   "d": "Exemple de dépense imprévue, comme celle du chauffe-eau.",
+   "d": "Exemple de dépense imprévue, comme celle de la voiture.",
    "e": "Elle ne s'anticipe pas : l'épargne de précaution sert à la payer.",
-   "x": "Dans la situation : le chauffe-eau, 890 € à payer sous quinze jours."
+   "x": "Dans la situation : la voiture, 890 € à payer au garagiste."
   },
   {
    "m": "REVENUS",
@@ -326,7 +326,7 @@ window.MOTS = {
    "s": 3,
    "d": "Somme placée chaque mois sur le livret, même petite, de préférence en début de mois.",
    "e": "Le faire avec ce qui reste en fin de mois ne marche pas souvent.",
-   "x": "Dans la situation : 100 € par mois ; Samir propose 250 €."
+   "x": "Dans la situation : 100 € par mois ; Victor propose 250 €."
   }
  ]
 };

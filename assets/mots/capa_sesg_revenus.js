@@ -153,7 +153,7 @@ window.MOTS = {
    "m": "BRUT",
    "s": 2,
    "d": "Se dit du salaire avant le retrait des cotisations et de l'impôt.",
-   "e": "C'est le plus gros montant du bulletin. Le net payé est toujours plus petit.",
+   "e": "C'est le salaire avant les retraits. Le net payé est plus petit.",
    "x": "Dans la situation : 1 950 euros pour Victor."
   },
   {

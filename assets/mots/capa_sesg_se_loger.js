@@ -65,21 +65,21 @@ window.MOTS = {
    "s": 1,
    "d": "Contrat écrit par lequel le propriétaire loue un logement à un locataire.",
    "e": "Il indique le logement et ses équipements, la durée de location, le loyer et les charges.",
-   "x": "Dans la situation : Pauline doit le signer la semaine prochaine."
+   "x": "Dans la situation : Kenza doit le signer la semaine prochaine."
   },
   {
    "m": "LOCATAIRE",
    "s": 1,
    "d": "Personne qui loue un logement et paie un loyer.",
    "e": "Elle doit assurer le logement contre les risques locatifs.",
-   "x": "Dans la situation : Pauline loue un studio vide."
+   "x": "Dans la situation : Kenza loue un studio vide."
   },
   {
    "m": "PROPRIÉTAIRE",
    "s": 1,
    "d": "Personne à qui appartient le logement.",
    "e": "Il paie la taxe foncière et les grosses réparations.",
-   "x": "Dans la situation : il loue le studio à Pauline."
+   "x": "Dans la situation : il loue le studio à Kenza."
   },
   {
    "m": "LOYER",
@@ -91,16 +91,16 @@ window.MOTS = {
   {
    "m": "STUDIO",
    "s": 1,
-   "d": "Petit logement trouvé par Pauline près de l'exploitation.",
+   "d": "Petit logement trouvé par Kenza près de l'exploitation.",
    "e": "Il est loué vide, 450 € hors charges plus 40 € de charges.",
-   "x": "Dans la situation : c'est le premier logement de Pauline."
+   "x": "Dans la situation : c'est le premier logement de Kenza."
   },
   {
    "m": "LOGEMENT VIDE",
    "s": 1,
    "d": "Studio ou appartement loué sans mobilier : le bail dure habituellement 3 ans.",
    "e": "Dépôt de garantie au plus : 1 mois de loyer hors charges.",
-   "x": "Dans la situation : le studio de Pauline."
+   "x": "Dans la situation : le studio de Kenza."
   },
   {
    "m": "MEUBLÉ",
@@ -113,7 +113,7 @@ window.MOTS = {
    "s": 1,
    "d": "Somme versée à l'entrée et rendue après le départ, moins les retenues justifiées.",
    "e": "Logement vide : au plus 1 mois de loyer hors charges ; meublé : 2 mois.",
-   "x": "Dans la situation : 450 € au plus pour Pauline."
+   "x": "Dans la situation : 450 € au plus pour Kenza."
   },
   {
    "m": "ÉTAT DES LIEUX",
@@ -133,7 +133,7 @@ window.MOTS = {
    "s": 1,
    "d": "Protection obligatoire du locataire contre les risques locatifs : incendie, explosion, dégât des eaux.",
    "e": "Le locataire remet l'attestation au propriétaire.",
-   "x": "Dans la situation : 144 € par an pour Pauline."
+   "x": "Dans la situation : 144 € par an pour Kenza."
   },
   {
    "m": "RISQUES LOCATIFS",
@@ -152,14 +152,14 @@ window.MOTS = {
    "s": 1,
    "d": "Somme accordée sous conditions et après une demande, pour payer une partie du loyer.",
    "e": "Elle se demande à la CAF ou à la MSA.",
-   "x": "Dans la situation : la MSA verse 60 € par mois à Pauline."
+   "x": "Dans la situation : la MSA verse 60 € par mois à Kenza."
   },
   {
    "m": "MSA",
    "s": 1,
    "d": "Organisme du régime agricole auquel s'adresse une ouvrière agricole pour l'aide au logement.",
    "e": "Les autres personnes s'adressent à la CAF.",
-   "x": "Dans la situation : Pauline est ouvrière agricole."
+   "x": "Dans la situation : Kenza est ouvrière agricole."
   },
   {
    "m": "CAF",
@@ -193,20 +193,20 @@ window.MOTS = {
    "s": 2,
    "d": "Unité de consommation d'électricité, notée kWh.",
    "e": "12 780 − 12 480 = 300 kWh.",
-   "x": "Dans la situation : Pauline a consommé 300 kWh en deux mois."
+   "x": "Dans la situation : Kenza a consommé 300 kWh en deux mois."
   },
   {
    "m": "TAXES",
    "s": 2,
    "d": "Troisième partie de la facture d'énergie, avec l'abonnement et la consommation.",
-   "e": "Elles comprennent la TVA.",
-   "x": "Dans la situation : 12 € sur la facture de Pauline."
+   "e": "Elles s'ajoutent à l'abonnement et à la consommation.",
+   "x": "Dans la situation : 12 € sur la facture de Kenza."
   },
   {
    "m": "ÉLECTRICITÉ",
    "s": 2,
    "d": "Énergie pour laquelle le locataire souscrit un contrat auprès du fournisseur de son choix.",
-   "e": "Dans le studio de Pauline, elle est payée à part des charges.",
+   "e": "Dans le studio de Kenza, elle est payée à part des charges.",
    "x": "Dans la situation : 100 ÷ 2 = 50 € par mois."
   },
   {
@@ -234,21 +234,21 @@ window.MOTS = {
    "m": "TAXE D'HABITATION",
    "s": 2,
    "d": "Impôt supprimé pour la résidence principale.",
-   "e": "Pauline n'a pas à la payer pour son studio."
+   "e": "Kenza n'a pas à la payer pour son studio."
   },
   {
    "m": "CHAUFFAGE",
    "s": 3,
    "d": "Poste d'énergie réglé à 19 °C dans les pièces de vie, 17 °C la nuit dans la chambre.",
-   "e": "1 °C en moins fait économiser environ 7 % d'énergie.",
-   "x": "Dans la situation : Pauline chauffe à 21 °C, jour et nuit."
+   "e": "1 °C en moins fait économiser environ 7 % d'énergie de chauffage.",
+   "x": "Dans la situation : Kenza chauffe à 21 °C, jour et nuit."
   },
   {
    "m": "VEILLE",
    "s": 3,
-   "d": "État d'un appareil éteint qui continue de consommer de l'électricité.",
+   "d": "État d'un appareil qui semble éteint, mais qui consomme encore de l'électricité.",
    "e": "Éteindre ces appareils baisse la facture jusqu'à 15 %, hors chauffage et eau chaude.",
-   "x": "Dans la situation : Pauline laisse la télévision ainsi."
+   "x": "Dans la situation : Kenza laisse la télévision ainsi."
   },
   {
    "m": "ÉCO-GESTE",
